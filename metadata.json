@@ -1,0 +1,6 @@
+{
+  "name": "Forja 2024",
+  "description": "Criador de personagens e ficha automatizada para Dungeons & Dragons edição 2024, com estrutura modular para compêndio próprio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

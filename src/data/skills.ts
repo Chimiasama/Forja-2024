@@ -1,0 +1,70 @@
+import { ConditionDefinition, SkillDefinition } from '../types/dnd2024';
+
+export const SKILLS: SkillDefinition[] = [
+  { key: 'acrobatics', label: 'Acrobacia', ability: 'dex' },
+  { key: 'animal_handling', label: 'Adestrar Animais', ability: 'wis' },
+  { key: 'arcana', label: 'Arcanismo', ability: 'int' },
+  { key: 'athletics', label: 'Atletismo', ability: 'str' },
+  { key: 'deception', label: 'Enganação', ability: 'cha' },
+  { key: 'history', label: 'História', ability: 'int' },
+  { key: 'insight', label: 'Intuição', ability: 'wis' },
+  { key: 'intimidation', label: 'Intimidação', ability: 'cha' },
+  { key: 'investigation', label: 'Investigação', ability: 'int' },
+  { key: 'medicine', label: 'Medicina', ability: 'wis' },
+  { key: 'nature', label: 'Natureza', ability: 'int' },
+  { key: 'perception', label: 'Percepção', ability: 'wis' },
+  { key: 'performance', label: 'Atuação', ability: 'cha' },
+  { key: 'persuasion', label: 'Persuasão', ability: 'cha' },
+  { key: 'religion', label: 'Religião', ability: 'int' },
+  { key: 'sleight_of_hand', label: 'Prestidigitação', ability: 'dex' },
+  { key: 'stealth', label: 'Furtividade', ability: 'dex' },
+  { key: 'survival', label: 'Sobrevivência', ability: 'wis' },
+];
+
+export const STANDARD_LANGUAGES: string[] = [
+  'Comum',
+  'Anão',
+  'Élfico',
+  'Gigante',
+  'Gnômico',
+  'Goblin',
+  'Halfling',
+  'Linguagem de Sinais Comum',
+  'Orc',
+  'Dracônico',
+  'Abissal',
+  'Celestial',
+  'Infernal',
+  'Primordial',
+  'Silvestre',
+  'Subterrâneo',
+];
+
+export const ALIGNMENTS: string[] = [
+  'Leal e Bom',
+  'Neutro e Bom',
+  'Caótico e Bom',
+  'Leal e Neutro',
+  'Neutro',
+  'Caótico e Neutro',
+  'Leal e Mau',
+  'Neutro e Mau',
+  'Caótico e Mau',
+];
+
+export const CONDITIONS: ConditionDefinition[] = [
+  { id: 'agarrado', name: 'Agarrado', summary: 'Deslocamento 0; desvantagem em ataques contra outros que não o agarrador.' },
+  { id: 'amedrontado', name: 'Amedrontado', summary: 'Desvantagem em testes de atributo e ataques enquanto a fonte estiver visível.' },
+  { id: 'atordoado', name: 'Atordoado', summary: 'Incapacitado; falha automática em salvaguardas de FOR e DES.' },
+  { id: 'caido', name: 'Caído', summary: 'Desvantagem em ataques; ataques corpo a corpo contra você têm vantagem.' },
+  { id: 'cego', name: 'Cego', summary: 'Falha automática em testes de visão; desvantagem em ataques.' },
+  { id: 'enfeiticado', name: 'Enfeitiçado', summary: 'Não pode atacar quem o enfeitiçou.' },
+  { id: 'envenenado', name: 'Envenenado', summary: 'Desvantagem em jogadas de ataque e testes de atributo.' },
+  { id: 'incapacitado', name: 'Incapacitado', summary: 'Não pode realizar ações, ações bônus ou reações; perde concentração.' },
+  { id: 'inconsciente', name: 'Inconsciente', summary: 'Incapacitado e Caído; ataques a até 1,5 m são críticos automáticos.' },
+  { id: 'invisivel', name: 'Invisível', summary: 'Vantagem em iniciativa e ataques; ataques contra você têm desvantagem.' },
+  { id: 'paralisado', name: 'Paralisado', summary: 'Incapacitado; falha em FOR/DES; acertos corpo a corpo são críticos.' },
+  { id: 'petrificado', name: 'Petrificado', summary: 'Peso multiplicado por 10; resistência a todo dano.' },
+  { id: 'impedido', name: 'Impedido', summary: 'Deslocamento 0; desvantagem em ataques e salvaguardas de DES.' },
+  { id: 'surdo', name: 'Surdo', summary: 'Falha automática em testes que dependem de audição.' },
+];
