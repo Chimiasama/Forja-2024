@@ -7,10 +7,11 @@ import feiticeiro from '../assets/classes/feiticeiro.webp';
 import guardiao from '../assets/classes/guardiao.webp';
 import guerreiro from '../assets/classes/guerreiro.webp';
 import ladino from '../assets/classes/ladino.webp';
+import mago from '../assets/classes/mago.webp';
 
 /**
- * Retratos editoriais das classes D&D 2024 (WebP otimizado ~28 KB cada).
- * Mago, Monge e Paladino serão adicionados no próximo lote.
+ * Retratos editoriais das classes D&D 2024 (WebP otimizado).
+ * Monge e Paladino serão adicionados assim que a cota de imagem liberar.
  */
 export const CLASS_PORTRAITS: Record<string, string | undefined> = {
   barbaro,
@@ -22,6 +23,7 @@ export const CLASS_PORTRAITS: Record<string, string | undefined> = {
   guardiao,
   guerreiro,
   ladino,
+  mago,
 };
 
 export function getClassPortrait(classId: string | undefined): string | undefined {
