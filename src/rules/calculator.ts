@@ -34,33 +34,47 @@ import {
   getThirdCasterInfo,
 } from './multiclass';
 
-export const COIN_ORDER: CoinKey[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
+import {
+  calculateCoinCount,
+  calculateCoinWeightKg,
+  coinsToCp,
+  coinsToGp,
+  roundGp,
+  roundKg,
+} from './currency';
 
-export const COIN_META: Record<CoinKey, { short: string; label: string; toCp: number; toGp: number }> = {
-  pp: { short: 'PL', label: 'Platina', toCp: 1000, toGp: 10 },
-  gp: { short: 'PO', label: 'Ouro', toCp: 100, toGp: 1 },
-  ep: { short: 'PE', label: 'Electrum', toCp: 50, toGp: 0.5 },
-  sp: { short: 'PP', label: 'Prata', toCp: 10, toGp: 0.1 },
-  cp: { short: 'PC', label: 'Cobre', toCp: 1, toGp: 0.01 },
-};
+export {
+  COIN_ORDER,
+  COIN_META,
+  roundKg,
+  roundGp,
+  formatKg,
+  formatGp,
+  coinsToCp,
+  coinsToGp,
+  calculateCoinCount,
+  calculateCoinWeightKg,
+  consolidateCoins,
+  applyCoinTransaction,
+} from './currency';
+
+export {
+  rollAbilityPool4d6,
+  resolveEffectiveRollMode,
+  getConcentrationDc,
+  getConditionRollModifiers,
+  rollDice,
+  rollDamageExpression,
+  type RollKind,
+} from './dice';
+
+export { createBlankCharacter, createSeedCharacters } from './characterFactories';
 
 const SIZE_CAPACITY_MULTIPLIER: Record<SizeOption, number> = {
   Pequeno: 1,
   Médio: 1,
   Grande: 2,
 };
-
-export function roundKg(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-export function roundGp(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-export function formatKg(value: number): string {
-  return `${roundKg(value).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} kg`;
-}
 
 export function sumManualAdjustments(
   character: Character,
@@ -69,105 +83,6 @@ export function sumManualAdjustments(
   const items = (character.manualAdjustments ?? []).filter((a) => a.stat === stat);
   const total = items.reduce((sum, a) => sum + (Number.isFinite(a.value) ? a.value : 0), 0);
   return { total, items };
-}
-
-export function formatGp(value: number): string {
-  return `${roundGp(value).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} PO`;
-}
-
-export function coinsToCp(coins: Coins): number {
-  return (
-    Math.max(0, coins.pp || 0) * 1000 +
-    Math.max(0, coins.gp || 0) * 100 +
-    Math.max(0, coins.ep || 0) * 50 +
-    Math.max(0, coins.sp || 0) * 10 +
-    Math.max(0, coins.cp || 0)
-  );
-}
-
-export function coinsToGp(coins: Coins): number {
-  return roundGp(coinsToCp(coins) / 100);
-}
-
-export function calculateCoinCount(coins: Coins): number {
-  return (
-    Math.max(0, Math.floor(coins.pp || 0)) +
-    Math.max(0, Math.floor(coins.gp || 0)) +
-    Math.max(0, Math.floor(coins.ep || 0)) +
-    Math.max(0, Math.floor(coins.sp || 0)) +
-    Math.max(0, Math.floor(coins.cp || 0))
-  );
-}
-
-/** Regra D&D 2024: 50 moedas pesam 1 lb (~0,5 kg), ou seja, 0,01 kg por moeda. */
-export function calculateCoinWeightKg(coins: Coins): number {
-  return roundKg(calculateCoinCount(coins) * 0.01);
-}
-
-/** Consolida moedas para a maior denominação (opcionalmente usando Platina e Electrum). */
-export function consolidateCoins(coins: Coins, includePlatinum = false): Coins {
-  let rem = Math.max(0, Math.round(coinsToCp(coins)));
-  const pp = includePlatinum ? Math.floor(rem / 1000) : 0;
-  rem -= pp * 1000;
-  const gp = Math.floor(rem / 100);
-  rem -= gp * 100;
-  const sp = Math.floor(rem / 10);
-  rem -= sp * 10;
-  const cp = rem;
-  return { pp, gp, ep: 0, sp, cp };
-}
-
-/** Aplica um ganho ou gasto de moedas; ao gastar com troco automático, converte de moedas maiores se preciso. */
-export function applyCoinTransaction(
-  coins: Coins,
-  coin: CoinKey,
-  delta: number,
-  autoMakeChange = true
-): { ok: boolean; coins: Coins; error?: string } {
-  const safeDelta = Math.round(delta);
-  if (safeDelta === 0) return { ok: true, coins };
-
-  if (safeDelta > 0) {
-    return {
-      ok: true,
-      coins: { ...coins, [coin]: Math.max(0, (coins[coin] || 0) + safeDelta) },
-    };
-  }
-
-  const cost = Math.abs(safeDelta);
-  const current = coins[coin] || 0;
-  if (current >= cost) {
-    return {
-      ok: true,
-      coins: { ...coins, [coin]: current - cost },
-    };
-  }
-
-  if (!autoMakeChange) {
-    return {
-      ok: false,
-      coins,
-      error: `Saldo insuficiente de ${COIN_META[coin].label} (${current} disponíveis).`,
-    };
-  }
-
-  const totalCp = coinsToCp(coins);
-  const costCp = cost * COIN_META[coin].toCp;
-  if (totalCp < costCp) {
-    return {
-      ok: false,
-      coins,
-      error: `Saldo total insuficiente (precisa de ${formatGp(costCp / 100)}, tem ${formatGp(totalCp / 100)}).`,
-    };
-  }
-
-  let rem = Math.round(totalCp - costCp);
-  const gp = Math.floor(rem / 100);
-  rem -= gp * 100;
-  const sp = Math.floor(rem / 10);
-  rem -= sp * 10;
-  const cp = rem;
-  return { ok: true, coins: { pp: 0, gp, ep: 0, sp, cp } };
 }
 
 /** Garante compatibilidade com fichas antigas salvas no localStorage ou importadas via JSON. */
@@ -264,179 +179,6 @@ export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 export function isValidStandardArray(abilities: Record<AbilityKey, number>): boolean {
   const vals = ABILITY_ORDER.map((k) => abilities[k]).sort((a, b) => b - a);
   return STANDARD_ARRAY.every((expected, idx) => vals[idx] === expected);
-}
-
-export function rollAbilityPool4d6(): RolledAbilityEntry[] {
-  return Array.from({ length: 6 }, (_, idx) => {
-    const dice = Array.from({ length: 4 }, () => Math.floor(Math.random() * 6) + 1);
-    const minVal = Math.min(...dice);
-    const total = dice.reduce((s, d) => s + d, 0) - minVal;
-    return { id: idx, dice, dropped: minVal, total };
-  });
-}
-
-export function resolveEffectiveRollMode(
-  manualMode: 'normal' | 'vantagem' | 'desvantagem',
-  autoSources: { advReasons?: string[]; disReasons?: string[] }
-): { mode: 'normal' | 'vantagem' | 'desvantagem'; note?: string } {
-  const adv = [...(autoSources.advReasons ?? [])];
-  const dis = [...(autoSources.disReasons ?? [])];
-  if (manualMode === 'vantagem') adv.push('Manual');
-  if (manualMode === 'desvantagem') dis.push('Manual');
-
-  if (adv.length > 0 && dis.length > 0) {
-    return {
-      mode: 'normal',
-      note: `Vantagem (${adv.join(', ')}) e Desvantagem (${dis.join(', ')}) se anulam`,
-    };
-  }
-  if (adv.length > 0) {
-    return {
-      mode: 'vantagem',
-      note: `Vantagem (${adv.join(', ')})`,
-    };
-  }
-  if (dis.length > 0) {
-    return {
-      mode: 'desvantagem',
-      note: `Desvantagem (${dis.join(', ')})`,
-    };
-  }
-  return { mode: 'normal' };
-}
-
-/**
- * CD de Concentração oficial D&D 2024 (Apêndice C, p. 365):
- * 10 ou metade do dano sofrido (arredondado para baixo), o que for maior, até o máximo de 30.
- */
-export function getConcentrationDc(damage: number): number {
-  const safeDamage = Math.max(0, Math.floor(Number(damage) || 0));
-  return Math.min(30, Math.max(10, Math.floor(safeDamage / 2)));
-}
-
-export type RollKind =
-  | 'attack'
-  | 'spell_attack'
-  | 'ability'
-  | 'skill'
-  | 'save'
-  | 'initiative'
-  | 'concentration';
-
-/**
- * Consolida todos os efeitos automáticos de condições ativas, exaustão e treinamento
- * sobre uma rolagem de D20, sempre devolvendo os motivos explícitos para exibição.
- */
-export function getConditionRollModifiers(
-  computed: ComputedCharacter,
-  kind: RollKind,
-  opts?: {
-    ability?: AbilityKey;
-    skill?: SkillKey;
-    heavyWeaponDisadvantage?: boolean;
-  }
-): {
-  advReasons: string[];
-  disReasons: string[];
-  autoFailReason?: string;
-  notes: string[];
-} {
-  const advReasons: string[] = [];
-  const disReasons: string[] = [];
-  const notes: string[] = [];
-  let autoFailReason: string | undefined;
-
-  const activeDefs = computed.conditionEffects.activeIds
-    .map((id) => COMPENDIUM.conditions.find((c) => c.id === id))
-    .filter((c): c is NonNullable<typeof c> => Boolean(c));
-
-  const exhaustionLevel =
-    computed.exhaustionPenalty > 0 ? Math.round(computed.exhaustionPenalty / 2) : 0;
-  if (exhaustionLevel >= 6) {
-    notes.push('Exaustão 6: MORTO (−12 em D20, Desl. 0)');
-  } else if (exhaustionLevel > 0) {
-    notes.push(`Exaustão ${exhaustionLevel}: −${computed.exhaustionPenalty} já aplicado`);
-  }
-
-  const isPhysicalAbility = opts?.ability === 'str' || opts?.ability === 'dex';
-  const isSightCondition = computed.conditionEffects.activeIds.includes('cego');
-  const isDeafCondition = computed.conditionEffects.activeIds.includes('surdo');
-
-  if (kind === 'initiative') {
-    if (computed.conditionEffects.isInvisible) advReasons.push('Invisível');
-    if (computed.conditionEffects.incapacitated) disReasons.push('Incapacitado');
-    if (computed.armorProficiencyMissing) disReasons.push('Armadura sem treinamento');
-  } else if (kind === 'attack') {
-    if (computed.conditionEffects.isInvisible) advReasons.push('Invisível');
-    activeDefs.forEach((c) => {
-      if (c.disadvantageAttacks) disReasons.push(c.name);
-    });
-    if (computed.conditionEffects.activeIds.includes('imobilizado')) {
-      notes.push('Imobilizado: Desvantagem contra alvos que não sejam o imobilizador');
-    }
-    if (opts?.heavyWeaponDisadvantage) {
-      disReasons.push('Arma Pesada (atributo < 13)');
-    }
-    if (computed.armorProficiencyMissing && isPhysicalAbility) {
-      disReasons.push('Armadura sem treinamento');
-    }
-  } else if (kind === 'spell_attack') {
-    if (computed.armorProficiencyMissing) {
-      autoFailReason = 'Armadura sem treinamento impede conjurar magias (Apêndice C, p. 376)';
-    }
-    if (computed.conditionEffects.isInvisible) advReasons.push('Invisível');
-    if (computed.spellcasting.innateSorceryActive) advReasons.push('Feitiçaria Inata');
-    activeDefs.forEach((c) => {
-      if (c.disadvantageAttacks) disReasons.push(c.name);
-    });
-  } else if (kind === 'ability' || kind === 'skill') {
-    activeDefs.forEach((c) => {
-      if (c.disadvantageAbilityChecks) disReasons.push(c.name);
-    });
-    if (opts?.skill === 'stealth' && computed.armorStealthDisadvantage) {
-      disReasons.push('Armadura (Furtividade)');
-    }
-    if (computed.armorProficiencyMissing && isPhysicalAbility) {
-      disReasons.push('Armadura sem treinamento');
-    }
-    if (
-      computed.encumbrance.disadvantageOnPhysical &&
-      (opts?.ability === 'str' || opts?.ability === 'dex' || opts?.ability === 'con')
-    ) {
-      disReasons.push('Sobrecarga de carga');
-    }
-    if (isSightCondition && (opts?.skill === 'perception' || opts?.skill === 'investigation')) {
-      notes.push('Cego: falha automática se depender da visão');
-    }
-    if (isDeafCondition && opts?.skill === 'perception') {
-      notes.push('Surdo: falha automática se depender da audição');
-    }
-  } else if (kind === 'save') {
-    if (computed.conditionEffects.autoFailStrDexSaves && isPhysicalAbility) {
-      const autoFailNames = activeDefs
-        .filter((c) => c.autoFailStrDexSaves)
-        .map((c) => c.name);
-      autoFailReason = `Falha automática (${autoFailNames.join('/')})`;
-    }
-    if (opts?.ability === 'dex' && computed.conditionEffects.disadvantageDexSaves) {
-      disReasons.push('Contido');
-    }
-    if (computed.armorProficiencyMissing && isPhysicalAbility) {
-      disReasons.push('Armadura sem treinamento');
-    }
-  } else if (kind === 'concentration') {
-    if (computed.conditionEffects.incapacitated) {
-      const incNames = activeDefs.filter((c) => c.incapacitated).map((c) => c.name);
-      autoFailReason = `Concentração interrompida automaticamente (${incNames.join('/')})`;
-    }
-  }
-
-  return {
-    advReasons: Array.from(new Set(advReasons)),
-    disReasons: Array.from(new Set(disReasons)),
-    autoFailReason,
-    notes,
-  };
 }
 
 export const WEAPON_MASTERY_DESCRIPTIONS: Record<WeaponMasteryProperty, string> = {
@@ -1834,234 +1576,4 @@ export function sanitizeCharacterAfterChange(
     },
     removedSummary,
   };
-}
-
-export function rollDice(
-  label: string,
-  count: number,
-  sides: number,
-  modifier: number,
-  mode: 'normal' | 'vantagem' | 'desvantagem' = 'normal'
-): RollLogEntry {
-  const rolls: number[] = [];
-  let chosen = 0;
-  let detail: string | undefined;
-
-  if (count === 1 && sides === 20 && mode !== 'normal') {
-    const r1 = Math.floor(Math.random() * 20) + 1;
-    const r2 = Math.floor(Math.random() * 20) + 1;
-    rolls.push(r1, r2);
-    chosen = mode === 'vantagem' ? Math.max(r1, r2) : Math.min(r1, r2);
-    detail = `${mode === 'vantagem' ? 'Vantagem' : 'Desvantagem'} (${r1}, ${r2} → ${chosen})`;
-  } else {
-    for (let i = 0; i < count; i += 1) {
-      const r = Math.floor(Math.random() * sides) + 1;
-      rolls.push(r);
-      chosen += r;
-    }
-  }
-
-  return {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-    label,
-    formula: `${count}d${sides}${modifier === 0 ? '' : modifier > 0 ? `+${modifier}` : `${modifier}`}`,
-    rolls,
-    modifier,
-    total: chosen + modifier,
-    detail,
-  };
-}
-
-export function rollDamageExpression(
-  label: string,
-  diceExpr: string,
-  modifier: number,
-  isCrit = false
-): RollLogEntry {
-  const match = diceExpr.trim().match(/^(\d+)d(\d+)$/i);
-  if (!match) {
-    return rollDice(label, isCrit ? 2 : 1, 6, modifier, 'normal');
-  }
-  const count = Number(match[1]) * (isCrit ? 2 : 1);
-  const entry = rollDice(
-    isCrit ? `${label} (CRÍTICO)` : label,
-    count,
-    Number(match[2]),
-    modifier,
-    'normal'
-  );
-  if (isCrit) {
-    entry.detail = `Acerto Crítico: dados dobrados (${count}d${match[2]} [${entry.rolls.join(', ')}])${
-      modifier === 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` ${modifier}`
-    }`;
-  }
-  return entry;
-}
-
-export function createBlankCharacter(): Character {
-  return {
-    id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    updatedAt: new Date().toISOString(),
-    name: '',
-    playerName: '',
-    alignment: 'Neutro',
-    level: 1,
-    xp: 0,
-    notes: '',
-    backstory: '',
-    speciesId: 'humano',
-    chosenSize: 'Médio',
-    backgroundId: 'soldado',
-    backgroundAbilities: { mode: '2-1', plusTwo: 'str', plusOne: 'con' },
-    classId: 'guerreiro',
-    featureChoices: {},
-    abilityMethod: 'standard_array',
-    baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
-    hpMode: 'average',
-    manualHpRolls: {},
-    classSkillChoices: ['athletics', 'perception'],
-    speciesSkillChoices: ['insight'],
-    expertiseSkills: [],
-    languages: ['Comum', 'Élfico', 'Anão'],
-    featSelections: [
-      {
-        slotId: 'bg-origin',
-        sourceLabel: 'Antecedente (Soldado)',
-        levelAcquired: 1,
-        allowedCategories: ['Origem'],
-        featId: 'atacante-selvagem',
-      },
-      {
-        slotId: 'species-origin-1',
-        sourceLabel: 'Espécie (Humano)',
-        levelAcquired: 1,
-        allowedCategories: ['Origem'],
-        featId: 'alerta',
-      },
-      {
-        slotId: 'class-fs-1',
-        sourceLabel: 'Estilo de Luta (Nível 1)',
-        levelAcquired: 1,
-        allowedCategories: ['Estilo de Luta'],
-        featId: 'defesa',
-      },
-    ],
-    equippedWeaponIds: ['espada-longa', 'arco-longo'],
-    masteryWeaponIds: ['espada-longa', 'arco-longo', 'machadinha'],
-    equippedArmorId: 'cota-de-malha',
-    hasShield: true,
-    containers: COMPENDIUM.defaultContainers.map((c) => ({ ...c })),
-    inventoryItems: [
-      { id: 'item-cota-malha', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha', notes: 'CA 16 (Pesada)' },
-      { id: 'item-escudo', name: 'Escudo', category: 'Escudo', quantity: 1, weightKg: 3, valueGp: 10, containerId: 'cintura', catalogRefId: 'escudo', notes: '+2 na CA' },
-      { id: 'item-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
-      { id: 'item-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 10, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
-      { id: 'item-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 1, containerId: 'mochila' },
-      { id: 'item-cantil', name: 'Cantil (cheio)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 0.2, containerId: 'mochila' },
-      { id: 'item-kit-cura', name: 'Kit de curandeiro (10 usos)', category: 'Consumível', quantity: 1, weightKg: 1.5, valueGp: 5, containerId: 'cintura' },
-    ],
-    coins: { pp: 0, gp: 15, ep: 0, sp: 0, cp: 0 },
-    encumbranceSettings: { useVariantEncumbrance: false, countCoinWeight: true },
-    selectedCantripIds: [],
-    preparedSpellIds: [],
-    currentHp: 12,
-    tempHp: 0,
-    spentHitDice: 0,
-    usedSpellSlots: {},
-    heroicInspiration: true,
-    exhaustionLevel: 0,
-    conditions: [],
-    deathSaves: { successes: 0, failures: 0 },
-  };
-}
-
-export function createSeedCharacters(): Character[] {
-  const warrior: Character = {
-    ...createBlankCharacter(),
-    id: 'seed-aldric',
-    name: 'Aldric Vane',
-    playerName: '',
-    alignment: 'Leal e Bom',
-    level: 3,
-    xp: 900,
-    speciesId: 'humano',
-    chosenSize: 'Médio',
-    backgroundId: 'soldado',
-    backgroundAbilities: { mode: '2-1', plusTwo: 'str', plusOne: 'con' },
-    classId: 'guerreiro',
-    subclassId: 'campeao',
-    abilityMethod: 'point_buy',
-    baseAbilities: { str: 15, dex: 12, con: 14, int: 10, wis: 13, cha: 8 },
-    classSkillChoices: ['athletics', 'intimidation'],
-    speciesSkillChoices: ['perception'],
-    equippedWeaponIds: ['espada-longa', 'machado-grande', 'azagaia'],
-    masteryWeaponIds: ['espada-longa', 'machado-grande', 'azagaia'],
-    equippedArmorId: 'cota-de-malha',
-    hasShield: true,
-    inventoryItems: [
-      { id: 'ald-cota-malha', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha', notes: 'CA 16 (Pesada)' },
-      { id: 'ald-escudo', name: 'Escudo', category: 'Escudo', quantity: 1, weightKg: 3, valueGp: 10, containerId: 'cintura', catalogRefId: 'escudo', notes: '+2 na CA' },
-      { id: 'ald-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
-      { id: 'ald-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 5, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
-      { id: 'ald-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 1, containerId: 'mochila' },
-      { id: 'ald-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 2, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
-      { id: 'ald-saco', name: 'Saco de dormir', category: 'Equipamento', quantity: 1, weightKg: 3.5, valueGp: 1, containerId: 'acampamento' },
-    ],
-    coins: { pp: 1, gp: 42, ep: 0, sp: 18, cp: 35 },
-    backstory: 'Veterano da guarda fronteiriça com foco em combate corpo a corpo e proteção de aliados.',
-    notes: '',
-    currentHp: 28,
-    heroicInspiration: true,
-  };
-
-  const mage: Character = {
-    ...createBlankCharacter(),
-    id: 'seed-lyra',
-    name: 'Lyra Solís',
-    playerName: '',
-    alignment: 'Neutro e Bom',
-    level: 3,
-    xp: 900,
-    speciesId: 'elfo',
-    lineageId: 'alto-elfo',
-    lineageSpellcastingAbility: 'int',
-    chosenSize: 'Médio',
-    backgroundId: 'sabio',
-    backgroundAbilities: { mode: '2-1', plusTwo: 'int', plusOne: 'con' },
-    classId: 'mago',
-    subclassId: 'evocador',
-    abilityMethod: 'point_buy',
-    baseAbilities: { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 10 },
-    classSkillChoices: ['investigation', 'insight'],
-    speciesSkillChoices: ['perception'],
-    featSelections: [
-      {
-        slotId: 'bg-origin',
-        sourceLabel: 'Antecedente (Sábio)',
-        levelAcquired: 1,
-        allowedCategories: ['Origem'],
-        featId: 'iniciado-em-magia-mago',
-      },
-    ],
-    equippedWeaponIds: ['adaga', 'bordao'],
-    masteryWeaponIds: [],
-    equippedArmorId: undefined,
-    hasShield: false,
-    inventoryItems: [
-      { id: 'lyr-grimorio', name: 'Grimório', category: 'Equipamento', quantity: 1, weightKg: 1.5, valueGp: 50, containerId: 'cintura' },
-      { id: 'lyr-comp', name: 'Bolsa de componentes', category: 'Equipamento', quantity: 1, weightKg: 1, valueGp: 25, containerId: 'cintura' },
-      { id: 'lyr-calig', name: 'Suprimentos de calígrafo', category: 'Ferramenta', quantity: 1, weightKg: 2.5, valueGp: 10, containerId: 'mochila' },
-      { id: 'lyr-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 1, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
-    ],
-    coins: { pp: 0, gp: 68, ep: 4, sp: 15, cp: 20 },
-    selectedCantripIds: ['raio-de-fogo', 'mao-maga', 'luz'],
-    preparedSpellIds: ['armadura-arcana', 'escudo-arcano', 'misseis-magicos', 'sono', 'passo-nebuloso', 'teia'],
-    currentHp: 20,
-    heroicInspiration: false,
-    backstory: 'Estudiosa de tomos arcanos dedicada à escola de Evocação.',
-    notes: '',
-  };
-
-  return [warrior, mage];
 }

@@ -72,7 +72,8 @@ import { PdfExportModal } from './PdfExportModal';
 import { DiceTray } from './DiceTray';
 import { NameGeneratorButton } from './NameGeneratorButton';
 import { CombatModeOverlay } from './CombatModeOverlay';
-import { JournalAndAdjustments } from './JournalAndAdjustments';
+import { SlotRow } from './planner/SlotRow';
+import { SheetNotesTab } from './planner/SheetNotesTab';
 
 type SheetTab = 'atributos' | 'combate' | 'magias' | 'equipamento' | 'talentos' | 'notas';
 
@@ -4098,71 +4099,10 @@ export function PlannerWorkspace({
 
             {/* ABA 6: NOTAS */}
             {tab === 'notas' && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">Jogador</span>
-                    <input
-                      type="text"
-                      value={character.playerName}
-                      onChange={(e) => onUpdateCharacter((p) => ({ ...p, playerName: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">Tendência</span>
-                    <select
-                      value={character.alignment}
-                      onChange={(e) => onUpdateCharacter((p) => ({ ...p, alignment: e.target.value }))}
-                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    >
-                      {COMPENDIUM.alignments.map((al) => (
-                        <option key={al} value={al}>
-                          {al}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">Modo de PV</span>
-                    <select
-                      value={character.hpMode}
-                      onChange={(e) =>
-                        onUpdateCharacter((p) => ({ ...p, hpMode: e.target.value as 'average' | 'manual' }))
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    >
-                      <option value="average">Fixo médio</option>
-                      <option value="manual">Manual</option>
-                    </select>
-                  </label>
-                </div>
-
-                <label className="block space-y-1">
-                  <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">História</span>
-                  <textarea
-                    rows={4}
-                    value={character.backstory}
-                    onChange={(e) => onUpdateCharacter((p) => ({ ...p, backstory: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs resize-y"
-                  />
-                </label>
-
-                <label className="block space-y-1">
-                  <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">Anotações da sessão</span>
-                  <textarea
-                    rows={5}
-                    value={character.notes}
-                    onChange={(e) => onUpdateCharacter((p) => ({ ...p, notes: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs resize-y"
-                  />
-                </label>
-
-                <JournalAndAdjustments
-                  character={character}
-                  onUpdateCharacter={onUpdateCharacter}
-                />
-              </div>
+              <SheetNotesTab
+                character={character}
+                onUpdateCharacter={onUpdateCharacter}
+              />
             )}
           </div>
         </section>
@@ -4592,55 +4532,4 @@ export function PlannerWorkspace({
   );
 }
 
-interface SlotRowProps {
-  label: string;
-  value?: string | null;
-  subValue?: string;
-  pending?: boolean;
-  locked?: boolean;
-  onClick: () => void;
-}
 
-function SlotRow({ label, value, subValue, pending, locked, onClick }: SlotRowProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] transition-colors cursor-pointer group"
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] shrink-0">
-            {label}
-          </span>
-          <span
-            className={`text-xs font-semibold truncate text-right inline-flex items-center gap-1 ${
-              locked
-                ? 'text-[#78716C] dark:text-[#64748B] font-normal'
-                : pending
-                  ? 'text-[#B45309] dark:text-[#FBBF24]'
-                  : value
-                    ? 'text-[#1C1917] dark:text-[#F1F5F9]'
-                    : 'text-[#78716C] dark:text-[#64748B]'
-            }`}
-          >
-            {locked ? (
-              <>
-                <Lock className="w-3 h-3 shrink-0" />
-                Consultar
-              </>
-            ) : (
-              value || 'Escolher...'
-            )}
-          </span>
-        </div>
-        {subValue && (
-          <p className="font-mono text-[10px] text-[#78716C] dark:text-[#64748B] truncate mt-0.5 tabular-nums">
-            {subValue}
-          </p>
-        )}
-      </div>
-      <ChevronRight className="w-3.5 h-3.5 text-[#A8A29E] dark:text-[#64748B] group-hover:text-[#7F1D1D] dark:group-hover:text-[#F87171] shrink-0" />
-    </button>
-  );
-}
