@@ -2,7 +2,6 @@ import { SPECIES } from './species';
 import { BACKGROUNDS } from './backgrounds';
 import { CLASSES, INVOCACOES_MISTICAS, MANOBRAS_MESTRE_BATALHA } from './classes';
 import { FEATS } from './feats';
-import { SPELLS } from './spells';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -61,13 +60,13 @@ import {
 
 /**
  * Ponto único de entrada do compêndio oficial D&D 2024 (PT-BR).
+ * Nota: o catálogo completo de magias é carregado sob demanda via `src/data/spellsLoader.ts`.
  */
 export const COMPENDIUM = {
   species: SPECIES,
   backgrounds: BACKGROUNDS,
   classes: CLASSES,
   feats: FEATS,
-  spells: SPELLS,
   creatures: CREATURES,
   weapons: WEAPONS,
   armors: ARMORS,

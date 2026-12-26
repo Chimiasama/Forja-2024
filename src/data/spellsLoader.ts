@@ -17,3 +17,8 @@ export async function loadSpells(): Promise<Spell[]> {
   }
   return loadingPromise;
 }
+
+/** Retorna as magias já carregadas em memória sem forçar importação estática. */
+export function getCachedSpells(): Spell[] {
+  return cachedSpells ?? [];
+}

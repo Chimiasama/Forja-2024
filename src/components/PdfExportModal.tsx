@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, Download, ExternalLink, FileText, Printer, Share2, X } from 'lucide-react';
-import { Character, ComputedCharacter } from '../types/dnd2024';
+import { Character, ComputedCharacter, Spell } from '../types/dnd2024';
+import { loadSpells } from '../data/spellsLoader';
 import {
   PDF_TEMPLATES,
   PdfPaperTheme,
@@ -39,6 +40,7 @@ export function PdfExportModal({
     blob: Blob;
     url: string;
   } | null>(null);
+  const [loadedSpells, setLoadedSpells] = useState<Spell[] | undefined>(undefined);
 
   useEffect(() => {
     if (!open) {
@@ -49,8 +51,15 @@ export function PdfExportModal({
       });
       return;
     }
+    let cancelled = false;
     preloadPdfEngine();
+    void loadSpells().then((list) => {
+      if (!cancelled) setLoadedSpells(list);
+    });
     setIncludeGrimoire(computed.spellcasting.hasSpellcasting);
+    return () => {
+      cancelled = true;
+    };
   }, [open, computed.spellcasting.hasSpellcasting]);
 
   useEffect(() => {
@@ -63,8 +72,8 @@ export function PdfExportModal({
   }, [open, onClose]);
 
   const grimoireGroups = useMemo(
-    () => buildGrimoireGroups(character, computed, includeLineageSpells),
-    [character, computed, includeLineageSpells]
+    () => buildGrimoireGroups(character, computed, includeLineageSpells, loadedSpells),
+    [character, computed, includeLineageSpells, loadedSpells]
   );
   const totalGrimoireSpells = useMemo(
     () => grimoireGroups.reduce((sum, g) => sum + g.spells.length, 0),

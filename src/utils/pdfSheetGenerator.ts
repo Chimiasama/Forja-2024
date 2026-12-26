@@ -8,6 +8,7 @@ import {
   getEffectiveClassEntries,
 } from '../rules/multiclass';
 import { computeCharacterResources } from '../rules/resources';
+import { getCachedSpells, loadSpells } from '../data/spellsLoader';
 import { saveFileOffline } from './storage';
 
 export type PdfTemplateId =
@@ -229,23 +230,25 @@ export interface GrimoireGroup {
 export function buildGrimoireGroups(
   character: Character,
   computed: ComputedCharacter,
-  includeLineageSpells: boolean
+  includeLineageSpells: boolean,
+  spellsCatalog?: Spell[]
 ): GrimoireGroup[] {
+  const catalog = spellsCatalog ?? getCachedSpells();
   const byId = new Map<string, Spell & { originTag?: string }>();
 
   for (const id of character.selectedCantripIds) {
-    const sp = COMPENDIUM.spells.find((s) => s.id === id);
+    const sp = catalog.find((s) => s.id === id);
     if (sp) byId.set(sp.id, { ...sp, originTag: 'Truque' });
   }
   for (const id of character.preparedSpellIds) {
-    const sp = COMPENDIUM.spells.find((s) => s.id === id);
+    const sp = catalog.find((s) => s.id === id);
     if (sp) byId.set(sp.id, { ...sp, originTag: 'Preparada' });
   }
 
   if (includeLineageSpells) {
     for (const ls of computed.lineageSpells) {
       if (!ls.unlocked) continue;
-      const found = COMPENDIUM.spells.find(
+      const found = catalog.find(
         (s) => s.name.toLowerCase() === ls.name.toLowerCase()
       );
       if (found && !byId.has(found.id)) {
@@ -1611,6 +1614,7 @@ function renderBlankNotesPage(
 
 export function preloadPdfEngine(): void {
   void import('jspdf');
+  void loadSpells();
 }
 
 export async function generateCharacterPdf(
@@ -1618,7 +1622,7 @@ export async function generateCharacterPdf(
   computed: ComputedCharacter,
   options: PdfExportOptions
 ): Promise<{ filename: string; pageCount: number; blob: Blob }> {
-  const { jsPDF: JsPdfCtor } = await import('jspdf');
+  const [{ jsPDF: JsPdfCtor }] = await Promise.all([import('jspdf'), loadSpells()]);
   const doc = new JsPdfCtor({
     orientation: 'portrait',
     unit: 'mm',

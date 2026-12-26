@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMPENDIUM } from '../../data';
+import { SPELLS as TEST_SPELLS } from '../../data/spells';
 import {
   computeCharacter,
   createBlankCharacter,
@@ -645,7 +646,7 @@ describe('Etapa 3 — Espaços de Magia, Recursos, Descansos e Subclasses 1/3', 
 });
 
 describe('Etapa 3 — Elegibilidade do botão Aprender/Preparar Magias (spellAccess.ts)', () => {
-  const spell = (id: string) => COMPENDIUM.spells.find((s) => s.id === id)!;
+  const spell = (id: string) => TEST_SPELLS.find((s) => s.id === id)!;
 
   it('bloqueia magias para classes sem conjuração e libera via talentos, espécies e subclasses conjuradoras', () => {
     const barb = createBlankCharacter();
