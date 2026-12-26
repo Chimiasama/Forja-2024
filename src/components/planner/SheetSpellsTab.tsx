@@ -1,0 +1,830 @@
+import { useState } from 'react';
+import { Dices, Lock } from 'lucide-react';
+import {
+  Character,
+  CharacterClass,
+  ComputedCharacter,
+  RollLogEntry,
+  Species,
+  SpeciesLineage,
+  Spell,
+  Subclass,
+} from '../../types/dnd2024';
+import { COMPENDIUM } from '../../data';
+import {
+  ABILITY_LABELS,
+  formatModifier,
+  getConditionRollModifiers,
+} from '../../rules/calculator';
+
+export interface SheetSpellsTabProps {
+  character: Character;
+  computed: ComputedCharacter;
+  cls: CharacterClass | undefined;
+  subclass: Subclass | undefined;
+  species: Species | undefined;
+  lineage: SpeciesLineage | undefined;
+  spellsCatalog: Spell[] | null;
+  onUpdateCharacter: (updater: (c: Character) => Character) => void;
+  rollD20WithRules: (
+    label: string,
+    modifier: number,
+    options?: {
+      advReasons?: string[];
+      disReasons?: string[];
+      autoFailReason?: string;
+      situationalNote?: string;
+    }
+  ) => RollLogEntry;
+  toggleSpellSlot: (circle: number, index: number) => void;
+  togglePactSpellSlot: (circle: number, index: number) => void;
+  onOpenCantrips: () => void;
+  onOpenPreparedSpells: () => void;
+  onOpenFutureSpells: () => void;
+}
+
+export function SheetSpellsTab({
+  character,
+  computed,
+  cls,
+  subclass,
+  species,
+  lineage,
+  spellsCatalog,
+  onUpdateCharacter,
+  rollD20WithRules,
+  toggleSpellSlot,
+  togglePactSpellSlot,
+  onOpenCantrips,
+  onOpenPreparedSpells,
+  onOpenFutureSpells,
+}: SheetSpellsTabProps) {
+  const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
+  const [showSurgeTable, setShowSurgeTable] = useState(false);
+  const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
+
+  return (
+    <div className="space-y-5">
+      {computed.spellcasting.hasSpellcasting ? (
+        <>
+          <div className="grid grid-cols-3 gap-3 p-3.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-center tabular-nums">
+            <div>
+              <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Atributo</span>
+              <span className="font-mono text-base font-bold text-[#1C1917] dark:text-white">
+                {ABILITY_LABELS[computed.spellcasting.ability].short}
+              </span>
+            </div>
+            <div>
+              <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">CD de Magia</span>
+              <span className="font-mono text-base font-bold text-[#7F1D1D] dark:text-[#F87171]">
+                {computed.spellcasting.saveDc}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const cond = getConditionRollModifiers(computed, 'spell_attack');
+                rollD20WithRules('Ataque Mágico', computed.spellcasting.attackBonus, {
+                  autoFailReason: cond.autoFailReason,
+                  advReasons: cond.advReasons,
+                  disReasons: cond.disReasons,
+                });
+              }}
+              className="group cursor-pointer"
+            >
+              <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8] group-hover:text-[#9B2C2C] dark:group-hover:text-[#F87171]">
+                Ataque Mágico
+              </span>
+              <span className="inline-flex items-center justify-center gap-1 font-mono text-base font-bold text-[#1C1917] dark:text-white group-hover:text-[#7F1D1D] dark:group-hover:text-[#F87171]">
+                <Dices className="w-3 h-3 opacity-70" />
+                {formatModifier(computed.spellcasting.attackBonus)}
+              </span>
+            </button>
+          </div>
+
+          {/* Espaços de Magia */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Espaços de magia
+                {computed.spellcasting.combinedCasterLevel
+                  ? ` (Multiclasse · NC ${computed.spellcasting.combinedCasterLevel})`
+                  : ''}
+              </h3>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {Object.entries(computed.spellcasting.slots).map(([cStr, max]) => {
+                const circle = Number(cStr);
+                const used = character.usedSpellSlots[circle] ?? 0;
+                return (
+                  <div
+                    key={circle}
+                    className="px-3 py-2 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between text-xs"
+                  >
+                    <span className="font-medium">{circle}º círculo</span>
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: max }).map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          aria-label={`Espaço ${circle}º círculo #${idx + 1}`}
+                          onClick={() => toggleSpellSlot(circle, idx)}
+                          className={`w-6 h-6 sm:w-5 sm:h-5 rounded border font-mono text-[10px] cursor-pointer ${
+                            idx < used
+                              ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                              : 'border-[#C9C3B6] dark:border-[#3B4559]'
+                          }`}
+                        >
+                          {idx < used ? '×' : ''}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Magia de Pacto (Bruxo separado em multiclasse) */}
+          {computed.spellcasting.pactSlots &&
+            Object.keys(computed.spellcasting.pactSlots).length > 0 && (
+              <div className="space-y-2 p-3 rounded-lg border border-[#7F1D1D]/25 dark:border-[#DC4C46]/30 bg-[#FAF5F5]/60 dark:bg-[#1E171A]">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]">
+                    Magia de Pacto (Bruxo)
+                  </h3>
+                  <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                    Recupera em Descanso Curto
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {Object.entries(computed.spellcasting.pactSlots).map(([cStr, max]) => {
+                    const circle = Number(cStr);
+                    const used = character.usedPactSpellSlots?.[circle] ?? 0;
+                    return (
+                      <div
+                        key={`pact-${circle}`}
+                        className="px-3 py-2 rounded-lg border border-[#E5E2DA] dark:border-[#2B3342] bg-white dark:bg-[#161A22] flex items-center justify-between text-xs"
+                      >
+                        <span className="font-medium">{circle}º círculo (Pacto)</span>
+                        <div className="flex items-center gap-1.5">
+                          {Array.from({ length: max }).map((_, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              aria-label={`Espaço de Pacto ${circle}º círculo #${idx + 1}`}
+                              onClick={() => togglePactSpellSlot(circle, idx)}
+                              className={`w-6 h-6 sm:w-5 sm:h-5 rounded border font-mono text-[10px] cursor-pointer ${
+                                idx < used
+                                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                                  : 'border-[#C9C3B6] dark:border-[#3B4559]'
+                              }`}
+                            >
+                              {idx < used ? '×' : ''}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+          {/* Truques */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Truques ({character.selectedCantripIds.length}/{computed.spellcasting.maxCantrips})
+              </h3>
+              <button
+                type="button"
+                onClick={onOpenCantrips}
+                className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                + Escolher truques
+              </button>
+            </div>
+            <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
+              {character.selectedCantripIds.map((id) => {
+                const sp = (spellsCatalog ?? []).find((s) => s.id === id);
+                if (!sp) return null;
+                const comps = [
+                  sp.components.v ? 'V' : null,
+                  sp.components.s ? 'S' : null,
+                  sp.components.m ? `M` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const isConc = character.concentratingSpell === sp.name;
+                return (
+                  <div key={id} className="py-2.5 space-y-1">
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        {sp.concentration && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                            Conc.
+                          </span>
+                        )}
+                        {sp.ritual && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EFEDE7] text-[#57534E] dark:bg-[#232A37] dark:text-[#CBD5E1]">
+                            Ritual
+                          </span>
+                        )}
+                      </div>
+                      {sp.concentration && (
+                        <button
+                          type="button"
+                          aria-pressed={isConc}
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              concentratingSpell:
+                                p.concentratingSpell === sp.name ? undefined : sp.name,
+                            }))
+                          }
+                          className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                            isConc
+                              ? 'border-[#B45309] bg-[#B45309] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#B45309]'
+                          }`}
+                        >
+                          {isConc ? 'Conc. ativa' : 'Concentrar'}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                      {sp.castingTime} · Alcance: {sp.range}
+                      {comps ? ` · ${comps}` : ''} · {sp.duration}
+                    </p>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+                      {sp.summary}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Preparadas */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Preparadas ({character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells})
+              </h3>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onOpenFutureSpells}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:underline cursor-pointer"
+                >
+                  <Lock className="w-3 h-3" />
+                  Consultar círculos futuros
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenPreparedSpells}
+                  className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+                >
+                  + Preparar magias
+                </button>
+              </div>
+            </div>
+            <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
+              {character.preparedSpellIds
+                .map((id) => (spellsCatalog ?? []).find((s) => s.id === id))
+                .filter((s): s is NonNullable<typeof s> => Boolean(s))
+                .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'))
+                .map((sp) => {
+                  const comps = [
+                    sp.components.v ? 'V' : null,
+                    sp.components.s ? 'S' : null,
+                    sp.components.m ? 'M' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ');
+                  const isConc = character.concentratingSpell === sp.name;
+                  return (
+                    <div key={sp.id} className="py-2.5 space-y-1">
+                      <div className="flex items-start justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            {sp.name}
+                          </span>
+                          <span className="text-[10px] font-mono text-[#57534E] dark:text-[#94A3B8]">
+                            ({sp.level}º)
+                          </span>
+                          {sp.concentration && (
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                              Conc.
+                            </span>
+                          )}
+                          {sp.ritual && (
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#EFEDE7] text-[#57534E] dark:bg-[#232A37] dark:text-[#CBD5E1]">
+                              Ritual
+                            </span>
+                          )}
+                        </div>
+                        {sp.concentration && (
+                          <button
+                            type="button"
+                            aria-pressed={isConc}
+                            onClick={() =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                concentratingSpell:
+                                  p.concentratingSpell === sp.name ? undefined : sp.name,
+                              }))
+                            }
+                            className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                              isConc
+                                ? 'border-[#B45309] bg-[#B45309] text-white'
+                                : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#B45309]'
+                            }`}
+                          >
+                            {isConc ? 'Conc. ativa' : 'Concentrar'}
+                          </button>
+                        )}
+                      </div>
+                      <p className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                        {sp.castingTime} · Alcance: {sp.range}
+                        {comps ? ` · ${comps}` : ''} · {sp.duration}
+                      </p>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+                        {sp.summary}
+                      </p>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-[#57534E] dark:text-[#94A3B8] py-8 text-center">
+          {cls?.name ?? 'Esta classe'} não possui Conjuração base. Suba de nível ou escolha um talento de Iniciado em Magia no planejador à esquerda.
+        </p>
+      )}
+
+      {/* Magias de Linhagem (ex.: Elfo / Gnomo / Tiferino) */}
+      {computed.lineageSpells.length > 0 && (
+        <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37]">
+          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Magias de Linhagem ({lineage?.name ?? species?.name}) · {ABILITY_LABELS[computed.lineageSpells[0].ability].short} (CD {computed.lineageSpells[0].saveDc})
+          </h3>
+          <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330] text-xs">
+            {computed.lineageSpells.map((ls) => (
+              <div
+                key={`${ls.level}-${ls.name}`}
+                className={`py-1.5 flex items-center justify-between gap-2 ${
+                  ls.unlocked ? '' : 'opacity-50'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  {!ls.unlocked && <Lock className="w-3 h-3" />}
+                  {ls.name}
+                </span>
+                <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  {ls.unlocked ? `Liberada (Nv. ${ls.level})` : `Bloqueada (Nv. ${ls.level})`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Referência Feiticeiro: Feitiçaria Inata, PF, Metamagia, Criando Espaços, Magias de Subclasse e Tabelas */}
+      {cls?.id === 'feiticeiro' && (() => {
+        const maxPF = character.level >= 2 ? character.level : 0;
+        const spentPF = Math.min(maxPF, character.spentSorceryPoints ?? 0);
+        const availablePF = Math.max(0, maxPF - spentPF);
+        const innateUsed = character.innateSorceryUsesUsed ?? 0;
+        const innateRemaining = Math.max(0, 2 - innateUsed);
+        const innateActive = Boolean(character.innateSorceryActive);
+        const canRestorePF = character.level >= 5 && !character.sorcerousRestorationUsed && spentPF > 0;
+        const restoreAmount = Math.floor(character.level / 2);
+
+        return (
+          <div className="space-y-4 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+            {/* Feitiçaria Inata (Nv. 1+) & Pontos de Feitiçaria (Nv. 2+) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Feitiçaria Inata (Nv. 1)
+                  </span>
+                  <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                    {innateRemaining}/2 usos
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Ação Bônus (1 min): +1 na CD de Magia e Vantagem em ataques mágicos de Feiticeiro.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (innateActive) {
+                        onUpdateCharacter((p) => ({ ...p, innateSorceryActive: false }));
+                        return;
+                      }
+                      if (innateRemaining > 0) {
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          innateSorceryActive: true,
+                          innateSorceryUsesUsed: (p.innateSorceryUsesUsed ?? 0) + 1,
+                        }));
+                      } else if (character.level >= 7 && availablePF >= 2) {
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          innateSorceryActive: true,
+                          spentSorceryPoints: (p.spentSorceryPoints ?? 0) + 2,
+                        }));
+                      }
+                    }}
+                    disabled={!innateActive && innateRemaining <= 0 && !(character.level >= 7 && availablePF >= 2)}
+                    className={`px-3 py-1.5 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      innateActive
+                        ? 'bg-[#166534] dark:bg-[#15803D] text-white'
+                        : 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                    }`}
+                  >
+                    {innateActive
+                      ? 'Ativa (+1 CD / Vant.) — Encerrar'
+                      : innateRemaining > 0
+                        ? 'Ativar (1 uso)'
+                        : character.level >= 7
+                          ? 'Ativar (2 PF — Encarnada)'
+                          : 'Sem usos restantes'}
+                  </button>
+                </div>
+              </div>
+
+              {maxPF > 0 && (
+                <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Pontos de Feitiçaria (PF)
+                    </span>
+                    <div className="flex items-center gap-1.5 tabular-nums">
+                      <button
+                        type="button"
+                        disabled={availablePF <= 0}
+                        onClick={() =>
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            spentSorceryPoints: Math.min(maxPF, (p.spentSorceryPoints ?? 0) + 1),
+                          }))
+                        }
+                        className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                      >
+                        −
+                      </button>
+                      <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] min-w-[40px] text-center">
+                        {availablePF}/{maxPF}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={spentPF <= 0}
+                        onClick={() =>
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - 1),
+                          }))
+                        }
+                        className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  {character.level >= 5 && (
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[#57534E] dark:text-[#94A3B8]">
+                        Restauração Feiticeira (Desc. Curto)
+                      </span>
+                      <button
+                        type="button"
+                        disabled={!canRestorePF}
+                        onClick={() =>
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - restoreAmount),
+                            sorcerousRestorationUsed: true,
+                          }))
+                        }
+                        className="px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-[10px] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        {character.sorcerousRestorationUsed ? 'Usada hoje' : `+${restoreAmount} PF`}
+                      </button>
+                    </div>
+                  )}
+
+                  {Object.keys(computed.spellcasting.slots).length > 0 && (
+                    <div className="pt-1 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
+                      <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                        Converter espaço em PF (sem ação):
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(computed.spellcasting.slots).map(([cStr, total]) => {
+                          const circle = Number(cStr);
+                          const used = character.usedSpellSlots[circle] ?? 0;
+                          const canConvert = used < total && availablePF < maxPF;
+                          return (
+                            <button
+                              key={circle}
+                              type="button"
+                              disabled={!canConvert}
+                              onClick={() =>
+                                onUpdateCharacter((p) => ({
+                                  ...p,
+                                  usedSpellSlots: {
+                                    ...p.usedSpellSlots,
+                                    [circle]: (p.usedSpellSlots[circle] ?? 0) + 1,
+                                  },
+                                  spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - circle),
+                                }))
+                              }
+                              className="px-2 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-[10px] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                            >
+                              {circle}º → +{circle} PF
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Criando Espaços de Magia */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Criando Espaços de Magia (Fonte de Magia)
+                </h3>
+                <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Nv. {character.level}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                Como Ação Bônus, converta Pontos de Feitiçaria (PF) em espaço de magia até o 5º círculo (some ao concluir Descanso Longo).
+              </p>
+              <div className="overflow-x-auto rounded-lg border border-[#E5E2DA] dark:border-[#262D3B]">
+                <table className="w-full text-[11px] text-left">
+                  <thead className="bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8]">
+                    <tr>
+                      <th className="px-2.5 py-1.5 font-semibold">Círculo</th>
+                      <th className="px-2.5 py-1.5 font-semibold">Custo</th>
+                      <th className="px-2.5 py-1.5 font-semibold">Nível mín.</th>
+                      <th className="px-2.5 py-1.5 font-semibold text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.sorcerer.criandoEspacos.map((row) => {
+                      const unlocked = character.level >= row.minLevel;
+                      const extra = character.extraSpellSlots?.[row.circle] ?? 0;
+                      const canCreate = unlocked && availablePF >= row.cost;
+                      return (
+                        <tr
+                          key={row.circle}
+                          className={unlocked ? '' : 'opacity-55'}
+                        >
+                          <td className="px-2.5 py-1.5 font-mono font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            {row.circle}º círculo
+                            {extra > 0 && (
+                              <span className="ml-1.5 text-[10px] text-[#166534] dark:text-[#4ADE80]">
+                                (+{extra})
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2.5 py-1.5 font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                            {row.cost} PF
+                          </td>
+                          <td className="px-2.5 py-1.5 font-mono text-[#57534E] dark:text-[#94A3B8]">
+                            Nv. {row.minLevel}
+                          </td>
+                          <td className="px-2.5 py-1.5 text-right font-mono text-[10px]">
+                            {unlocked ? (
+                              <button
+                                type="button"
+                                disabled={!canCreate}
+                                onClick={() =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    spentSorceryPoints: (p.spentSorceryPoints ?? 0) + row.cost,
+                                    extraSpellSlots: {
+                                      ...(p.extraSpellSlots ?? {}),
+                                      [row.circle]: (p.extraSpellSlots?.[row.circle] ?? 0) + 1,
+                                    },
+                                  }))
+                                }
+                                className="px-2 py-0.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                              >
+                                Criar
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[#57534E] dark:text-[#94A3B8]">
+                                <Lock className="w-2.5 h-2.5" />
+                                Nv. {row.minLevel}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Magias de Subclasse (sempre preparadas) */}
+            {subclass && COMPENDIUM.sorcerer.subclassSpells[subclass.id] && (
+              <div className="space-y-2">
+                <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Magias de {subclass.name} (sempre preparadas)
+                </h3>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Não contam no limite de magias preparadas da classe e são consideradas magias de Feiticeiro.
+                </p>
+                <div className="space-y-1.5 text-[11px]">
+                  {COMPENDIUM.sorcerer.subclassSpells[subclass.id].map((group) => {
+                    const unlocked = character.level >= group.level;
+                    return (
+                      <div
+                        key={group.level}
+                        className={`flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 px-2.5 py-2 rounded-lg border ${
+                          unlocked
+                            ? 'bg-[#FAF9F6] dark:bg-[#12161D] border-[#E5E2DA] dark:border-[#262D3B]'
+                            : 'bg-[#FAF9F6]/60 dark:bg-[#12161D]/50 border-dashed border-[#D6D3CD] dark:border-[#2C3546] opacity-65'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1 font-mono font-semibold shrink-0 text-[#7F1D1D] dark:text-[#F87171]">
+                          {!unlocked && <Lock className="w-3 h-3" />}
+                          Nv. {group.level}
+                        </span>
+                        <span className="text-[#1C1917] dark:text-[#E2E8F0]">
+                          {group.spells.join(', ')}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Metamagia */}
+            <div className="space-y-2">
+              <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Opções de Metamagia ({COMPENDIUM.sorcerer.metamagia.length})
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                {COMPENDIUM.sorcerer.metamagia.map((mm) => (
+                  <div key={mm.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                    <div className="flex justify-between font-semibold">
+                      <span>{mm.name}</span>
+                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
+                    </div>
+                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{mm.description}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Manifestações da Ordem (Feitiçaria Mecânica) */}
+            {subclass?.id === 'feiticaria-mecanica' && (
+              <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Manifestações da Ordem (1d6)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const roll = Math.floor(Math.random() * 6) + 1;
+                      const entry = COMPENDIUM.sorcerer.manifestacoesOrdem.find((m) => m.roll === roll);
+                      if (entry) setOrderRoll(entry);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+                  >
+                    <Dices className="w-3 h-3" />
+                    Rolar 1d6
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px]">
+                  {COMPENDIUM.sorcerer.manifestacoesOrdem.map((m) => {
+                    const active = orderRoll?.roll === m.roll;
+                    return (
+                      <li
+                        key={m.roll}
+                        className={`flex items-baseline gap-2 px-2 py-1 rounded ${
+                          active
+                            ? 'bg-[#7F1D1D]/10 dark:bg-[#F87171]/15 font-medium text-[#1C1917] dark:text-[#F1F5F9]'
+                            : 'text-[#57534E] dark:text-[#94A3B8]'
+                        }`}
+                      >
+                        <span className="font-mono font-semibold text-[#7F1D1D] dark:text-[#F87171] w-3 shrink-0">
+                          {m.roll}
+                        </span>
+                        <span>{m.text}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {/* Surto de Magia Selvagem (1d100) */}
+            {subclass?.id === 'feiticaria-selvagem' && (
+              <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Surto de Magia Selvagem (1d100)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowSurgeTable((v) => !v)}
+                      className="px-2 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[11px] text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                    >
+                      {showSurgeTable ? 'Ocultar tabela' : 'Ver tabela d100'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const roll = Math.floor(Math.random() * 100) + 1;
+                        const entry = COMPENDIUM.sorcerer.surtoMagiaSelvagem.find(
+                          (e) => roll >= e.min && roll <= e.max
+                        );
+                        setSurgeRoll({
+                          roll,
+                          effect: entry?.effect ?? 'Consulte a tabela de surtos de magia.',
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+                    >
+                      <Dices className="w-3 h-3" />
+                      Rolar 1d100
+                    </button>
+                  </div>
+                </div>
+                {surgeRoll && (
+                  <p className="text-[11px] text-[#1C1917] dark:text-[#E2E8F0]">
+                    <strong className="font-mono text-[#7F1D1D] dark:text-[#F87171]">[{surgeRoll.roll}]</strong>{' '}
+                    {surgeRoll.effect}
+                  </p>
+                )}
+                {showSurgeTable && (
+                  <div className="max-h-72 overflow-y-auto slim-scroll border-t border-[#E5E2DA] dark:border-[#262D3B] pt-2">
+                    <table className="w-full text-[11px] text-left">
+                      <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                        {COMPENDIUM.sorcerer.surtoMagiaSelvagem.map((entry) => {
+                          const hit = surgeRoll && surgeRoll.roll >= entry.min && surgeRoll.roll <= entry.max;
+                          return (
+                            <tr
+                              key={entry.range}
+                              className={hit ? 'bg-[#7F1D1D]/10 dark:bg-[#F87171]/15' : ''}
+                            >
+                              <td className="py-1.5 pr-2 font-mono font-semibold text-[#7F1D1D] dark:text-[#F87171] whitespace-nowrap align-top">
+                                {entry.range}
+                              </td>
+                              <td className="py-1.5 text-[#1C1917] dark:text-[#CBD5E1]">
+                                {entry.effect}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
+      {/* Referência Bruxo: Invocações Místicas */}
+      {cls?.id === 'bruxo' && (
+        <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+          <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Invocações Místicas (Bruxo · {COMPENDIUM.invocacoes.length})
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] max-h-80 overflow-y-auto slim-scroll pr-1">
+            {COMPENDIUM.invocacoes.map((inv) => (
+              <div key={inv.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
+                {inv.req && <span className="text-[10px] text-[#7F1D1D] dark:text-[#F87171] ml-1">({inv.req})</span>}
+                <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{inv.summary}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

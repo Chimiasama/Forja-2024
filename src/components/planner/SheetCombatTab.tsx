@@ -1,0 +1,736 @@
+import { useState } from 'react';
+import { Dices, Plus } from 'lucide-react';
+import {
+  AbilityKey,
+  Character,
+  CharacterClass,
+  ComputedCharacter,
+  RollLogEntry,
+  Subclass,
+} from '../../types/dnd2024';
+import { COMPENDIUM } from '../../data';
+import {
+  formatModifier,
+  getConcentrationDc,
+  getConditionRollModifiers,
+  rollDamageExpression,
+} from '../../rules/calculator';
+import { CharacterResource, getMartialArtsDieSides } from '../../rules/resources';
+
+export interface SheetCombatTabProps {
+  character: Character;
+  computed: ComputedCharacter;
+  cls: CharacterClass | undefined;
+  subclass: Subclass | undefined;
+  remainingHitDice: number;
+  liveResources: CharacterResource[];
+  hasDurable: boolean;
+  hasWarCaster: boolean;
+  poolHealAmount: string;
+  setPoolHealAmount: (val: string) => void;
+  onUpdateCharacter: (updater: (c: Character) => Character) => void;
+  onRoll: (entry: RollLogEntry) => void;
+  rollD20WithRules: (
+    label: string,
+    modifier: number,
+    options?: {
+      advReasons?: string[];
+      disReasons?: string[];
+      autoFailReason?: string;
+      situationalNote?: string;
+    }
+  ) => RollLogEntry;
+  applyHpChange: (delta: number) => void;
+  setExhaustion: (lvl: number) => void;
+  handleRollDeathSave: () => void;
+  adjustResourceUse: (resId: string, max: number, deltaSpent: number) => void;
+  handleResourceAction: (res: CharacterResource) => void;
+  toggleCondition: (condId: string) => void;
+  setRestNotice: (msg: string | null) => void;
+  onOpenEquipWeapons: () => void;
+}
+
+export function SheetCombatTab({
+  character,
+  computed,
+  cls,
+  subclass,
+  remainingHitDice,
+  liveResources,
+  hasDurable,
+  hasWarCaster,
+  poolHealAmount,
+  setPoolHealAmount,
+  onUpdateCharacter,
+  onRoll,
+  rollD20WithRules,
+  applyHpChange,
+  setExhaustion,
+  handleRollDeathSave,
+  adjustResourceUse,
+  handleResourceAction,
+  toggleCondition,
+  setRestNotice,
+  onOpenEquipWeapons,
+}: SheetCombatTabProps) {
+  const [hpDelta, setHpDelta] = useState<string>('1');
+  const [concDamage, setConcDamage] = useState<string>('10');
+  const [showCombatConditionPicker, setShowCombatConditionPicker] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      {/* Ajuste rápido de PV + Exaustão + Morte */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="p-4 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Controle de PV
+            </span>
+            <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] tabular-nums">
+              DV: {remainingHitDice}/{character.level} d{computed.hitDie}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={1}
+              value={hpDelta}
+              onChange={(e) => setHpDelta(e.target.value)}
+              aria-label="Valor de dano ou cura"
+              className="w-16 px-2 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm text-center"
+            />
+            <button
+              type="button"
+              onClick={() => applyHpChange(-(Number(hpDelta) || 1))}
+              className="flex-1 px-3 py-1.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
+            >
+              Dano
+            </button>
+            <button
+              type="button"
+              onClick={() => applyHpChange(Number(hpDelta) || 1)}
+              className="flex-1 px-3 py-1.5 rounded bg-[#166534] dark:bg-[#15803D] text-white text-xs font-medium cursor-pointer"
+            >
+              Curar
+            </button>
+          </div>
+          <label className="flex items-center justify-between text-xs text-[#57534E] dark:text-[#94A3B8]">
+            <span>PV temporários</span>
+            <input
+              type="number"
+              min={0}
+              value={character.tempHp}
+              onChange={(e) =>
+                onUpdateCharacter((p) => ({
+                  ...p,
+                  tempHp: Math.max(0, Number(e.target.value) || 0),
+                }))
+              }
+              className="w-16 px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-xs text-right"
+            />
+          </label>
+        </div>
+
+        <div className="p-4 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Exaustão 2024
+              </p>
+              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                {character.exhaustionLevel === 0
+                  ? 'Sem penalidades'
+                  : `−${computed.exhaustionPenalty} em Testes D20`}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setExhaustion(character.exhaustionLevel - 1)}
+                className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-sm cursor-pointer"
+              >
+                −
+              </button>
+              <span className="font-mono text-base font-bold w-5 text-center text-[#7F1D1D] dark:text-[#F87171]">
+                {character.exhaustionLevel}
+              </span>
+              <button
+                type="button"
+                onClick={() => setExhaustion(character.exhaustionLevel + 1)}
+                className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-sm cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Salva:</span>
+                {[1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`Sucesso ${n}`}
+                    onClick={() =>
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        deathSaves: {
+                          ...p.deathSaves,
+                          successes: p.deathSaves.successes === n ? n - 1 : n,
+                        },
+                      }))
+                    }
+                    className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
+                      character.deathSaves.successes >= n
+                        ? 'bg-[#16A34A] border-[#16A34A]'
+                        : 'border-[#94A3B8]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Falha:</span>
+                {[1, 2, 3].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={`Falha ${n}`}
+                    onClick={() =>
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        deathSaves: {
+                          ...p.deathSaves,
+                          failures: p.deathSaves.failures === n ? n - 1 : n,
+                        },
+                      }))
+                    }
+                    className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
+                      character.deathSaves.failures >= n
+                        ? 'bg-[#DC2626] border-[#DC2626]'
+                        : 'border-[#94A3B8]'
+                    }`}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={handleRollDeathSave}
+                title={
+                  hasDurable
+                    ? 'Resistente: Vantagem em Salvaguarda contra Morte'
+                    : 'Rolar d20 (1 = 2 falhas, 20 = +1 PV)'
+                }
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] text-[10px] font-semibold hover:border-[#9B2C2C] cursor-pointer"
+              >
+                <Dices className="w-3 h-3" />
+                Rolar Morte
+              </button>
+            </div>
+
+            {/* Concentração (Apêndice C p. 364–365) */}
+            <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                Concentração (dano):
+              </span>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={1}
+                  value={concDamage}
+                  onChange={(e) => setConcDamage(e.target.value)}
+                  aria-label="Dano sofrido para teste de Concentração"
+                  className="w-12 px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-[11px] text-center"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const dmg = Math.max(0, Number(concDamage) || 0);
+                    const dc = getConcentrationDc(dmg);
+                    const cond = getConditionRollModifiers(computed, 'concentration');
+                    const r = rollD20WithRules(
+                      `Concentração (CD ${dc})`,
+                      computed.savingThrows.con.modifier,
+                      {
+                        autoFailReason: cond.autoFailReason,
+                        advReasons: [
+                          ...cond.advReasons,
+                          ...(hasWarCaster ? ['Conjurador Bélico'] : []),
+                        ],
+                        disReasons: cond.disReasons,
+                      }
+                    );
+                    setRestNotice(
+                      cond.autoFailReason
+                        ? `Concentração (CD ${dc}): ${cond.autoFailReason}`
+                        : `Concentração (CD ${dc}): resultado ${r.total} — ${
+                            r.total >= dc ? 'Manteve!' : 'Perdeu!'
+                          }`
+                    );
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FAF5F5] dark:bg-[#2A191B] text-[#7F1D1D] dark:text-[#FCA5A5] font-mono text-[10px] font-semibold cursor-pointer"
+                >
+                  <Dices className="w-3 h-3" />
+                  CD {getConcentrationDc(Number(concDamage) || 0)}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recursos da Classe, Espécie e Talentos (Todas as 12 Classes + 10 Espécies) */}
+      {liveResources.length > 0 && (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+            <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Recursos de Classe, Espécie e Talentos
+            </h3>
+            <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+              Recuperação automática nos descansos
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {liveResources.map((res) => {
+              const spent = character.resourceUses?.[res.id] ?? 0;
+              const avail = res.max > 0 ? Math.max(0, res.max - spent) : 0;
+              const toggleActive = res.toggleKey
+                ? Boolean(character.activeToggles?.[res.toggleKey])
+                : false;
+              return (
+                <div
+                  key={res.id}
+                  className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#1C1917] dark:text-[#F1F5F9] truncate">
+                        {res.label}
+                      </p>
+                      <span className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                        {res.group === 'classe'
+                          ? 'Classe'
+                          : res.group === 'especie'
+                            ? 'Espécie'
+                            : 'Talento'}{' '}
+                        · {res.recoverLabel}
+                      </span>
+                    </div>
+                    {res.max > 0 && (
+                      <div className="flex items-center gap-1 shrink-0 tabular-nums">
+                        <button
+                          type="button"
+                          disabled={avail <= 0}
+                          onClick={() => adjustResourceUse(res.id, res.max, 1)}
+                          className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                        >
+                          −
+                        </button>
+                        <span className="font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#F87171] min-w-[38px] text-center">
+                          {avail}/{res.max}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={spent <= 0}
+                          onClick={() => adjustResourceUse(res.id, res.max, -1)}
+                          className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {res.note && (
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                      {res.note}
+                    </p>
+                  )}
+
+                  {toggleActive && res.toggleEffectNote && (
+                    <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-medium">
+                      Ativo: {res.toggleEffectNote}
+                    </p>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {res.toggleKey && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (toggleActive) {
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              activeToggles: {
+                                ...(p.activeToggles ?? {}),
+                                [res.toggleKey!]: false,
+                              },
+                            }));
+                          } else {
+                            if (res.max > 0 && avail <= 0) return;
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              activeToggles: {
+                                ...(p.activeToggles ?? {}),
+                                [res.toggleKey!]: true,
+                              },
+                              resourceUses:
+                                res.max > 0
+                                  ? {
+                                      ...(p.resourceUses ?? {}),
+                                      [res.id]: spent + 1,
+                                    }
+                                  : p.resourceUses,
+                            }));
+                          }
+                        }}
+                        disabled={!toggleActive && res.max > 0 && avail <= 0}
+                        className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          toggleActive
+                            ? 'bg-[#166534] dark:bg-[#15803D] text-white'
+                            : 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                        }`}
+                      >
+                        {toggleActive ? 'Encerrar' : `Ativar ${res.toggleLabel ?? ''}`}
+                      </button>
+                    )}
+
+                    {res.actionKind === 'pool_heal' ? (
+                      <>
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, avail)}
+                          value={poolHealAmount}
+                          onChange={(e) => setPoolHealAmount(e.target.value)}
+                          aria-label="Pontos de Imposição das Mãos"
+                          className="w-12 px-1.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-[11px] text-center"
+                        />
+                        <button
+                          type="button"
+                          disabled={avail <= 0}
+                          onClick={() => handleResourceAction(res)}
+                          className="px-2.5 py-1 rounded bg-[#166534] dark:bg-[#15803D] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-40"
+                        >
+                          {res.actionLabel}
+                        </button>
+                      </>
+                    ) : res.actionLabel ? (
+                      <button
+                        type="button"
+                        disabled={res.max > 0 && avail <= 0 && !res.toggleKey}
+                        onClick={() => handleResourceAction(res)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      >
+                        <Dices className="w-3 h-3" />
+                        {res.actionLabel}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Ataques */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
+          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Ataques e Maestrias de Arma
+          </h3>
+          <button
+            type="button"
+            onClick={onOpenEquipWeapons}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Equipar armas
+          </button>
+        </div>
+
+        {computed.weaponAttacks.length === 0 ? (
+          <p className="text-xs text-[#57534E] dark:text-[#94A3B8] py-4">
+            Nenhuma arma equipada. Clique em "Equipar armas" acima.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+            {computed.weaponAttacks.map((atk) => (
+              <div key={atk.weapon.id} className="py-3 space-y-1">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      {atk.weapon.name}
+                    </p>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      {atk.damageType}
+                      {atk.weapon.properties.length > 0
+                        ? ` · ${atk.weapon.properties.join(', ')}`
+                        : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cond = getConditionRollModifiers(computed, 'attack', {
+                          ability: atk.abilityUsed,
+                          heavyWeaponDisadvantage: atk.heavyWeaponDisadvantage,
+                        });
+                        const extraNotes = cond.notes.filter((n) => !n.startsWith('Exaustão '));
+                        rollD20WithRules(`Ataque: ${atk.weapon.name}`, atk.attackBonus, {
+                          advReasons: cond.advReasons,
+                          disReasons: cond.disReasons,
+                          autoFailReason: cond.autoFailReason,
+                          situationalNote: extraNotes.length > 0 ? extraNotes.join(' · ') : undefined,
+                        });
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-bold hover:border-[#9B2C2C] cursor-pointer tabular-nums"
+                    >
+                      <Dices className="w-3 h-3" />
+                      {formatModifier(atk.attackBonus)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onRoll(rollDamageExpression(`Dano: ${atk.weapon.name}`, atk.damageDice, atk.damageBonus))
+                      }
+                      className="px-2.5 py-1.5 rounded bg-[#FAF5F5] dark:bg-[#2A191B] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer tabular-nums"
+                    >
+                      {atk.damageDice}
+                      {atk.damageBonus === 0
+                        ? ''
+                        : atk.damageBonus > 0
+                          ? `+${atk.damageBonus}`
+                          : atk.damageBonus}
+                    </button>
+                    <button
+                      type="button"
+                      title="Rolar dano de Acerto Crítico (dobra apenas os dados, não o modificador)"
+                      onClick={() =>
+                        onRoll(rollDamageExpression(`Dano: ${atk.weapon.name}`, atk.damageDice, atk.damageBonus, true))
+                      }
+                      className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1D21] cursor-pointer"
+                    >
+                      ×2
+                    </button>
+                  </div>
+                </div>
+                {atk.heavyWeaponDisadvantage && (
+                  <p className="text-[11px] text-[#B45309] dark:text-[#FBBF24]">
+                    Arma Pesada: Desvantagem no ataque ({atk.weapon.ranged ? 'DES' : 'FOR'} abaixo de 13).
+                  </p>
+                )}
+                {atk.rageBonusApplied && (
+                  <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80]">
+                    Fúria aplicada: +{atk.rageBonusApplied} no dano corpo a corpo.
+                  </p>
+                )}
+                {atk.isMastered && (
+                  <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                    <strong>Maestria ({atk.weapon.mastery}):</strong> {atk.masteryDescription}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Ataque Desarmado (Apêndice C p. 362 + Monge + Valentão de Taverna + Combate Desarmado) */}
+        {(() => {
+          const isMonk = cls?.id === 'monge';
+          const hasTavernBrawler = computed.activeFeats.some((f) => f.id === 'valentao-de-taverna');
+          const hasUnarmedStyle = computed.activeFeats.some((f) => f.id === 'combate-desarmado');
+          const unarmedAb: AbilityKey =
+            isMonk && computed.abilityModifiers.dex >= computed.abilityModifiers.str
+              ? 'dex'
+              : 'str';
+          const unarmedAtk =
+            computed.abilityModifiers[unarmedAb] +
+            computed.proficiencyBonus -
+            computed.exhaustionPenalty;
+          const unarmedDmgBonus =
+            computed.abilityModifiers[unarmedAb] +
+            (unarmedAb === 'str' ? computed.rageDamageBonus : 0);
+          const noGear = character.equippedWeaponIds.length === 0 && !character.hasShield;
+          const unarmedDieExpr = isMonk
+            ? `1d${getMartialArtsDieSides(character.level)}`
+            : hasUnarmedStyle
+              ? noGear
+                ? '1d8'
+                : '1d6'
+              : hasTavernBrawler
+                ? '1d4'
+                : null;
+          const shoveDc = 8 + computed.abilityModifiers.str + computed.proficiencyBonus;
+
+          return (
+            <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Ataque Desarmado
+                </p>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Contundente · Empurrar/Imobilizar CD {shoveDc} (8 + FOR + BP)
+                  {isMonk ? ' · Artes Marciais' : hasUnarmedStyle ? ' · Estilo Combate Desarmado' : hasTavernBrawler ? ' · Valentão de Taverna' : ''}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cond = getConditionRollModifiers(computed, 'attack', {
+                      ability:
+                        isMonk && computed.abilityModifiers.dex > computed.abilityModifiers.str
+                          ? 'dex'
+                          : 'str',
+                    });
+                    const extraNotes = cond.notes.filter((n) => !n.startsWith('Exaustão '));
+                    rollD20WithRules('Ataque Desarmado', unarmedAtk, {
+                      advReasons: cond.advReasons,
+                      disReasons: cond.disReasons,
+                      autoFailReason: cond.autoFailReason,
+                      situationalNote: extraNotes.length > 0 ? extraNotes.join(' · ') : undefined,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-bold hover:border-[#9B2C2C] cursor-pointer tabular-nums"
+                >
+                  <Dices className="w-3 h-3" />
+                  {formatModifier(unarmedAtk)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (unarmedDieExpr) {
+                      onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus));
+                    } else {
+                      onRoll({
+                        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                        timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                        label: 'Dano: Ataque Desarmado',
+                        formula: `1+${unarmedDmgBonus}`,
+                        rolls: [],
+                        modifier: unarmedDmgBonus,
+                        total: Math.max(0, 1 + unarmedDmgBonus),
+                        detail: 'Dano Contundente fixo (1 + modif. FOR)',
+                      });
+                    }
+                  }}
+                  className="px-2.5 py-1.5 rounded bg-[#FAF5F5] dark:bg-[#2A191B] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer tabular-nums"
+                >
+                  {unarmedDieExpr
+                    ? `${unarmedDieExpr}${unarmedDmgBonus === 0 ? '' : unarmedDmgBonus > 0 ? `+${unarmedDmgBonus}` : unarmedDmgBonus}`
+                    : `${Math.max(0, 1 + unarmedDmgBonus)} fixo`}
+                </button>
+                {unarmedDieExpr && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus, true))
+                    }
+                    className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] cursor-pointer"
+                  >
+                    ×2
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Condições rápidas em Combate (somente ativas + botão + Condição) */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Condições em combate
+          </h3>
+          <button
+            type="button"
+            onClick={() => setShowCombatConditionPicker((v) => !v)}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+          >
+            <Plus className="w-3 h-3" />
+            {showCombatConditionPicker ? 'Fechar' : 'Condição'}
+          </button>
+        </div>
+        {(() => {
+          const activeConds = COMPENDIUM.conditions.filter(
+            (cond) =>
+              character.conditions.includes(cond.id) ||
+              (cond.isExhaustion && character.exhaustionLevel > 0)
+          );
+          const inactiveConds = COMPENDIUM.conditions.filter(
+            (cond) =>
+              !character.conditions.includes(cond.id) &&
+              !(cond.isExhaustion && character.exhaustionLevel > 0)
+          );
+          return (
+            <>
+              {activeConds.length === 0 ? (
+                <p className="text-[11px] text-[#78716C] dark:text-[#64748B]">
+                  Nenhuma condição ativa no momento.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {activeConds.map((cond) => (
+                    <button
+                      key={cond.id}
+                      type="button"
+                      title={cond.summary}
+                      onClick={() => toggleCondition(cond.id)}
+                      className="px-2 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] cursor-pointer"
+                    >
+                      {cond.name}
+                      {cond.isExhaustion && character.exhaustionLevel > 0
+                        ? ` (${character.exhaustionLevel})`
+                        : ''}{' '}
+                      ×
+                    </button>
+                  ))}
+                </div>
+              )}
+              {showCombatConditionPicker && (
+                <div className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap gap-1.5">
+                  {inactiveConds.map((cond) => (
+                    <button
+                      key={cond.id}
+                      type="button"
+                      title={cond.summary}
+                      onClick={() => toggleCondition(cond.id)}
+                      className="px-2 py-1 rounded border text-[11px] bg-white dark:bg-[#161A22] text-[#57534E] dark:text-[#CBD5E1] border-[#E5E2DA] dark:border-[#262D3B] hover:border-[#9B2C2C] cursor-pointer"
+                    >
+                      + {cond.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          );
+        })()}
+      </div>
+
+      {/* Referência de Manobras — Mestre de Batalha */}
+      {cls?.id === 'guerreiro' && subclass?.id === 'mestre-de-batalha' && (
+        <div className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Manobras de Mestre de Batalha ({COMPENDIUM.manobras.length})
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            {COMPENDIUM.manobras.map((m) => (
+              <div
+                key={m.id}
+                className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]"
+              >
+                <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
+                <span className="text-[#57534E] dark:text-[#94A3B8]">{m.summary}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
