@@ -10,7 +10,7 @@ import {
   STANDARD_ARRAY,
   computeCharacter,
   formatModifier,
-  rollDice,
+  rollAbilityPool4d6,
 } from '../rules/calculator';
 
 interface AbilityEditorModalProps {
@@ -56,6 +56,32 @@ export function AbilityEditorModal({
           },
         };
       }
+      if (method === 'rolled') {
+        const pool = prev.rolledAbilityPool?.length === 6 ? prev.rolledAbilityPool : rollAbilityPool4d6();
+        const assignments: Partial<Record<AbilityKey, number>> = {
+          str: pool[0].id,
+          dex: pool[1].id,
+          con: pool[2].id,
+          int: pool[3].id,
+          wis: pool[4].id,
+          cha: pool[5].id,
+        };
+        const base: Record<AbilityKey, number> = {
+          str: pool[0].total,
+          dex: pool[1].total,
+          con: pool[2].total,
+          int: pool[3].total,
+          wis: pool[4].total,
+          cha: pool[5].total,
+        };
+        return {
+          ...prev,
+          abilityMethod: 'rolled',
+          rolledAbilityPool: pool,
+          rolledAbilityAssignments: assignments,
+          baseAbilities: base,
+        };
+      }
       if (method === 'point_buy') {
         return {
           ...prev,
@@ -74,17 +100,59 @@ export function AbilityEditorModal({
     });
   };
 
-  const handleRoll4d6 = () => {
-    const rolled: Record<AbilityKey, number> = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
-    ABILITY_ORDER.forEach((k) => {
-      const r = rollDice(k, 4, 6, 0, 'normal');
-      const s = [...r.rolls].sort((a, b) => b - a);
-      rolled[k] = s[0] + s[1] + s[2];
+  const handleAssignStandard = (targetKey: AbilityKey, nextVal: number) => {
+    onUpdateCharacter((prev) => {
+      const currVal = prev.baseAbilities[targetKey];
+      const nextBase = { ...prev.baseAbilities };
+      const owner = ABILITY_ORDER.find((ab) => ab !== targetKey && nextBase[ab] === nextVal);
+      if (owner) nextBase[owner] = currVal;
+      nextBase[targetKey] = nextVal;
+      return { ...prev, baseAbilities: nextBase };
     });
+  };
+
+  const handleAssignRolled = (targetKey: AbilityKey, nextEntryId: number) => {
+    onUpdateCharacter((prev) => {
+      const pool = prev.rolledAbilityPool;
+      if (!pool || pool.length !== 6) return prev;
+      const assignments: Partial<Record<AbilityKey, number>> = { ...(prev.rolledAbilityAssignments ?? {}) };
+      const currEntryId = assignments[targetKey];
+      const owner = ABILITY_ORDER.find((ab) => ab !== targetKey && assignments[ab] === nextEntryId);
+      if (owner && currEntryId !== undefined) assignments[owner] = currEntryId;
+      assignments[targetKey] = nextEntryId;
+      const nextBase = { ...prev.baseAbilities };
+      ABILITY_ORDER.forEach((ab) => {
+        const entry = pool.find((p) => p.id === assignments[ab]);
+        if (entry) nextBase[ab] = entry.total;
+      });
+      return { ...prev, rolledAbilityAssignments: assignments, baseAbilities: nextBase };
+    });
+  };
+
+  const handleRoll4d6 = () => {
+    const pool = rollAbilityPool4d6();
+    const assignments: Partial<Record<AbilityKey, number>> = {
+      str: pool[0].id,
+      dex: pool[1].id,
+      con: pool[2].id,
+      int: pool[3].id,
+      wis: pool[4].id,
+      cha: pool[5].id,
+    };
+    const base: Record<AbilityKey, number> = {
+      str: pool[0].total,
+      dex: pool[1].total,
+      con: pool[2].total,
+      int: pool[3].total,
+      wis: pool[4].total,
+      cha: pool[5].total,
+    };
     onUpdateCharacter((prev) => ({
       ...prev,
-      abilityMethod: 'manual',
-      baseAbilities: rolled,
+      abilityMethod: 'rolled',
+      rolledAbilityPool: pool,
+      rolledAbilityAssignments: assignments,
+      baseAbilities: base,
     }));
   };
 
@@ -121,19 +189,20 @@ export function AbilityEditorModal({
         <div className="p-5 overflow-y-auto slim-scroll space-y-5">
           {/* Método */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 p-1 bg-[#EFEDE7] dark:bg-[#11151C] rounded-lg">
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFEDE7] dark:bg-[#11151C] rounded-lg">
               {(
                 [
-                  ['point_buy', 'Compra (27 pts)'],
-                  ['standard_array', 'Matriz padrão'],
-                  ['manual', 'Manual'],
+                  ['point_buy', 'Compra (27)'],
+                  ['standard_array', 'Matriz Padrão'],
+                  ['rolled', 'Rolagem 4d6↓'],
+                  ['manual', 'Livre'],
                 ] as [AbilityGenerationMethod, string][]
               ).map(([m, label]) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => handleMethod(m)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     character.abilityMethod === m
                       ? 'bg-white dark:bg-[#232A37] text-[#1C1917] dark:text-white shadow-sm'
                       : 'text-[#57534E] dark:text-[#94A3B8]'
@@ -150,9 +219,36 @@ export function AbilityEditorModal({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
             >
               <Dices className="w-3.5 h-3.5" />
-              Rolar 4d6
+              Rolar 4d6↓
             </button>
           </div>
+
+          {character.abilityMethod === 'standard_array' && (
+            <p className="text-[11px] px-3 py-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[#57534E] dark:text-[#CBD5E1]">
+              Matriz Padrão oficial (D&amp;D 2024): distribua exatamente <strong className="font-mono text-[#1C1917] dark:text-white">15, 14, 13, 12, 10 e 8</strong>. Ao escolher um valor já em uso, os atributos trocam automaticamente.
+            </p>
+          )}
+
+          {character.abilityMethod === 'rolled' && character.rolledAbilityPool && (
+            <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-[11px]">
+              <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Resultados rolados (4d6 descartando o menor) — atribua abaixo:
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {character.rolledAbilityPool.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="px-2.5 py-1 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#1A1F29] font-mono"
+                  >
+                    <strong className="text-[#7F1D1D] dark:text-[#F87171] mr-1.5">{entry.total}</strong>
+                    <span className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                      [{entry.dice.join(',')}] (−{entry.dropped})
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {character.abilityMethod === 'point_buy' && (
             <div className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-xs tabular-nums">
@@ -295,45 +391,90 @@ export function AbilityEditorModal({
                   </div>
 
                   <div className="col-span-5 sm:col-span-4 flex items-center gap-2">
-                    {character.abilityMethod === 'point_buy' ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              baseAbilities: {
-                                ...p.baseAbilities,
-                                [k]: Math.max(8, p.baseAbilities[k] - 1),
-                              },
-                            }))
-                          }
-                          className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer"
-                        >
-                          −
-                        </button>
-                        <span className="font-mono text-sm font-semibold w-6 text-center">
-                          {bd.base}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              baseAbilities: {
-                                ...p.baseAbilities,
-                                [k]: Math.min(15, p.baseAbilities[k] + 1),
-                              },
-                            }))
-                          }
-                          className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer"
-                        >
-                          +
-                        </button>
-                        <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                          ({POINT_BUY_COSTS[bd.base] ?? 0}pt)
-                        </span>
-                      </>
+                    {character.abilityMethod === 'point_buy' ? (() => {
+                      const nextCost =
+                        bd.base < 15
+                          ? (POINT_BUY_COSTS[bd.base + 1] ?? 99) - (POINT_BUY_COSTS[bd.base] ?? 0)
+                          : 99;
+                      const canInc = bd.base < 15 && computed.pointBuyRemaining >= nextCost;
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            disabled={bd.base <= 8}
+                            onClick={() =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                baseAbilities: {
+                                  ...p.baseAbilities,
+                                  [k]: Math.max(8, p.baseAbilities[k] - 1),
+                                },
+                              }))
+                            }
+                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-35"
+                          >
+                            −
+                          </button>
+                          <span className="font-mono text-sm font-semibold w-6 text-center">
+                            {bd.base}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!canInc}
+                            onClick={() =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                baseAbilities: {
+                                  ...p.baseAbilities,
+                                  [k]: Math.min(15, p.baseAbilities[k] + 1),
+                                },
+                              }))
+                            }
+                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-35"
+                          >
+                            +
+                          </button>
+                          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                            ({POINT_BUY_COSTS[bd.base] ?? 0}pt)
+                          </span>
+                        </>
+                      );
+                    })() : character.abilityMethod === 'standard_array' ? (
+                      <select
+                        value={bd.base}
+                        aria-label={`Valor de ${ABILITY_LABELS[k].full}`}
+                        onChange={(e) => handleAssignStandard(k, Number(e.target.value))}
+                        className="px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#1A1F29] font-mono text-sm font-semibold"
+                      >
+                        {STANDARD_ARRAY.map((val) => {
+                          const owner = ABILITY_ORDER.find(
+                            (ab) => ab !== k && character.baseAbilities[ab] === val
+                          );
+                          return (
+                            <option key={val} value={val}>
+                              {val}{owner ? ` (troca com ${ABILITY_LABELS[owner].short})` : ''}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    ) : character.abilityMethod === 'rolled' && character.rolledAbilityPool ? (
+                      <select
+                        value={character.rolledAbilityAssignments?.[k] ?? character.rolledAbilityPool[0].id}
+                        aria-label={`Rolagem para ${ABILITY_LABELS[k].full}`}
+                        onChange={(e) => handleAssignRolled(k, Number(e.target.value))}
+                        className="px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#1A1F29] font-mono text-sm font-semibold"
+                      >
+                        {character.rolledAbilityPool.map((entry) => {
+                          const owner = ABILITY_ORDER.find(
+                            (ab) => ab !== k && character.rolledAbilityAssignments?.[ab] === entry.id
+                          );
+                          return (
+                            <option key={entry.id} value={entry.id}>
+                              {entry.total} [{entry.dice.join(',')}]{owner ? ` (troca ${ABILITY_LABELS[owner].short})` : ''}
+                            </option>
+                          );
+                        })}
+                      </select>
                     ) : (
                       <input
                         type="number"

@@ -22,7 +22,14 @@ export type SkillKey =
 
 export type SizeOption = 'Pequeno' | 'Médio' | 'Grande';
 
-export type AbilityGenerationMethod = 'point_buy' | 'standard_array' | 'manual';
+export type AbilityGenerationMethod = 'point_buy' | 'standard_array' | 'rolled' | 'manual';
+
+export interface RolledAbilityEntry {
+  id: number;
+  dice: number[];
+  dropped: number;
+  total: number;
+}
 
 export type FeatCategory = 'Origem' | 'Geral' | 'Estilo de Luta' | 'Dádiva Épica';
 
@@ -33,18 +40,19 @@ export type SpellSchool =
   | 'Encantamento'
   | 'Evocação'
   | 'Ilusão'
+  | 'Invocação'
   | 'Necromancia'
   | 'Transmutação';
 
 export type WeaponMasteryProperty =
-  | 'Afastar'
+  | 'Afligir'
   | 'Ágil'
-  | 'Atrapalhar'
   | 'Derrubar'
-  | 'Lentificar'
-  | 'Mínimo'
-  | 'Trespassar'
-  | 'Vexar';
+  | 'Drenar'
+  | 'Empurrar'
+  | 'Garantido'
+  | 'Lentidão'
+  | 'Trespassar';
 
 export type CasterType = 'none' | 'full' | 'half' | 'third' | 'pact';
 
@@ -68,16 +76,30 @@ export interface FeatureEntry {
   choiceCount?: number;
 }
 
+export interface LineageSpellEntry {
+  level: number;
+  name: string;
+  note?: string;
+}
+
 export interface SpeciesLineage {
   id: string;
   name: string;
   description: string;
+  lore?: string;
   extraTraits?: string[];
   spellcastingNote?: string;
+  overrideSpeedFeet?: number;
+  overrideDarkvisionFeet?: number;
+  allowsSpellcastingAbilityChoice?: boolean;
+  spellsByLevel?: LineageSpellEntry[];
 }
 
 export interface Species extends CompendiumMeta {
   summary: string;
+  lore?: string[];
+  heightNote?: string;
+  lifespanNote?: string;
   creatureType: string;
   baseSpeed: number; // em pés (ex.: 30) — exibição também em metros (9 m)
   sizes: SizeOption[];
@@ -85,6 +107,8 @@ export interface Species extends CompendiumMeta {
   bonusHpPerLevel?: number;
   extraOriginFeatCount?: number;
   extraSkillChoiceCount?: number;
+  extraSkillChoiceLabel?: string;
+  extraSkillOptions?: SkillKey[];
   traits: FeatureEntry[];
   lineages?: SpeciesLineage[];
 }
@@ -222,6 +246,16 @@ export interface ConditionDefinition {
   id: string;
   name: string;
   summary: string;
+  bullets?: string[];
+  setsSpeedZero?: boolean;
+  incapacitated?: boolean;
+  disadvantageAttacks?: boolean;
+  advantageAttacksAgainst?: boolean;
+  disadvantageAbilityChecks?: boolean;
+  autoFailStrDexSaves?: boolean;
+  autoCritWithin1_5m?: boolean;
+  disadvantageDexSaves?: boolean;
+  isExhaustion?: boolean;
 }
 
 export interface BackgroundAbilityAllocation {
@@ -258,6 +292,88 @@ export interface RollLogEntry {
   detail?: string;
 }
 
+export type CoinKey = 'pp' | 'gp' | 'ep' | 'sp' | 'cp';
+
+export interface Coins {
+  pp: number; // Platina (10 PO)
+  gp: number; // Ouro (1 PO)
+  ep: number; // Electrum (0,5 PO)
+  sp: number; // Prata (0,1 PO)
+  cp: number; // Cobre (0,01 PO)
+}
+
+export type InventoryItemCategory =
+  | 'Arma'
+  | 'Armadura'
+  | 'Escudo'
+  | 'Equipamento'
+  | 'Consumível'
+  | 'Ferramenta'
+  | 'Tesouro'
+  | 'Mágico';
+
+export interface InventoryContainer {
+  id: string;
+  name: string;
+  dropped?: boolean; // Se true (ex.: mochila largada / baú no acampamento), não soma na carga atual
+  maxWeightKg?: number;
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: InventoryItemCategory;
+  quantity: number;
+  weightKg: number; // peso unitário em kg
+  valueGp: number; // valor unitário em PO
+  containerId: string;
+  equipped?: boolean;
+  attuned?: boolean; // sintonização mágica (máx. 3)
+  catalogRefId?: string;
+  notes?: string;
+}
+
+export interface GearCatalogItem extends CompendiumMeta {
+  category: InventoryItemCategory;
+  weightKg: number;
+  costGp: number;
+  description: string;
+  defaultQuantity?: number;
+}
+
+export interface EncumbranceSettings {
+  useVariantEncumbrance: boolean;
+  countCoinWeight: boolean;
+}
+
+export type EncumbranceStatus =
+  | 'normal'
+  | 'sobrecarregado'
+  | 'muito_sobrecarregado'
+  | 'excesso';
+
+export interface ComputedEncumbrance {
+  equippedGearWeightKg: number;
+  inventoryWeightKg: number;
+  coinWeightKg: number;
+  totalCoinCount: number;
+  totalCarriedKg: number;
+  totalStoredKg: number;
+  sizeMultiplier: number;
+  carryingCapacityKg: number;
+  dragLiftPushKg: number;
+  encumberedThresholdKg: number;
+  heavilyEncumberedThresholdKg: number;
+  status: EncumbranceStatus;
+  speedPenaltyFeet: number;
+  disadvantageOnPhysical: boolean;
+  totalCoinsGp: number;
+  totalItemsGp: number;
+  totalWealthGp: number;
+  attunedCount: number;
+  attunedMax: number;
+}
+
 export interface Character {
   id: string;
   updatedAt: string;
@@ -271,6 +387,7 @@ export interface Character {
 
   speciesId: string;
   lineageId?: string;
+  lineageSpellcastingAbility?: 'int' | 'wis' | 'cha';
   chosenSize: SizeOption;
 
   backgroundId: string;
@@ -279,10 +396,13 @@ export interface Character {
   classId: string;
   subclassId?: string;
   startingEquipmentOptionId?: string;
+  backgroundEquipmentOption?: 'A' | 'B';
   featureChoices: Record<string, string[]>;
 
   abilityMethod: AbilityGenerationMethod;
   baseAbilities: Record<AbilityKey, number>;
+  rolledAbilityPool?: RolledAbilityEntry[];
+  rolledAbilityAssignments?: Partial<Record<AbilityKey, number>>; // ability -> RolledAbilityEntry.id
   hpMode: 'average' | 'manual';
   manualHpRolls: Record<number, number>; // nível -> valor do dado
 
@@ -297,13 +417,10 @@ export interface Character {
   masteryWeaponIds: string[];
   equippedArmorId?: string;
   hasShield: boolean;
-  inventoryItems: string[];
-  coins: {
-    pp: number;
-    gp: number;
-    sp: number;
-    cp: number;
-  };
+  containers: InventoryContainer[];
+  inventoryItems: InventoryItem[];
+  coins: Coins;
+  encumbranceSettings: EncumbranceSettings;
 
   selectedCantripIds: string[];
   preparedSpellIds: string[];
@@ -313,6 +430,13 @@ export interface Character {
   tempHp: number;
   spentHitDice: number;
   usedSpellSlots: Record<number, number>; // círculo -> gastos
+  extraSpellSlots?: Record<number, number>; // espaços temporários (ex.: Criando Espaços de Feiticeiro)
+  innateSorceryActive?: boolean;
+  innateSorceryUsesUsed?: number;
+  spentSorceryPoints?: number;
+  sorcerousRestorationUsed?: boolean;
+  resourceUses?: Record<string, number>; // id do recurso -> quantidade gasta
+  activeToggles?: Record<string, boolean>; // ex.: furia, marca-cacador, revelacao-celestial, forma-grande
   heroicInspiration: boolean;
   exhaustionLevel: number; // 0-6 (regra 2024: -2 por nível em Testes de D20)
   conditions: string[];
@@ -336,6 +460,8 @@ export interface ComputedWeaponAttack {
   isProficient: boolean;
   isMastered: boolean;
   masteryDescription: string;
+  heavyWeaponDisadvantage?: boolean;
+  rageBonusApplied?: number;
 }
 
 export interface ComputedCharacter {
@@ -347,13 +473,43 @@ export interface ComputedCharacter {
   hitDie: number;
   armorClass: number;
   armorClassFormula: string;
+  armorStrengthPenaltyFeet: number;
+  armorStealthDisadvantage: boolean;
+  armorProficiencyMissing: boolean;
+  shieldProficiencyMissing: boolean;
+  rageDamageBonus: number;
   initiative: number;
   initiativeFormula: string;
   speedFeet: number;
   speedMeters: number;
+  darkvisionFeet: number;
   exhaustionPenalty: number;
   exhaustionSpeedPenaltyFeet: number;
   effectiveSpeedFeet: number;
+  conditionEffects: {
+    activeIds: string[];
+    speedZero: boolean;
+    speedZeroBy: string[];
+    incapacitated: boolean;
+    disadvantageAttacks: boolean;
+    advantageAttacksAgainst: boolean;
+    disadvantageAbilityChecks: boolean;
+    autoFailStrDexSaves: boolean;
+    autoCritWithin1_5m: boolean;
+    disadvantageDexSaves: boolean;
+    isInvisible: boolean;
+    alerts: string[];
+  };
+  encumbrance: ComputedEncumbrance;
+  lineageSpells: {
+    level: number;
+    name: string;
+    note?: string;
+    unlocked: boolean;
+    ability: AbilityKey;
+    saveDc: number;
+    attackBonus: number;
+  }[];
   savingThrows: Record<AbilityKey, { modifier: number; proficient: boolean }>;
   skills: Record<SkillKey, { modifier: number; proficient: boolean; expertise: boolean; passive: number }>;
   passivePerception: number;
@@ -367,7 +523,10 @@ export interface ComputedCharacter {
     maxCantrips: number;
     maxPreparedSpells: number;
     slots: Record<number, number>;
+    baseSlots: Record<number, number>;
+    extraSlots: Record<number, number>;
     hasSpellcasting: boolean;
+    innateSorceryActive: boolean;
   };
   weaponAttacks: ComputedWeaponAttack[];
   maxWeaponMasteries: number;

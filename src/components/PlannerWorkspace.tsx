@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import {
   ChevronRight,
   Dices,
+  Lock,
   Moon,
   Plus,
   Printer,
   Sun,
+  TrendingUp,
 } from 'lucide-react';
 import { AbilityKey, Character, FeatCategory, RollLogEntry, SkillKey } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -16,38 +18,57 @@ import {
   computeCharacter,
   formatModifier,
   isFeatEligible,
+  resolveEffectiveRollMode,
   rollDamageExpression,
   rollDice,
 } from '../rules/calculator';
+import {
+  CharacterResource,
+  applyRestToResources,
+  computeCharacterResources,
+  getMartialArtsDieSides,
+} from '../rules/resources';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
+import { EquipmentTab } from './EquipmentTab';
 
 type SheetTab = 'atributos' | 'combate' | 'magias' | 'equipamento' | 'talentos' | 'notas';
 
 type ActivePicker =
   | null
-  | { kind: 'species' }
-  | { kind: 'lineage' }
-  | { kind: 'size' }
-  | { kind: 'background' }
-  | { kind: 'class' }
-  | { kind: 'subclass' }
-  | { kind: 'class_skills' }
-  | { kind: 'species_skills' }
-  | { kind: 'expertise_skills' }
-  | { kind: 'languages' }
-  | { kind: 'weapon_masteries' }
-  | { kind: 'equip_weapons' }
-  | { kind: 'cantrips' }
-  | { kind: 'prepared_spells' }
+  | { kind: 'species'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'lineage'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'lineage_ability'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'size'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'background'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'class'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'subclass'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'class_skills'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'species_skills'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'expertise_skills'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'languages'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'weapon_masteries'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'equip_weapons'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'cantrips'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'prepared_spells'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'future_spells'; readOnly: true }
   | {
       kind: 'feat_slot';
       slotId: string;
       sourceLabel: string;
       levelAcquired: number;
       allowedCategories: FeatCategory[];
+      readOnly?: boolean;
+      lockLevel?: number;
     }
-  | { kind: 'feature_choice'; choiceKey: string; label: string; options: string[] };
+  | {
+      kind: 'feature_choice';
+      choiceKey: string;
+      label: string;
+      options: string[];
+      readOnly?: boolean;
+      lockLevel?: number;
+    };
 
 interface PlannerWorkspaceProps {
   character: Character;
@@ -79,10 +100,19 @@ export function PlannerWorkspace({
   const [abilityModalOpen, setAbilityModalOpen] = useState(false);
   const [rollMode, setRollMode] = useState<'normal' | 'vantagem' | 'desvantagem'>('normal');
   const [hpDelta, setHpDelta] = useState<string>('1');
-  const [newItem, setNewItem] = useState('');
   const [restNotice, setRestNotice] = useState<string | null>(null);
+  const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
+  const [showSurgeTable, setShowSurgeTable] = useState(false);
+  const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
+  const [inspectedCondId, setInspectedCondId] = useState<string | null>(null);
+  const [concDamage, setConcDamage] = useState<string>('10');
+  const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
 
   const computed = useMemo(() => computeCharacter(character), [character]);
+  const liveResources = useMemo(
+    () => computeCharacterResources(character, computed),
+    [character, computed]
+  );
   const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
   const lineage = species?.lineages?.find((l) => l.id === character.lineageId);
   const background = COMPENDIUM.backgrounds.find((b) => b.id === character.backgroundId);
@@ -118,34 +148,363 @@ export function PlannerWorkspace({
   };
 
   const handleShortRest = () => {
-    if (remainingHitDice <= 0) {
-      setRestNotice('Sem Dados de Vida restantes para gastar.');
-      return;
+    const restResult = applyRestToResources(character, computed, 'curto');
+    const canSpendHd = remainingHitDice > 0;
+    let healed = 0;
+
+    if (canSpendHd) {
+      const r = rollDice(
+        `Descanso Curto (d${computed.hitDie})`,
+        1,
+        computed.hitDie,
+        computed.abilityModifiers.con,
+        'normal'
+      );
+      healed = Math.max(1, r.total);
+      onRoll(r);
     }
-    const r = rollDice(`Descanso Curto (d${computed.hitDie})`, 1, computed.hitDie, computed.abilityModifiers.con, 'normal');
-    const healed = Math.max(1, r.total);
-    onRoll(r);
+
     onUpdateCharacter((p) => ({
       ...p,
-      spentHitDice: Math.min(p.level, p.spentHitDice + 1),
-      currentHp: Math.min(computed.maxHp, p.currentHp + healed),
+      spentHitDice: canSpendHd ? Math.min(p.level, p.spentHitDice + 1) : p.spentHitDice,
+      currentHp: canSpendHd ? Math.min(computed.maxHp, p.currentHp + healed) : p.currentHp,
+      usedSpellSlots: restResult.resetSpellSlots ? {} : p.usedSpellSlots,
+      resourceUses: restResult.resourceUses,
+      activeToggles: restResult.activeToggles,
     }));
-    setRestNotice(`Descanso curto: +${healed} PV (1d${computed.hitDie} gasto).`);
+
+    const parts: string[] = [];
+    if (canSpendHd) parts.push(`+${healed} PV (1d${computed.hitDie} gasto)`);
+    else parts.push('Sem Dados de Vida restantes');
+    if (restResult.summaryNotes.length > 0) parts.push(...restResult.summaryNotes);
+    setRestNotice(`Descanso curto: ${parts.join(' · ')}.`);
+  };
+
+  const activeDisAttackReasons = useMemo(
+    () =>
+      computed.conditionEffects.activeIds
+        .map((id) => COMPENDIUM.conditions.find((c) => c.id === id))
+        .filter((c): c is NonNullable<typeof c> => Boolean(c?.disadvantageAttacks))
+        .map((c) => c.name),
+    [computed.conditionEffects.activeIds]
+  );
+
+  const activeDisAbilityReasons = useMemo(
+    () =>
+      computed.conditionEffects.activeIds
+        .map((id) => COMPENDIUM.conditions.find((c) => c.id === id))
+        .filter((c): c is NonNullable<typeof c> => Boolean(c?.disadvantageAbilityChecks))
+        .map((c) => c.name),
+    [computed.conditionEffects.activeIds]
+  );
+
+  const isBarbarianRageActive =
+    cls?.id === 'barbaro' && Boolean(character.activeToggles?.['furia']) && !computed.armorProficiencyMissing;
+  const isGoliathLargeActive =
+    species?.id === 'golias' && Boolean(character.activeToggles?.['forma-grande']);
+  const hasGnomeCunning = species?.id === 'gnomo';
+  const hasHalflingLuck = species?.id === 'halfling';
+  const hasWarCaster = computed.activeFeats.some((f) => f.id === 'conjurador-de-guerra');
+  const hasDurable = computed.activeFeats.some((f) => f.id === 'resistente');
+
+  const rollD20WithRules = (
+    label: string,
+    modifier: number,
+    options?: {
+      advReasons?: string[];
+      disReasons?: string[];
+      autoFailReason?: string;
+      situationalNote?: string;
+    }
+  ): RollLogEntry => {
+    if (options?.autoFailReason) {
+      const autoEntry: RollLogEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toLocaleTimeString('pt-BR', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }),
+        label,
+        formula: 'AUTO',
+        rolls: [],
+        modifier: 0,
+        total: 0,
+        detail: options.autoFailReason,
+      };
+      onRoll(autoEntry);
+      return autoEntry;
+    }
+    const resolved = resolveEffectiveRollMode(rollMode, {
+      advReasons: options?.advReasons,
+      disReasons: options?.disReasons,
+    });
+    const entry = rollDice(label, 1, 20, modifier, resolved.mode);
+    const notes: string[] = [];
+    if (resolved.note) notes.push(resolved.note);
+    if (entry.detail) notes.push(entry.detail);
+    if (options?.situationalNote) notes.push(options.situationalNote);
+    const rolledNat1 =
+      resolved.mode === 'normal'
+        ? entry.rolls[0] === 1
+        : resolved.mode === 'vantagem'
+          ? Math.max(...entry.rolls) === 1
+          : Math.min(...entry.rolls) === 1;
+    if (hasHalflingLuck && rolledNat1) {
+      notes.push('Sorte (Pequenino): tirou 1 no d20 — pode rerrolar!');
+    }
+    if (notes.length > 0) entry.detail = notes.join(' · ');
+    onRoll(entry);
+    return entry;
   };
 
   const handleLongRest = () => {
-    const recoveredDice = Math.max(1, Math.floor(character.level / 2));
+    const restResult = applyRestToResources(character, computed, 'longo');
     onUpdateCharacter((p) => ({
       ...p,
       currentHp: computed.maxHp,
       tempHp: 0,
-      spentHitDice: Math.max(0, p.spentHitDice - recoveredDice),
+      spentHitDice: 0,
       usedSpellSlots: {},
+      extraSpellSlots: {},
+      spentSorceryPoints: 0,
+      innateSorceryActive: false,
+      innateSorceryUsesUsed: 0,
+      sorcerousRestorationUsed: false,
+      resourceUses: restResult.resourceUses,
+      activeToggles: restResult.activeToggles,
       exhaustionLevel: Math.max(0, p.exhaustionLevel - 1),
       deathSaves: { successes: 0, failures: 0 },
       heroicInspiration: p.speciesId === 'humano' ? true : p.heroicInspiration,
     }));
-    setRestNotice('Descanso longo concluído: PV, espaços e metade dos Dados de Vida restaurados.');
+    setRestNotice(
+      species?.id === 'elfo'
+        ? 'Transe concluído (4 h): PV, espaços, todos os Dados de Vida, recursos e −1 Exaustão restaurados.'
+        : 'Descanso longo concluído: PV, espaços, todos os Dados de Vida, recursos e −1 Exaustão restaurados.'
+    );
+  };
+
+  const adjustResourceUse = (resId: string, max: number, deltaSpent: number) => {
+    onUpdateCharacter((p) => {
+      const curr = p.resourceUses?.[resId] ?? 0;
+      const next = Math.max(0, Math.min(max, curr + deltaSpent));
+      return {
+        ...p,
+        resourceUses: { ...(p.resourceUses ?? {}), [resId]: next },
+      };
+    });
+  };
+
+  const handleResourceAction = (res: CharacterResource) => {
+    const spent = character.resourceUses?.[res.id] ?? 0;
+    const avail = res.max > 0 ? Math.max(0, res.max - spent) : 1;
+
+    if (res.actionKind === 'pool_heal') {
+      const amt = Math.max(1, Math.min(avail, Number(poolHealAmount) || 1));
+      if (avail <= 0) return;
+      applyHpChange(amt);
+      adjustResourceUse(res.id, res.max, amt);
+      setRestNotice(`${res.label}: +${amt} PV curados (${avail - amt}/${res.max} restantes).`);
+      return;
+    }
+
+    if (res.actionKind === 'restore_pact') {
+      if (avail <= 0) return;
+      const maxSlots = Object.values(computed.spellcasting.baseSlots).reduce((s, v) => s + v, 0);
+      const recoverAmt = Math.ceil(maxSlots / 2);
+      onUpdateCharacter((p) => {
+        const nextSlots = { ...p.usedSpellSlots };
+        let left = recoverAmt;
+        for (const cStr of Object.keys(nextSlots)) {
+          const c = Number(cStr);
+          const u = nextSlots[c] ?? 0;
+          const back = Math.min(u, left);
+          nextSlots[c] = u - back;
+          left -= back;
+        }
+        return {
+          ...p,
+          usedSpellSlots: nextSlots,
+          resourceUses: { ...(p.resourceUses ?? {}), [res.id]: spent + 1 },
+        };
+      });
+      setRestNotice(`Astúcia Mágica: recuperou até ${recoverAmt} espaço(s) de Magia de Pacto.`);
+      return;
+    }
+
+    if (res.actionKind === 'arcane_recovery') {
+      if (avail <= 0) return;
+      let budget = Math.ceil(character.level / 2);
+      const recovered: string[] = [];
+      onUpdateCharacter((p) => {
+        const nextSlots = { ...p.usedSpellSlots };
+        const circles = Object.keys(computed.spellcasting.baseSlots)
+          .map(Number)
+          .filter((c) => c <= 5)
+          .sort((a, b) => b - a);
+        for (const c of circles) {
+          let used = nextSlots[c] ?? 0;
+          while (used > 0 && budget >= c) {
+            used -= 1;
+            budget -= c;
+            recovered.push(`${c}º`);
+          }
+          nextSlots[c] = used;
+        }
+        return {
+          ...p,
+          usedSpellSlots: nextSlots,
+          resourceUses: { ...(p.resourceUses ?? {}), [res.id]: spent + 1 },
+        };
+      });
+      setRestNotice(
+        recovered.length > 0
+          ? `Recuperação Arcana: espaços recuperados (${recovered.join(', ')}).`
+          : 'Recuperação Arcana marcada como usada (sem espaços gastos de 1º–5º círculo).'
+      );
+      return;
+    }
+
+    if (res.actionKind === 'monk_metabolism') {
+      if (avail <= 0 || !res.rollDiceCount || !res.rollDieSides) return;
+      const r = rollDice(res.label, res.rollDiceCount, res.rollDieSides, res.rollModifier ?? 0, 'normal');
+      onRoll(r);
+      const healed = Math.max(1, r.total);
+      onUpdateCharacter((p) => ({
+        ...p,
+        currentHp: Math.min(computed.maxHp, p.currentHp + healed),
+        resourceUses: { ...(p.resourceUses ?? {}), [res.id]: spent + 1, 'monge-foco': 0 },
+      }));
+      setRestNotice(`Metabolismo Sobrenatural: Pontos de Foco restaurados e +${healed} PV.`);
+      return;
+    }
+
+    if (res.actionKind === 'temp_hp' && res.tempHpAmount) {
+      if (avail <= 0) return;
+      const amt = res.tempHpAmount;
+      onUpdateCharacter((p) => ({
+        ...p,
+        tempHp: Math.max(p.tempHp, amt),
+        resourceUses: { ...(p.resourceUses ?? {}), [res.id]: spent + 1 },
+      }));
+      setRestNotice(`${res.label}: +${amt} PV temporários concedidos.`);
+      return;
+    }
+
+    if (res.rollDiceCount && res.rollDieSides) {
+      if (res.max > 0 && avail <= 0) return;
+      const r = rollDice(res.label, res.rollDiceCount, res.rollDieSides, res.rollModifier ?? 0, 'normal');
+      onRoll(r);
+      if (res.actionKind === 'heal_roll') {
+        const healed = Math.max(1, r.total);
+        applyHpChange(healed);
+        setRestNotice(`${res.label}: +${healed} PV restaurados.`);
+      }
+      if (res.max > 0) {
+        adjustResourceUse(res.id, res.max, 1);
+      }
+    }
+  };
+
+  const handleRollDeathSave = () => {
+    const entry = rollD20WithRules('Salvaguarda contra Morte', 0, {
+      advReasons: hasDurable ? ['Resistente'] : [],
+    });
+    const nat =
+      entry.rolls.length === 2
+        ? hasDurable
+          ? Math.max(...entry.rolls)
+          : entry.rolls[0]
+        : entry.rolls[0] ?? 10;
+
+    onUpdateCharacter((p) => {
+      if (nat === 20) {
+        return {
+          ...p,
+          currentHp: Math.max(1, p.currentHp + 1),
+          deathSaves: { successes: 0, failures: 0 },
+        };
+      }
+      if (nat === 1) {
+        return {
+          ...p,
+          deathSaves: {
+            ...p.deathSaves,
+            failures: Math.min(3, p.deathSaves.failures + 2),
+          },
+        };
+      }
+      if (nat >= 10) {
+        return {
+          ...p,
+          deathSaves: {
+            ...p.deathSaves,
+            successes: Math.min(3, p.deathSaves.successes + 1),
+          },
+        };
+      }
+      return {
+        ...p,
+        deathSaves: {
+          ...p.deathSaves,
+          failures: Math.min(3, p.deathSaves.failures + 1),
+        },
+      };
+    });
+
+    if (nat === 20) setRestNotice('Salvaguarda contra Morte: 20 natural! Volta com 1 PV.');
+    else if (nat === 1) setRestNotice('Salvaguarda contra Morte: 1 natural! +2 falhas.');
+    else if (nat >= 10) setRestNotice(`Salvaguarda contra Morte: ${nat} (Sucesso).`);
+    else setRestNotice(`Salvaguarda contra Morte: ${nat} (Falha).`);
+  };
+
+  const toggleCondition = (condId: string) => {
+    onUpdateCharacter((p) => {
+      const has = p.conditions.includes(condId);
+      if (condId === 'exaustao') {
+        return {
+          ...p,
+          conditions: has ? p.conditions.filter((c) => c !== condId) : [...p.conditions, condId],
+          exhaustionLevel: has ? 0 : Math.max(1, p.exhaustionLevel),
+        };
+      }
+      return {
+        ...p,
+        conditions: has ? p.conditions.filter((c) => c !== condId) : [...p.conditions, condId],
+      };
+    });
+  };
+
+  const setExhaustion = (lvl: number) => {
+    const safe = Math.max(0, Math.min(6, lvl));
+    onUpdateCharacter((p) => ({
+      ...p,
+      exhaustionLevel: safe,
+      conditions:
+        safe > 0
+          ? Array.from(new Set([...p.conditions, 'exaustao']))
+          : p.conditions.filter((c) => c !== 'exaustao'),
+    }));
+  };
+
+  const handleLevelUp = () => {
+    if (character.level >= 20) return;
+    const nextLvl = character.level + 1;
+    const progNext = cls?.progression.find((r) => r.level === nextLvl);
+    const unlocked: string[] = [];
+    if (progNext?.subclassChoice) unlocked.push('Subclasse');
+    if (progNext?.asiOrFeat) unlocked.push('Aumento de Atributo / Talento');
+    if (progNext?.fightingStyleChoice) unlocked.push('Estilo de Luta');
+    if (progNext?.epicBoonChoice) unlocked.push('Dádiva Épica');
+    if (progNext?.features?.length && progNext.features[0] !== '—') {
+      unlocked.push(...progNext.features);
+    }
+    onUpdateCharacter((p) => ({ ...p, level: nextLvl }));
+    setRestNotice(
+      unlocked.length > 0
+        ? `Subiu para o nível ${nextLvl}! Liberado: ${unlocked.join(' · ')}.`
+        : `Subiu para o nível ${nextLvl}!`
+    );
   };
 
   // Configuração dinâmica do ChoiceModal estilo Pathbuilder 2e
@@ -157,6 +516,8 @@ export function PlannerWorkspace({
     multiSelect?: boolean;
     maxSelect?: number;
     showEligibilityFilter?: boolean;
+    readOnly?: boolean;
+    readOnlyMessage?: string;
     onConfirm: (ids: string[]) => void;
   } | null>(() => {
     if (!picker) return null;
@@ -203,6 +564,24 @@ export function PlannerWorkspace({
             bullets: lin.extraTraits,
           })),
           onConfirm: ([id]) => onUpdateCharacter((p) => ({ ...p, lineageId: id })),
+        };
+
+      case 'lineage_ability':
+        return {
+          title: `Atributo de Conjuração (${lineage?.name ?? species?.name ?? 'Linhagem'})`,
+          subtitle: 'Escolha o atributo usado pelas magias concedidas pela sua linhagem.',
+          selectedIds: [character.lineageSpellcastingAbility ?? 'int'],
+          items: (['int', 'wis', 'cha'] as const).map((ab) => ({
+            id: ab,
+            title: ABILITY_LABELS[ab].full,
+            subtitle: `Modificador atual: ${formatModifier(computed.abilityModifiers[ab])}`,
+            description: `Define ${ABILITY_LABELS[ab].full} como atributo das magias de linhagem (CD ${8 + computed.proficiencyBonus + computed.abilityModifiers[ab]}).`,
+          })),
+          onConfirm: ([ab]) =>
+            onUpdateCharacter((p) => ({
+              ...p,
+              lineageSpellcastingAbility: ab as 'int' | 'wis' | 'cha',
+            })),
         };
 
       case 'size':
@@ -335,11 +714,14 @@ export function PlannerWorkspace({
 
       case 'species_skills':
         return {
-          title: `Perícia Extra (${species?.name ?? ''})`,
+          title: species?.extraSkillChoiceLabel ?? `Perícia Extra (${species?.name ?? ''})`,
           multiSelect: true,
           maxSelect: species?.extraSkillChoiceCount ?? 1,
           selectedIds: character.speciesSkillChoices,
-          items: COMPENDIUM.skills.map((def) => ({
+          items: (species?.extraSkillOptions
+            ? COMPENDIUM.skills.filter((d) => species.extraSkillOptions!.includes(d.key))
+            : COMPENDIUM.skills
+          ).map((def) => ({
             id: def.key,
             title: def.label,
             subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}`,
@@ -537,6 +919,33 @@ export function PlannerWorkspace({
         };
       }
 
+      case 'future_spells':
+        return {
+          title: `Consulta de Magias Futuras (${cls?.name ?? 'Classe'})`,
+          subtitle: 'Visualize magias de círculos ainda não desbloqueados no seu nível atual.',
+          selectedIds: [],
+          readOnly: true,
+          readOnlyMessage:
+            'Modo consulta: estas magias ainda não estão disponíveis no seu nível atual. Suba de nível para liberar os espaços correspondentes.',
+          items: COMPENDIUM.spells
+            .filter(
+              (s) =>
+                s.level > 0 &&
+                s.classIds.includes(character.classId) &&
+                (computed.spellcasting.slots[s.level] ?? 0) === 0
+            )
+            .sort((a, b) => a.level - b.level)
+            .map((s) => ({
+              id: s.id,
+              title: s.name,
+              subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
+              metaRight: s.castingTime,
+              description: s.description,
+              extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
+            })),
+          onConfirm: () => {},
+        };
+
       case 'feature_choice':
         return {
           title: picker.label,
@@ -611,10 +1020,13 @@ export function PlannerWorkspace({
               </span>
               <button
                 type="button"
-                onClick={() => onUpdateCharacter((p) => ({ ...p, level: Math.min(20, p.level + 1) }))}
-                className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] cursor-pointer"
+                disabled={character.level >= 20}
+                onClick={handleLevelUp}
+                title="Subir para o próximo nível"
+                className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
               >
-                +
+                <TrendingUp className="w-3 h-3" />
+                Subir
               </button>
             </div>
 
@@ -693,7 +1105,15 @@ export function PlannerWorkspace({
 
           <button
             type="button"
-            onClick={() => onRoll(rollDice('Iniciativa', 1, 20, computed.initiative, rollMode))}
+            onClick={() =>
+              rollD20WithRules('Iniciativa', computed.initiative, {
+                advReasons: computed.conditionEffects.isInvisible ? ['Invisível'] : [],
+                disReasons: [
+                  ...(computed.conditionEffects.incapacitated ? ['Incapacitado'] : []),
+                  ...(computed.armorProficiencyMissing ? ['Armadura sem treinamento'] : []),
+                ],
+              })
+            }
             className="text-left group cursor-pointer"
           >
             <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] group-hover:text-[#9B2C2C] dark:group-hover:text-[#F87171]">
@@ -745,6 +1165,38 @@ export function PlannerWorkspace({
             </span>
           </label>
         </div>
+
+        {computed.conditionEffects.alerts.length > 0 && (
+          <div className="px-3 py-2 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1518] border border-[#FECACA] dark:border-[#5C2428] text-xs space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+                Condições ativas ({computed.conditionEffects.activeIds.length}):{' '}
+                {computed.conditionEffects.activeIds
+                  .map((id) => COMPENDIUM.conditions.find((c) => c.id === id)?.name ?? id)
+                  .join(', ')}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateCharacter((p) => ({ ...p, conditions: [], exhaustionLevel: 0 }))
+                }
+                className="text-[11px] underline text-[#991B1B] dark:text-[#FCA5A5] cursor-pointer"
+              >
+                Limpar todas
+              </button>
+            </div>
+            <p className="text-[11px] text-[#7F1D1D] dark:text-[#FECACA]">
+              {computed.conditionEffects.alerts.join(' · ')}
+            </p>
+          </div>
+        )}
+
+        {computed.darkvisionFeet > 0 && (
+          <div className="text-[11px] text-[#57534E] dark:text-[#94A3B8] font-mono tabular-nums">
+            Visão no Escuro: {Math.round(computed.darkvisionFeet * 0.3 * 10) / 10} m ({computed.darkvisionFeet} pés)
+            {species?.id === 'elfo' ? ' · Transe (4 h)' : ''}
+          </div>
+        )}
 
         {restNotice && (
           <div className="no-print px-3 py-1.5 rounded-lg bg-[#FAF5F5] dark:bg-[#2A191B] text-xs text-[#7F1D1D] dark:text-[#FCA5A5] flex items-center justify-between">
@@ -807,15 +1259,25 @@ export function PlannerWorkspace({
                         : 'bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8]'
                     }`}
                   >
-                    <span className="font-mono">Nível {lvl}</span>
+                    <span className="font-mono inline-flex items-center gap-1.5">
+                      {isFuture && <Lock className="w-3 h-3" />}
+                      Nível {lvl}
+                    </span>
                     {isFuture ? (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateCharacter((p) => ({ ...p, level: lvl }))}
-                        className="underline hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
-                      >
-                        Planejado · subir para {lvl}
-                      </button>
+                      lvl === character.level + 1 ? (
+                        <button
+                          type="button"
+                          onClick={handleLevelUp}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[10px] font-semibold hover:bg-[#651717] cursor-pointer"
+                        >
+                          <TrendingUp className="w-3 h-3" />
+                          Subir para nv. {lvl}
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-normal">
+                          Bloqueado · consulte
+                        </span>
+                      )
                     ) : isCurrent ? (
                       <span>Nível ativo</span>
                     ) : null}
@@ -826,31 +1288,7 @@ export function PlannerWorkspace({
                     {lvl === 1 && (
                       <>
                         <SlotRow
-                          label="Espécie"
-                          value={species?.name}
-                          onClick={() => setPicker({ kind: 'species' })}
-                        />
-                        {species?.lineages && species.lineages.length > 0 && (
-                          <SlotRow
-                            label="Linhagem"
-                            value={lineage?.name}
-                            onClick={() => setPicker({ kind: 'lineage' })}
-                          />
-                        )}
-                        {species && species.sizes.length > 1 && (
-                          <SlotRow
-                            label="Tamanho"
-                            value={character.chosenSize}
-                            onClick={() => setPicker({ kind: 'size' })}
-                          />
-                        )}
-                        <SlotRow
-                          label="Antecedente"
-                          value={background?.name}
-                          onClick={() => setPicker({ kind: 'background' })}
-                        />
-                        <SlotRow
-                          label="Atributos"
+                          label="1. Atributos"
                           value={`Base + Antec. (${
                             character.backgroundAbilities.mode === '2-1' ? '+2/+1' : '+1/+1/+1'
                           })`}
@@ -860,9 +1298,37 @@ export function PlannerWorkspace({
                           onClick={() => setAbilityModalOpen(true)}
                         />
                         <SlotRow
-                          label="Classe"
+                          label="2. Classe"
                           value={cls?.name}
                           onClick={() => setPicker({ kind: 'class' })}
+                        />
+                        <SlotRow
+                          label={`Perícias Classe (${character.classSkillChoices.length}/${cls?.skillChoiceCount ?? 2})`}
+                          value={
+                            character.classSkillChoices.length > 0
+                              ? character.classSkillChoices
+                                  .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
+                                  .join(', ')
+                              : null
+                          }
+                          pending={Boolean(cls && character.classSkillChoices.length < cls.skillChoiceCount)}
+                          onClick={() => setPicker({ kind: 'class_skills' })}
+                        />
+                        {cls?.id === 'ladino' && (
+                          <SlotRow
+                            label="Especialização"
+                            value={
+                              character.expertiseSkills
+                                .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
+                                .join(', ') || null
+                            }
+                            onClick={() => setPicker({ kind: 'expertise_skills' })}
+                          />
+                        )}
+                        <SlotRow
+                          label="3. Antecedente (Biog.)"
+                          value={background?.name}
+                          onClick={() => setPicker({ kind: 'background' })}
                         />
                         <SlotRow
                           label="Talento Origem (Ant.)"
@@ -878,6 +1344,32 @@ export function PlannerWorkspace({
                             })
                           }
                         />
+                        <SlotRow
+                          label="4. Espécie (Raça)"
+                          value={species?.name}
+                          onClick={() => setPicker({ kind: 'species' })}
+                        />
+                        {species?.lineages && species.lineages.length > 0 && (
+                          <SlotRow
+                            label="Linhagem"
+                            value={lineage?.name}
+                            onClick={() => setPicker({ kind: 'lineage' })}
+                          />
+                        )}
+                        {lineage?.allowsSpellcastingAbilityChoice && (
+                          <SlotRow
+                            label="Atributo Linhagem"
+                            value={ABILITY_LABELS[character.lineageSpellcastingAbility ?? 'int'].full}
+                            onClick={() => setPicker({ kind: 'lineage_ability' })}
+                          />
+                        )}
+                        {species && species.sizes.length > 1 && (
+                          <SlotRow
+                            label="Tamanho"
+                            value={character.chosenSize}
+                            onClick={() => setPicker({ kind: 'size' })}
+                          />
+                        )}
                         {species?.extraOriginFeatCount ? (
                           <SlotRow
                             label="Talento Origem (Esp.)"
@@ -894,18 +1386,6 @@ export function PlannerWorkspace({
                             }
                           />
                         ) : null}
-                        <SlotRow
-                          label={`Perícias Classe (${character.classSkillChoices.length}/${cls?.skillChoiceCount ?? 2})`}
-                          value={
-                            character.classSkillChoices.length > 0
-                              ? character.classSkillChoices
-                                  .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
-                                  .join(', ')
-                              : null
-                          }
-                          pending={Boolean(cls && character.classSkillChoices.length < cls.skillChoiceCount)}
-                          onClick={() => setPicker({ kind: 'class_skills' })}
-                        />
                         {species?.extraSkillChoiceCount ? (
                           <SlotRow
                             label="Perícia Extra (Esp.)"
@@ -918,21 +1398,15 @@ export function PlannerWorkspace({
                             onClick={() => setPicker({ kind: 'species_skills' })}
                           />
                         ) : null}
-                        {cls?.id === 'ladino' && (
-                          <SlotRow
-                            label="Especialização"
-                            value={
-                              character.expertiseSkills
-                                .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
-                                .join(', ') || null
-                            }
-                            onClick={() => setPicker({ kind: 'expertise_skills' })}
-                          />
-                        )}
                         <SlotRow
                           label="Idiomas"
                           value={character.languages.join(', ')}
                           onClick={() => setPicker({ kind: 'languages' })}
+                        />
+                        <SlotRow
+                          label="5. Equipamentos"
+                          value={`${character.equippedWeaponIds.length} armas · ${character.inventoryItems.length} itens`}
+                          onClick={() => setTab('equipamento')}
                         />
                         {progRow?.weaponMasteries ? (
                           <SlotRow
@@ -946,6 +1420,13 @@ export function PlannerWorkspace({
                             onClick={() => setPicker({ kind: 'weapon_masteries' })}
                           />
                         ) : null}
+                        {cls?.spellcasting && (
+                          <SlotRow
+                            label="6. Magias (Nível 1)"
+                            value={`${character.selectedCantripIds.length} truq. · ${character.preparedSpellIds.length} prep.`}
+                            onClick={() => setTab('magias')}
+                          />
+                        )}
                       </>
                     )}
 
@@ -954,14 +1435,17 @@ export function PlannerWorkspace({
                       <SlotRow
                         key={feat.id}
                         label={feat.choiceLabel ?? feat.name}
-                        value={character.featureChoices[feat.choiceKey!]?.[0] ?? null}
-                        pending={!character.featureChoices[feat.choiceKey!]?.[0]}
+                        value={isFuture ? null : (character.featureChoices[feat.choiceKey!]?.[0] ?? null)}
+                        pending={!isFuture && !character.featureChoices[feat.choiceKey!]?.[0]}
+                        locked={isFuture}
                         onClick={() =>
                           setPicker({
                             kind: 'feature_choice',
                             choiceKey: feat.choiceKey!,
                             label: feat.choiceLabel ?? feat.name,
                             options: feat.choiceOptions!,
+                            readOnly: isFuture,
+                            lockLevel: lvl,
                           })
                         }
                       />
@@ -970,8 +1454,9 @@ export function PlannerWorkspace({
                     {progRow?.fightingStyleChoice && (
                       <SlotRow
                         label="Estilo de Luta"
-                        value={getFeatSlotLabel(`class-fs-${lvl}`)}
-                        pending={!getFeatSlotLabel(`class-fs-${lvl}`)}
+                        value={isFuture ? null : getFeatSlotLabel(`class-fs-${lvl}`)}
+                        pending={!isFuture && !getFeatSlotLabel(`class-fs-${lvl}`)}
+                        locked={isFuture}
                         onClick={() =>
                           setPicker({
                             kind: 'feat_slot',
@@ -979,6 +1464,8 @@ export function PlannerWorkspace({
                             sourceLabel: `Estilo de Luta (Nível ${lvl})`,
                             levelAcquired: lvl,
                             allowedCategories: ['Estilo de Luta'],
+                            readOnly: isFuture,
+                            lockLevel: lvl,
                           })
                         }
                       />
@@ -987,9 +1474,16 @@ export function PlannerWorkspace({
                     {progRow?.subclassChoice && (
                       <SlotRow
                         label="Subclasse"
-                        value={subclass?.name ?? null}
-                        pending={!subclass}
-                        onClick={() => setPicker({ kind: 'subclass' })}
+                        value={isFuture ? null : (subclass?.name ?? null)}
+                        pending={!isFuture && !subclass}
+                        locked={isFuture}
+                        onClick={() =>
+                          setPicker({
+                            kind: 'subclass',
+                            readOnly: isFuture,
+                            lockLevel: lvl,
+                          })
+                        }
                       />
                     )}
 
@@ -1000,8 +1494,9 @@ export function PlannerWorkspace({
                         <div>
                           <SlotRow
                             label="Aumento / Talento"
-                            value={getFeatSlotLabel(slotId)}
+                            value={isFuture ? null : getFeatSlotLabel(slotId)}
                             pending={!isFuture && !getFeatSlotLabel(slotId)}
+                            locked={isFuture}
                             onClick={() =>
                               setPicker({
                                 kind: 'feat_slot',
@@ -1009,10 +1504,12 @@ export function PlannerWorkspace({
                                 sourceLabel: `Talento ou Atributo (Nível ${lvl})`,
                                 levelAcquired: lvl,
                                 allowedCategories: ['Geral', 'Origem', 'Estilo de Luta'],
+                                readOnly: isFuture,
+                                lockLevel: lvl,
                               })
                             }
                           />
-                          {sel?.isAsi && (
+                          {!isFuture && sel?.isAsi && (
                             <div className="px-4 pb-2.5 flex items-center gap-2 text-[11px]">
                               {[0, 1].map((idx) => (
                                 <select
@@ -1047,8 +1544,9 @@ export function PlannerWorkspace({
                     {progRow?.epicBoonChoice && (
                       <SlotRow
                         label="Dádiva Épica"
-                        value={getFeatSlotLabel(`class-epic-${lvl}`)}
+                        value={isFuture ? null : getFeatSlotLabel(`class-epic-${lvl}`)}
                         pending={!isFuture && !getFeatSlotLabel(`class-epic-${lvl}`)}
+                        locked={isFuture}
                         onClick={() =>
                           setPicker({
                             kind: 'feat_slot',
@@ -1056,6 +1554,8 @@ export function PlannerWorkspace({
                             sourceLabel: `Dádiva Épica (Nível ${lvl})`,
                             levelAcquired: lvl,
                             allowedCategories: ['Dádiva Épica', 'Geral'],
+                            readOnly: isFuture,
+                            lockLevel: lvl,
                           })
                         }
                       />
@@ -1133,7 +1633,27 @@ export function PlannerWorkspace({
                       <button
                         key={k}
                         type="button"
-                        onClick={() => onRoll(rollDice(`Teste de ${ABILITY_LABELS[k].full}`, 1, 20, mod, rollMode))}
+                        onClick={() =>
+                          rollD20WithRules(`Teste de ${ABILITY_LABELS[k].full}`, mod, {
+                            advReasons:
+                              k === 'str'
+                                ? [
+                                    ...(isBarbarianRageActive ? ['Fúria'] : []),
+                                    ...(isGoliathLargeActive ? ['Forma Grande'] : []),
+                                  ]
+                                : [],
+                            disReasons: [
+                              ...activeDisAbilityReasons,
+                              ...(computed.armorProficiencyMissing && (k === 'str' || k === 'dex')
+                                ? ['Armadura sem treinamento']
+                                : []),
+                            ],
+                            situationalNote:
+                              species?.id === 'golias' && k === 'str'
+                                ? 'Porte Poderoso: Vantagem para encerrar Imobilizado.'
+                                : undefined,
+                          })
+                        }
                         className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] text-center transition-colors cursor-pointer"
                       >
                         <span className="block text-[10px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
@@ -1164,7 +1684,35 @@ export function PlannerWorkspace({
                             key={k}
                             type="button"
                             onClick={() =>
-                              onRoll(rollDice(`Salvaguarda: ${ABILITY_LABELS[k].full}`, 1, 20, save.modifier, rollMode))
+                              rollD20WithRules(`Salvaguarda: ${ABILITY_LABELS[k].full}`, save.modifier, {
+                                autoFailReason:
+                                  computed.conditionEffects.autoFailStrDexSaves &&
+                                  (k === 'str' || k === 'dex')
+                                    ? 'Falha automática (Atordoado/Paralisado/Inconsciente/Petrificado)'
+                                    : undefined,
+                                advReasons: [
+                                  ...(k === 'str' && isBarbarianRageActive ? ['Fúria'] : []),
+                                  ...(hasGnomeCunning && (k === 'int' || k === 'wis' || k === 'cha')
+                                    ? ['Astúcia de Gnomo']
+                                    : []),
+                                ],
+                                disReasons: [
+                                  ...(k === 'dex' && computed.conditionEffects.disadvantageDexSaves
+                                    ? ['Contido']
+                                    : []),
+                                  ...(computed.armorProficiencyMissing && (k === 'str' || k === 'dex')
+                                    ? ['Armadura sem treinamento']
+                                    : []),
+                                ],
+                                situationalNote:
+                                  k === 'con' && species?.id === 'anao'
+                                    ? 'Resistência a Toxinas: Vant. contra Envenenado.'
+                                    : k === 'wis' && species?.id === 'elfo'
+                                      ? 'Ancestralidade Feérica: Vant. contra Enfeitiçado.'
+                                      : k === 'wis' && species?.id === 'halfling'
+                                        ? 'Corajoso: Vant. contra Amedrontado.'
+                                        : undefined,
+                              })
                             }
                             className="w-full px-2 py-1.5 rounded hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] flex items-center justify-between text-xs cursor-pointer"
                           >
@@ -1183,36 +1731,68 @@ export function PlannerWorkspace({
                     </div>
 
                     <div className="pt-4 space-y-2">
-                      <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9] border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
-                        Condições ativas
-                      </h3>
+                      <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+                        <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Condições ativas
+                        </h3>
+                        <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          Clique para aplicar/remover
+                        </span>
+                      </div>
                       <div className="flex flex-wrap gap-1.5">
                         {COMPENDIUM.conditions.map((cond) => {
-                          const active = character.conditions.includes(cond.id);
+                          const active =
+                            character.conditions.includes(cond.id) ||
+                            (cond.isExhaustion && character.exhaustionLevel > 0);
                           return (
                             <button
                               key={cond.id}
                               type="button"
                               title={cond.summary}
-                              onClick={() =>
-                                onUpdateCharacter((p) => ({
-                                  ...p,
-                                  conditions: active
-                                    ? p.conditions.filter((c) => c !== cond.id)
-                                    : [...p.conditions, cond.id],
-                                }))
-                              }
-                              className={`px-2 py-1 rounded border text-[11px] cursor-pointer ${
+                              onClick={() => {
+                                toggleCondition(cond.id);
+                                setInspectedCondId(cond.id);
+                              }}
+                              className={`px-2 py-1 rounded border text-[11px] cursor-pointer transition-colors ${
                                 active
                                   ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-[#7F1D1D] dark:border-[#B8322E]'
-                                  : 'bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8] border-[#E5E2DA] dark:border-[#262D3B]'
+                                  : 'bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8] border-[#E5E2DA] dark:border-[#262D3B] hover:border-[#9B2C2C]'
                               }`}
                             >
                               {cond.name}
+                              {cond.isExhaustion && character.exhaustionLevel > 0
+                                ? ` (${character.exhaustionLevel})`
+                                : ''}
                             </button>
                           );
                         })}
                       </div>
+                      {inspectedCondId && (() => {
+                        const info = COMPENDIUM.conditions.find((c) => c.id === inspectedCondId);
+                        if (!info) return null;
+                        return (
+                          <div className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[11px] space-y-1">
+                            <div className="flex items-center justify-between">
+                              <strong className="text-[#1C1917] dark:text-white">{info.name}</strong>
+                              <button
+                                type="button"
+                                onClick={() => setInspectedCondId(null)}
+                                className="text-[#78716C] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <p className="text-[#57534E] dark:text-[#CBD5E1]">{info.summary}</p>
+                            {info.bullets && (
+                              <ul className="space-y-0.5 text-[#57534E] dark:text-[#94A3B8]">
+                                {info.bullets.map((b, i) => (
+                                  <li key={i}>• {b}</li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
 
@@ -1228,7 +1808,25 @@ export function PlannerWorkspace({
                             key={def.key}
                             type="button"
                             onClick={() =>
-                              onRoll(rollDice(`Perícia: ${def.label}`, 1, 20, sk.modifier, rollMode))
+                              rollD20WithRules(`Perícia: ${def.label}`, sk.modifier, {
+                                advReasons:
+                                  def.ability === 'str'
+                                    ? [
+                                        ...(isBarbarianRageActive ? ['Fúria'] : []),
+                                        ...(isGoliathLargeActive ? ['Forma Grande'] : []),
+                                      ]
+                                    : [],
+                                disReasons: [
+                                  ...activeDisAbilityReasons,
+                                  ...(def.key === 'stealth' && computed.armorStealthDisadvantage
+                                    ? ['Armadura (Furtividade)']
+                                    : []),
+                                  ...(computed.armorProficiencyMissing &&
+                                  (def.ability === 'str' || def.ability === 'dex')
+                                    ? ['Armadura sem treinamento']
+                                    : []),
+                                ],
+                              })
                             }
                             className="w-full px-2 py-1.5 hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] flex items-center justify-between text-xs cursor-pointer"
                           >
@@ -1326,12 +1924,7 @@ export function PlannerWorkspace({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              exhaustionLevel: Math.max(0, p.exhaustionLevel - 1),
-                            }))
-                          }
+                          onClick={() => setExhaustion(character.exhaustionLevel - 1)}
                           className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-sm cursor-pointer"
                         >
                           −
@@ -1341,12 +1934,7 @@ export function PlannerWorkspace({
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              exhaustionLevel: Math.min(6, p.exhaustionLevel + 1),
-                            }))
-                          }
+                          onClick={() => setExhaustion(character.exhaustionLevel + 1)}
                           className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-sm cursor-pointer"
                         >
                           +
@@ -1354,58 +1942,264 @@ export function PlannerWorkspace({
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[#57534E] dark:text-[#94A3B8]">Salva:</span>
-                        {[1, 2, 3].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-label={`Sucesso ${n}`}
-                            onClick={() =>
-                              onUpdateCharacter((p) => ({
-                                ...p,
-                                deathSaves: {
-                                  ...p.deathSaves,
-                                  successes: p.deathSaves.successes === n ? n - 1 : n,
-                                },
-                              }))
-                            }
-                            className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
-                              character.deathSaves.successes >= n
-                                ? 'bg-[#16A34A] border-[#16A34A]'
-                                : 'border-[#94A3B8]'
-                            }`}
-                          />
-                        ))}
+                    <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[#57534E] dark:text-[#94A3B8]">Salva:</span>
+                          {[1, 2, 3].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              aria-label={`Sucesso ${n}`}
+                              onClick={() =>
+                                onUpdateCharacter((p) => ({
+                                  ...p,
+                                  deathSaves: {
+                                    ...p.deathSaves,
+                                    successes: p.deathSaves.successes === n ? n - 1 : n,
+                                  },
+                                }))
+                              }
+                              className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
+                                character.deathSaves.successes >= n
+                                  ? 'bg-[#16A34A] border-[#16A34A]'
+                                  : 'border-[#94A3B8]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[#57534E] dark:text-[#94A3B8]">Falha:</span>
+                          {[1, 2, 3].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              aria-label={`Falha ${n}`}
+                              onClick={() =>
+                                onUpdateCharacter((p) => ({
+                                  ...p,
+                                  deathSaves: {
+                                    ...p.deathSaves,
+                                    failures: p.deathSaves.failures === n ? n - 1 : n,
+                                  },
+                                }))
+                              }
+                              className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
+                                character.deathSaves.failures >= n
+                                  ? 'bg-[#DC2626] border-[#DC2626]'
+                                  : 'border-[#94A3B8]'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleRollDeathSave}
+                          title={hasDurable ? 'Resistente: Vantagem em Salvaguarda contra Morte' : 'Rolar d20 (1 = 2 falhas, 20 = +1 PV)'}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] text-[10px] font-semibold hover:border-[#9B2C2C] cursor-pointer"
+                        >
+                          <Dices className="w-3 h-3" />
+                          Rolar Morte
+                        </button>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[#57534E] dark:text-[#94A3B8]">Falha:</span>
-                        {[1, 2, 3].map((n) => (
-                          <button
-                            key={n}
-                            type="button"
-                            aria-label={`Falha ${n}`}
-                            onClick={() =>
-                              onUpdateCharacter((p) => ({
-                                ...p,
-                                deathSaves: {
-                                  ...p.deathSaves,
-                                  failures: p.deathSaves.failures === n ? n - 1 : n,
-                                },
-                              }))
-                            }
-                            className={`w-3.5 h-3.5 rounded-full border cursor-pointer ${
-                              character.deathSaves.failures >= n
-                                ? 'bg-[#DC2626] border-[#DC2626]'
-                                : 'border-[#94A3B8]'
-                            }`}
+
+                      {/* Concentração (Apêndice C p. 364–365) */}
+                      <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          Concentração (dano):
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={1}
+                            value={concDamage}
+                            onChange={(e) => setConcDamage(e.target.value)}
+                            aria-label="Dano sofrido para teste de Concentração"
+                            className="w-12 px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-[11px] text-center"
                           />
-                        ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const dmg = Math.max(0, Number(concDamage) || 0);
+                              const dc = Math.min(30, Math.max(10, Math.floor(dmg / 2)));
+                              const r = rollD20WithRules(
+                                `Concentração (CD ${dc})`,
+                                computed.savingThrows.con.modifier,
+                                {
+                                  advReasons: hasWarCaster ? ['Conjurador Bélico'] : [],
+                                }
+                              );
+                              setRestNotice(
+                                `Concentração (CD ${dc}): resultado ${r.total} — ${
+                                  r.total >= dc ? 'Manteve!' : 'Perdeu!'
+                                }`
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#FAF5F5] dark:bg-[#2A191B] text-[#7F1D1D] dark:text-[#FCA5A5] font-mono text-[10px] font-semibold cursor-pointer"
+                          >
+                            <Dices className="w-3 h-3" />
+                            CD {Math.min(30, Math.max(10, Math.floor((Number(concDamage) || 0) / 2)))}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
+
+                {/* Recursos da Classe, Espécie e Talentos (Todas as 12 Classes + 10 Espécies) */}
+                {liveResources.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+                      <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        Recursos de Classe, Espécie e Talentos
+                      </h3>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                        Recuperação automática nos descansos
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {liveResources.map((res) => {
+                        const spent = character.resourceUses?.[res.id] ?? 0;
+                        const avail = res.max > 0 ? Math.max(0, res.max - spent) : 0;
+                        const toggleActive = res.toggleKey
+                          ? Boolean(character.activeToggles?.[res.toggleKey])
+                          : false;
+                        return (
+                          <div
+                            key={res.id}
+                            className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-[#1C1917] dark:text-[#F1F5F9] truncate">
+                                  {res.label}
+                                </p>
+                                <span className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                                  {res.group === 'classe'
+                                    ? 'Classe'
+                                    : res.group === 'especie'
+                                      ? 'Espécie'
+                                      : 'Talento'}{' '}
+                                  · {res.recoverLabel}
+                                </span>
+                              </div>
+                              {res.max > 0 && (
+                                <div className="flex items-center gap-1 shrink-0 tabular-nums">
+                                  <button
+                                    type="button"
+                                    disabled={avail <= 0}
+                                    onClick={() => adjustResourceUse(res.id, res.max, 1)}
+                                    className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#F87171] min-w-[38px] text-center">
+                                    {avail}/{res.max}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={spent <= 0}
+                                    onClick={() => adjustResourceUse(res.id, res.max, -1)}
+                                    className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+
+                            {res.note && (
+                              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                                {res.note}
+                              </p>
+                            )}
+
+                            {toggleActive && res.toggleEffectNote && (
+                              <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-medium">
+                                Ativo: {res.toggleEffectNote}
+                              </p>
+                            )}
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {res.toggleKey && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (toggleActive) {
+                                      onUpdateCharacter((p) => ({
+                                        ...p,
+                                        activeToggles: {
+                                          ...(p.activeToggles ?? {}),
+                                          [res.toggleKey!]: false,
+                                        },
+                                      }));
+                                    } else {
+                                      if (res.max > 0 && avail <= 0) return;
+                                      onUpdateCharacter((p) => ({
+                                        ...p,
+                                        activeToggles: {
+                                          ...(p.activeToggles ?? {}),
+                                          [res.toggleKey!]: true,
+                                        },
+                                        resourceUses:
+                                          res.max > 0
+                                            ? {
+                                                ...(p.resourceUses ?? {}),
+                                                [res.id]: spent + 1,
+                                              }
+                                            : p.resourceUses,
+                                      }));
+                                    }
+                                  }}
+                                  disabled={!toggleActive && res.max > 0 && avail <= 0}
+                                  className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                    toggleActive
+                                      ? 'bg-[#166534] dark:bg-[#15803D] text-white'
+                                      : 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                                  }`}
+                                >
+                                  {toggleActive ? 'Encerrar' : `Ativar ${res.toggleLabel ?? ''}`}
+                                </button>
+                              )}
+
+                              {res.actionKind === 'pool_heal' ? (
+                                <>
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    max={Math.max(1, avail)}
+                                    value={poolHealAmount}
+                                    onChange={(e) => setPoolHealAmount(e.target.value)}
+                                    aria-label="Pontos de Imposição das Mãos"
+                                    className="w-12 px-1.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-[11px] text-center"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={avail <= 0}
+                                    onClick={() => handleResourceAction(res)}
+                                    className="px-2.5 py-1 rounded bg-[#166534] dark:bg-[#15803D] text-white text-[11px] font-semibold cursor-pointer disabled:opacity-40"
+                                  >
+                                    {res.actionLabel}
+                                  </button>
+                                </>
+                              ) : res.actionLabel ? (
+                                <button
+                                  type="button"
+                                  disabled={res.max > 0 && avail <= 0 && !res.toggleKey}
+                                  onClick={() => handleResourceAction(res)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                >
+                                  <Dices className="w-3 h-3" />
+                                  {res.actionLabel}
+                                </button>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Ataques */}
                 <div className="space-y-2">
@@ -1447,7 +2241,19 @@ export function PlannerWorkspace({
                               <button
                                 type="button"
                                 onClick={() =>
-                                  onRoll(rollDice(`Ataque: ${atk.weapon.name}`, 1, 20, atk.attackBonus, rollMode))
+                                  rollD20WithRules(`Ataque: ${atk.weapon.name}`, atk.attackBonus, {
+                                    advReasons: computed.conditionEffects.isInvisible ? ['Invisível'] : [],
+                                    disReasons: [
+                                      ...activeDisAttackReasons,
+                                      ...(atk.heavyWeaponDisadvantage
+                                        ? [`Arma Pesada (${atk.weapon.ranged ? 'DES' : 'FOR'} < 13)`]
+                                        : []),
+                                      ...(computed.armorProficiencyMissing &&
+                                      (atk.abilityUsed === 'str' || atk.abilityUsed === 'dex')
+                                        ? ['Armadura sem treinamento']
+                                        : []),
+                                    ],
+                                  })
                                 }
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-bold hover:border-[#9B2C2C] cursor-pointer tabular-nums"
                               >
@@ -1468,8 +2274,28 @@ export function PlannerWorkspace({
                                     ? `+${atk.damageBonus}`
                                     : atk.damageBonus}
                               </button>
+                              <button
+                                type="button"
+                                title="Rolar dano de Acerto Crítico (dobra apenas os dados, não o modificador)"
+                                onClick={() =>
+                                  onRoll(rollDamageExpression(`Dano: ${atk.weapon.name}`, atk.damageDice, atk.damageBonus, true))
+                                }
+                                className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1D21] cursor-pointer"
+                              >
+                                ×2
+                              </button>
                             </div>
                           </div>
+                          {atk.heavyWeaponDisadvantage && (
+                            <p className="text-[11px] text-[#B45309] dark:text-[#FBBF24]">
+                              Arma Pesada: Desvantagem no ataque ({atk.weapon.ranged ? 'DES' : 'FOR'} abaixo de 13).
+                            </p>
+                          )}
+                          {atk.rageBonusApplied && (
+                            <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80]">
+                              Fúria aplicada: +{atk.rageBonusApplied} no dano corpo a corpo.
+                            </p>
+                          )}
                           {atk.isMastered && (
                             <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
                               <strong>Maestria ({atk.weapon.mastery}):</strong> {atk.masteryDescription}
@@ -1479,7 +2305,149 @@ export function PlannerWorkspace({
                       ))}
                     </div>
                   )}
+
+                  {/* Ataque Desarmado (Apêndice C p. 362 + Monge + Valentão de Taverna + Combate Desarmado) */}
+                  {(() => {
+                    const isMonk = cls?.id === 'monge';
+                    const hasTavernBrawler = computed.activeFeats.some((f) => f.id === 'valentao-de-taverna');
+                    const hasUnarmedStyle = computed.activeFeats.some((f) => f.id === 'combate-desarmado');
+                    const unarmedAb: AbilityKey =
+                      isMonk && computed.abilityModifiers.dex >= computed.abilityModifiers.str
+                        ? 'dex'
+                        : 'str';
+                    const unarmedAtk =
+                      computed.abilityModifiers[unarmedAb] +
+                      computed.proficiencyBonus -
+                      computed.exhaustionPenalty;
+                    const unarmedDmgBonus =
+                      computed.abilityModifiers[unarmedAb] +
+                      (unarmedAb === 'str' ? computed.rageDamageBonus : 0);
+                    const noGear = character.equippedWeaponIds.length === 0 && !character.hasShield;
+                    const unarmedDieExpr = isMonk
+                      ? `1d${getMartialArtsDieSides(character.level)}`
+                      : hasUnarmedStyle
+                        ? noGear
+                          ? '1d8'
+                          : '1d6'
+                        : hasTavernBrawler
+                          ? '1d4'
+                          : null;
+                    const shoveDc = 8 + computed.abilityModifiers.str + computed.proficiencyBonus;
+
+                    return (
+                      <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Ataque Desarmado
+                          </p>
+                          <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                            Contundente · Empurrar/Imobilizar CD {shoveDc} (8 + FOR + BP)
+                            {isMonk ? ' · Artes Marciais' : hasUnarmedStyle ? ' · Estilo Combate Desarmado' : hasTavernBrawler ? ' · Valentão de Taverna' : ''}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              rollD20WithRules('Ataque Desarmado', unarmedAtk, {
+                                advReasons: computed.conditionEffects.isInvisible ? ['Invisível'] : [],
+                                disReasons: [
+                                  ...activeDisAttackReasons,
+                                  ...(computed.armorProficiencyMissing ? ['Armadura sem treinamento'] : []),
+                                ],
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-bold hover:border-[#9B2C2C] cursor-pointer tabular-nums"
+                          >
+                            <Dices className="w-3 h-3" />
+                            {formatModifier(unarmedAtk)}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (unarmedDieExpr) {
+                                onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus));
+                              } else {
+                                onRoll({
+                                  id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                                  timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                                  label: 'Dano: Ataque Desarmado',
+                                  formula: `1+${unarmedDmgBonus}`,
+                                  rolls: [],
+                                  modifier: unarmedDmgBonus,
+                                  total: Math.max(0, 1 + unarmedDmgBonus),
+                                  detail: 'Dano Contundente fixo (1 + modif. FOR)',
+                                });
+                              }
+                            }}
+                            className="px-2.5 py-1.5 rounded bg-[#FAF5F5] dark:bg-[#2A191B] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer tabular-nums"
+                          >
+                            {unarmedDieExpr
+                              ? `${unarmedDieExpr}${unarmedDmgBonus === 0 ? '' : unarmedDmgBonus > 0 ? `+${unarmedDmgBonus}` : unarmedDmgBonus}`
+                              : `${Math.max(0, 1 + unarmedDmgBonus)} fixo`}
+                          </button>
+                          {unarmedDieExpr && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus, true))
+                              }
+                              className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] cursor-pointer"
+                            >
+                              ×2
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
+
+                {/* Condições rápidas em Combate */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9] border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+                    Condições em combate
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {COMPENDIUM.conditions.map((cond) => {
+                      const active =
+                        character.conditions.includes(cond.id) ||
+                        (cond.isExhaustion && character.exhaustionLevel > 0);
+                      return (
+                        <button
+                          key={cond.id}
+                          type="button"
+                          title={cond.summary}
+                          onClick={() => toggleCondition(cond.id)}
+                          className={`px-2 py-1 rounded border text-[11px] cursor-pointer ${
+                            active
+                              ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-[#7F1D1D] dark:border-[#B8322E]'
+                              : 'bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8] border-[#E5E2DA] dark:border-[#262D3B]'
+                          }`}
+                        >
+                          {cond.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Referência de Manobras — Mestre de Batalha */}
+                {cls?.id === 'guerreiro' && subclass?.id === 'mestre-de-batalha' && (
+                  <div className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                    <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Manobras de Mestre de Batalha ({COMPENDIUM.manobras.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      {COMPENDIUM.manobras.map((m) => (
+                        <div key={m.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                          <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
+                          <span className="text-[#57534E] dark:text-[#94A3B8]">{m.summary}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1501,12 +2469,30 @@ export function PlannerWorkspace({
                           {computed.spellcasting.saveDc}
                         </span>
                       </div>
-                      <div>
-                        <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Ataque Mágico</span>
-                        <span className="font-mono text-base font-bold text-[#1C1917] dark:text-white">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          rollD20WithRules('Ataque Mágico', computed.spellcasting.attackBonus, {
+                            autoFailReason: computed.armorProficiencyMissing
+                              ? 'Não pode conjurar magias vestindo armadura sem treinamento (Apêndice C p. 376).'
+                              : undefined,
+                            advReasons: [
+                              ...(computed.conditionEffects.isInvisible ? ['Invisível'] : []),
+                              ...(computed.spellcasting.innateSorceryActive ? ['Feitiçaria Inata'] : []),
+                            ],
+                            disReasons: activeDisAttackReasons,
+                          })
+                        }
+                        className="group cursor-pointer"
+                      >
+                        <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8] group-hover:text-[#9B2C2C] dark:group-hover:text-[#F87171]">
+                          Ataque Mágico
+                        </span>
+                        <span className="inline-flex items-center justify-center gap-1 font-mono text-base font-bold text-[#1C1917] dark:text-white group-hover:text-[#7F1D1D] dark:group-hover:text-[#F87171]">
+                          <Dices className="w-3 h-3 opacity-70" />
                           {formatModifier(computed.spellcasting.attackBonus)}
                         </span>
-                      </div>
+                      </button>
                     </div>
 
                     {/* Espaços de Magia */}
@@ -1584,13 +2570,23 @@ export function PlannerWorkspace({
                         <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
                           Preparadas ({character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells})
                         </h3>
-                        <button
-                          type="button"
-                          onClick={() => setPicker({ kind: 'prepared_spells' })}
-                          className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
-                        >
-                          + Preparar magias
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => setPicker({ kind: 'future_spells', readOnly: true })}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:underline cursor-pointer"
+                          >
+                            <Lock className="w-3 h-3" />
+                            Consultar círculos futuros
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPicker({ kind: 'prepared_spells' })}
+                            className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+                          >
+                            + Preparar magias
+                          </button>
+                        </div>
                       </div>
                       <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
                         {character.preparedSpellIds
@@ -1619,121 +2615,475 @@ export function PlannerWorkspace({
                     {cls?.name ?? 'Esta classe'} não possui Conjuração base. Suba de nível ou escolha um talento de Iniciado em Magia no planejador à esquerda.
                   </p>
                 )}
+
+                {/* Magias de Linhagem (ex.: Elfo / Gnomo / Tiferino) */}
+                {computed.lineageSpells.length > 0 && (
+                  <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                    <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Magias de Linhagem ({lineage?.name ?? species?.name}) · {ABILITY_LABELS[computed.lineageSpells[0].ability].short} (CD {computed.lineageSpells[0].saveDc})
+                    </h3>
+                    <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330] text-xs">
+                      {computed.lineageSpells.map((ls) => (
+                        <div
+                          key={`${ls.level}-${ls.name}`}
+                          className={`py-1.5 flex items-center justify-between gap-2 ${
+                            ls.unlocked ? '' : 'opacity-50'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 font-medium">
+                            {!ls.unlocked && <Lock className="w-3 h-3" />}
+                            {ls.name}
+                          </span>
+                          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                            {ls.unlocked ? `Liberada (Nv. ${ls.level})` : `Bloqueada (Nv. ${ls.level})`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Referência Feiticeiro: Feitiçaria Inata, PF, Metamagia, Criando Espaços, Magias de Subclasse e Tabelas */}
+                {cls?.id === 'feiticeiro' && (() => {
+                  const maxPF = character.level >= 2 ? character.level : 0;
+                  const spentPF = Math.min(maxPF, character.spentSorceryPoints ?? 0);
+                  const availablePF = Math.max(0, maxPF - spentPF);
+                  const innateUsed = character.innateSorceryUsesUsed ?? 0;
+                  const innateRemaining = Math.max(0, 2 - innateUsed);
+                  const innateActive = Boolean(character.innateSorceryActive);
+                  const canRestorePF = character.level >= 5 && !character.sorcerousRestorationUsed && spentPF > 0;
+                  const restoreAmount = Math.floor(character.level / 2);
+
+                  return (
+                  <div className="space-y-4 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+                    {/* Feitiçaria Inata (Nv. 1+) & Pontos de Feitiçaria (Nv. 2+) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Feitiçaria Inata (Nv. 1)
+                          </span>
+                          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                            {innateRemaining}/2 usos
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          Ação Bônus (1 min): +1 na CD de Magia e Vantagem em ataques mágicos de Feiticeiro.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (innateActive) {
+                                onUpdateCharacter((p) => ({ ...p, innateSorceryActive: false }));
+                                return;
+                              }
+                              if (innateRemaining > 0) {
+                                onUpdateCharacter((p) => ({
+                                  ...p,
+                                  innateSorceryActive: true,
+                                  innateSorceryUsesUsed: (p.innateSorceryUsesUsed ?? 0) + 1,
+                                }));
+                              } else if (character.level >= 7 && availablePF >= 2) {
+                                onUpdateCharacter((p) => ({
+                                  ...p,
+                                  innateSorceryActive: true,
+                                  spentSorceryPoints: (p.spentSorceryPoints ?? 0) + 2,
+                                }));
+                              }
+                            }}
+                            disabled={!innateActive && innateRemaining <= 0 && !(character.level >= 7 && availablePF >= 2)}
+                            className={`px-3 py-1.5 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              innateActive
+                                ? 'bg-[#166534] dark:bg-[#15803D] text-white'
+                                : 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                            }`}
+                          >
+                            {innateActive
+                              ? 'Ativa (+1 CD / Vant.) — Encerrar'
+                              : innateRemaining > 0
+                                ? 'Ativar (1 uso)'
+                                : character.level >= 7
+                                  ? 'Ativar (2 PF — Encarnada)'
+                                  : 'Sem usos restantes'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {maxPF > 0 && (
+                        <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                              Pontos de Feitiçaria (PF)
+                            </span>
+                            <div className="flex items-center gap-1.5 tabular-nums">
+                              <button
+                                type="button"
+                                disabled={availablePF <= 0}
+                                onClick={() =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    spentSorceryPoints: Math.min(maxPF, (p.spentSorceryPoints ?? 0) + 1),
+                                  }))
+                                }
+                                className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                              >
+                                −
+                              </button>
+                              <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] min-w-[40px] text-center">
+                                {availablePF}/{maxPF}
+                              </span>
+                              <button
+                                type="button"
+                                disabled={spentPF <= 0}
+                                onClick={() =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - 1),
+                                  }))
+                                }
+                                className="w-6 h-6 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs cursor-pointer disabled:opacity-35"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          {character.level >= 5 && (
+                            <div className="flex items-center justify-between gap-2 text-[11px]">
+                              <span className="text-[#57534E] dark:text-[#94A3B8]">
+                                Restauração Feiticeira (Desc. Curto)
+                              </span>
+                              <button
+                                type="button"
+                                disabled={!canRestorePF}
+                                onClick={() =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - restoreAmount),
+                                    sorcerousRestorationUsed: true,
+                                  }))
+                                }
+                                className="px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-[10px] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                {character.sorcerousRestorationUsed ? 'Usada hoje' : `+${restoreAmount} PF`}
+                              </button>
+                            </div>
+                          )}
+
+                          {Object.keys(computed.spellcasting.slots).length > 0 && (
+                            <div className="pt-1 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
+                              <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                                Converter espaço em PF (sem ação):
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {Object.entries(computed.spellcasting.slots).map(([cStr, total]) => {
+                                  const circle = Number(cStr);
+                                  const used = character.usedSpellSlots[circle] ?? 0;
+                                  const canConvert = used < total && availablePF < maxPF;
+                                  return (
+                                    <button
+                                      key={circle}
+                                      type="button"
+                                      disabled={!canConvert}
+                                      onClick={() =>
+                                        onUpdateCharacter((p) => ({
+                                          ...p,
+                                          usedSpellSlots: {
+                                            ...p.usedSpellSlots,
+                                            [circle]: (p.usedSpellSlots[circle] ?? 0) + 1,
+                                          },
+                                          spentSorceryPoints: Math.max(0, (p.spentSorceryPoints ?? 0) - circle),
+                                        }))
+                                      }
+                                      className="px-2 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-[10px] hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                                    >
+                                      {circle}º → +{circle} PF
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Criando Espaços de Magia */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Criando Espaços de Magia (Fonte de Magia)
+                        </h3>
+                        <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          Nv. {character.level}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                        Como Ação Bônus, converta Pontos de Feitiçaria (PF) em espaço de magia até o 5º círculo (some ao concluir Descanso Longo).
+                      </p>
+                      <div className="overflow-x-auto rounded-lg border border-[#E5E2DA] dark:border-[#262D3B]">
+                        <table className="w-full text-[11px] text-left">
+                          <thead className="bg-[#FAF9F6] dark:bg-[#12161D] text-[#57534E] dark:text-[#94A3B8]">
+                            <tr>
+                              <th className="px-2.5 py-1.5 font-semibold">Círculo</th>
+                              <th className="px-2.5 py-1.5 font-semibold">Custo</th>
+                              <th className="px-2.5 py-1.5 font-semibold">Nível mín.</th>
+                              <th className="px-2.5 py-1.5 font-semibold text-right">Ação</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                            {COMPENDIUM.sorcerer.criandoEspacos.map((row) => {
+                              const unlocked = character.level >= row.minLevel;
+                              const extra = character.extraSpellSlots?.[row.circle] ?? 0;
+                              const canCreate = unlocked && availablePF >= row.cost;
+                              return (
+                                <tr
+                                  key={row.circle}
+                                  className={unlocked ? '' : 'opacity-55'}
+                                >
+                                  <td className="px-2.5 py-1.5 font-mono font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                                    {row.circle}º círculo
+                                    {extra > 0 && (
+                                      <span className="ml-1.5 text-[10px] text-[#166534] dark:text-[#4ADE80]">
+                                        (+{extra})
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-2.5 py-1.5 font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                                    {row.cost} PF
+                                  </td>
+                                  <td className="px-2.5 py-1.5 font-mono text-[#57534E] dark:text-[#94A3B8]">
+                                    Nv. {row.minLevel}
+                                  </td>
+                                  <td className="px-2.5 py-1.5 text-right font-mono text-[10px]">
+                                    {unlocked ? (
+                                      <button
+                                        type="button"
+                                        disabled={!canCreate}
+                                        onClick={() =>
+                                          onUpdateCharacter((p) => ({
+                                            ...p,
+                                            spentSorceryPoints: (p.spentSorceryPoints ?? 0) + row.cost,
+                                            extraSpellSlots: {
+                                              ...(p.extraSpellSlots ?? {}),
+                                              [row.circle]: (p.extraSpellSlots?.[row.circle] ?? 0) + 1,
+                                            },
+                                          }))
+                                        }
+                                        className="px-2 py-0.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-semibold cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                                      >
+                                        Criar
+                                      </button>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 text-[#57534E] dark:text-[#94A3B8]">
+                                        <Lock className="w-2.5 h-2.5" />
+                                        Nv. {row.minLevel}
+                                      </span>
+                                    )}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Magias de Subclasse (sempre preparadas) */}
+                    {subclass && COMPENDIUM.sorcerer.subclassSpells[subclass.id] && (
+                      <div className="space-y-2">
+                        <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Magias de {subclass.name} (sempre preparadas)
+                        </h3>
+                        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          Não contam no limite de magias preparadas da classe e são consideradas magias de Feiticeiro.
+                        </p>
+                        <div className="space-y-1.5 text-[11px]">
+                          {COMPENDIUM.sorcerer.subclassSpells[subclass.id].map((group) => {
+                            const unlocked = character.level >= group.level;
+                            return (
+                              <div
+                                key={group.level}
+                                className={`flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-3 px-2.5 py-2 rounded-lg border ${
+                                  unlocked
+                                    ? 'bg-[#FAF9F6] dark:bg-[#12161D] border-[#E5E2DA] dark:border-[#262D3B]'
+                                    : 'bg-[#FAF9F6]/60 dark:bg-[#12161D]/50 border-dashed border-[#D6D3CD] dark:border-[#2C3546] opacity-65'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-1 font-mono font-semibold shrink-0 text-[#7F1D1D] dark:text-[#F87171]">
+                                  {!unlocked && <Lock className="w-3 h-3" />}
+                                  Nv. {group.level}
+                                </span>
+                                <span className="text-[#1C1917] dark:text-[#E2E8F0]">
+                                  {group.spells.join(', ')}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Metamagia */}
+                    <div className="space-y-2">
+                      <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        Opções de Metamagia ({COMPENDIUM.sorcerer.metamagia.length})
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        {COMPENDIUM.sorcerer.metamagia.map((mm) => (
+                          <div key={mm.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                            <div className="flex justify-between font-semibold">
+                              <span>{mm.name}</span>
+                              <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
+                            </div>
+                            <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{mm.description}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Manifestações da Ordem (Feitiçaria Mecânica) */}
+                    {subclass?.id === 'feiticaria-mecanica' && (
+                      <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Manifestações da Ordem (1d6)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const roll = Math.floor(Math.random() * 6) + 1;
+                              const entry = COMPENDIUM.sorcerer.manifestacoesOrdem.find((m) => m.roll === roll);
+                              if (entry) setOrderRoll(entry);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+                          >
+                            <Dices className="w-3 h-3" />
+                            Rolar 1d6
+                          </button>
+                        </div>
+                        <ul className="space-y-1 text-[11px]">
+                          {COMPENDIUM.sorcerer.manifestacoesOrdem.map((m) => {
+                            const active = orderRoll?.roll === m.roll;
+                            return (
+                              <li
+                                key={m.roll}
+                                className={`flex items-baseline gap-2 px-2 py-1 rounded ${
+                                  active
+                                    ? 'bg-[#7F1D1D]/10 dark:bg-[#F87171]/15 font-medium text-[#1C1917] dark:text-[#F1F5F9]'
+                                    : 'text-[#57534E] dark:text-[#94A3B8]'
+                                }`}
+                              >
+                                <span className="font-mono font-semibold text-[#7F1D1D] dark:text-[#F87171] w-3 shrink-0">
+                                  {m.roll}
+                                </span>
+                                <span>{m.text}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Surto de Magia Selvagem (1d100) */}
+                    {subclass?.id === 'feiticaria-selvagem' && (
+                      <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Surto de Magia Selvagem (1d100)
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowSurgeTable((v) => !v)}
+                              className="px-2 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[11px] text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                            >
+                              {showSurgeTable ? 'Ocultar tabela' : 'Ver tabela d100'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const roll = Math.floor(Math.random() * 100) + 1;
+                                const entry = COMPENDIUM.sorcerer.surtoMagiaSelvagem.find(
+                                  (e) => roll >= e.min && roll <= e.max
+                                );
+                                setSurgeRoll({
+                                  roll,
+                                  effect: entry?.effect ?? 'Consulte a tabela do Livro do Jogador.',
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+                            >
+                              <Dices className="w-3 h-3" />
+                              Rolar 1d100
+                            </button>
+                          </div>
+                        </div>
+                        {surgeRoll && (
+                          <p className="text-[11px] text-[#1C1917] dark:text-[#E2E8F0]">
+                            <strong className="font-mono text-[#7F1D1D] dark:text-[#F87171]">[{surgeRoll.roll}]</strong>{' '}
+                            {surgeRoll.effect}
+                          </p>
+                        )}
+                        {showSurgeTable && (
+                          <div className="max-h-72 overflow-y-auto slim-scroll border-t border-[#E5E2DA] dark:border-[#262D3B] pt-2">
+                            <table className="w-full text-[11px] text-left">
+                              <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                                {COMPENDIUM.sorcerer.surtoMagiaSelvagem.map((entry) => {
+                                  const hit = surgeRoll && surgeRoll.roll >= entry.min && surgeRoll.roll <= entry.max;
+                                  return (
+                                    <tr
+                                      key={entry.range}
+                                      className={hit ? 'bg-[#7F1D1D]/10 dark:bg-[#F87171]/15' : ''}
+                                    >
+                                      <td className="py-1.5 pr-2 font-mono font-semibold text-[#7F1D1D] dark:text-[#F87171] whitespace-nowrap align-top">
+                                        {entry.range}
+                                      </td>
+                                      <td className="py-1.5 text-[#1C1917] dark:text-[#CBD5E1]">
+                                        {entry.effect}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  );
+                })()}
+
+                {/* Referência Bruxo: Invocações Místicas */}
+                {cls?.id === 'bruxo' && (
+                  <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+                    <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Invocações Místicas (Bruxo · {COMPENDIUM.invocacoes.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] max-h-80 overflow-y-auto slim-scroll pr-1">
+                      {COMPENDIUM.invocacoes.map((inv) => (
+                        <div key={inv.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                          <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
+                          {inv.req && <span className="text-[10px] text-[#7F1D1D] dark:text-[#F87171] ml-1">({inv.req})</span>}
+                          <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{inv.summary}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
-            {/* ABA 4: EQUIPAMENTO */}
+            {/* ABA 4: EQUIPAMENTO E INVENTÁRIO COMPLETO */}
             {tab === 'equipamento' && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                  <label className="sm:col-span-2 block space-y-1">
-                    <span className="text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
-                      Armadura equipada
-                    </span>
-                    <select
-                      value={character.equippedArmorId ?? ''}
-                      onChange={(e) =>
-                        onUpdateCharacter((p) => ({ ...p, equippedArmorId: e.target.value || undefined }))
-                      }
-                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    >
-                      <option value="">Sem armadura (CA 10 + DES)</option>
-                      {COMPENDIUM.armors.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name} ({a.category} — CA {a.baseAc})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex items-center gap-2 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={character.hasShield}
-                      onChange={(e) => onUpdateCharacter((p) => ({ ...p, hasShield: e.target.checked }))}
-                      className="accent-[#9B2C2C]"
-                    />
-                    Escudo (+2 CA)
-                  </label>
-                </div>
-
-                {/* Moedas */}
-                <div className="grid grid-cols-4 gap-2 text-center tabular-nums">
-                  {(['pp', 'gp', 'sp', 'cp'] as const).map((coin) => {
-                    const labels = { pp: 'PL', gp: 'PO', sp: 'PP', cp: 'PC' };
-                    return (
-                      <label key={coin} className="block space-y-1">
-                        <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8]">
-                          {labels[coin]}
-                        </span>
-                        <input
-                          type="number"
-                          min={0}
-                          value={character.coins[coin]}
-                          onChange={(e) =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              coins: { ...p.coins, [coin]: Math.max(0, Number(e.target.value) || 0) },
-                            }))
-                          }
-                          className="w-full px-2 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] font-mono text-xs text-center"
-                        />
-                      </label>
-                    );
-                  })}
-                </div>
-
-                {/* Itens */}
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9] border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
-                    Mochila e itens
-                  </h3>
-                  <ul className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330] text-xs">
-                    {character.inventoryItems.map((it, idx) => (
-                      <li key={idx} className="py-1.5 flex items-center justify-between gap-2">
-                        <span>{it}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateCharacter((p) => ({
-                              ...p,
-                              inventoryItems: p.inventoryItems.filter((_, i) => i !== idx),
-                            }))
-                          }
-                          className="text-[11px] text-[#78716C] hover:text-[#DC2626] cursor-pointer"
-                        >
-                          remover
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <form
-                    className="flex gap-2 pt-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!newItem.trim()) return;
-                      onUpdateCharacter((p) => ({
-                        ...p,
-                        inventoryItems: [...p.inventoryItems, newItem.trim()],
-                      }));
-                      setNewItem('');
-                    }}
-                  >
-                    <input
-                      type="text"
-                      value={newItem}
-                      onChange={(e) => setNewItem(e.target.value)}
-                      placeholder="Adicionar item..."
-                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    />
-                    <button
-                      type="submit"
-                      className="px-3.5 py-1.5 rounded-lg bg-[#1C1917] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
-                    >
-                      Adicionar
-                    </button>
-                  </form>
-                </div>
-              </div>
+              <EquipmentTab
+                character={character}
+                computed={computed}
+                onUpdateCharacter={onUpdateCharacter}
+                onOpenEquipWeapons={() => setPicker({ kind: 'equip_weapons' })}
+              />
             )}
 
             {/* ABA 5: TALENTOS & TRAÇOS */}
@@ -1857,6 +3207,13 @@ export function PlannerWorkspace({
           multiSelect={modalConfig.multiSelect}
           maxSelect={modalConfig.maxSelect}
           showEligibilityFilter={modalConfig.showEligibilityFilter}
+          readOnly={modalConfig.readOnly ?? (picker !== null && 'readOnly' in picker && Boolean(picker.readOnly))}
+          readOnlyMessage={
+            modalConfig.readOnlyMessage ??
+            (picker !== null && 'lockLevel' in picker && picker.lockLevel
+              ? `Modo consulta: disponível apenas ao atingir o nível ${picker.lockLevel}. Suba de nível para escolher.`
+              : undefined)
+          }
           onClose={() => setPicker(null)}
           onConfirm={modalConfig.onConfirm}
         />
@@ -1878,10 +3235,11 @@ interface SlotRowProps {
   value?: string | null;
   subValue?: string;
   pending?: boolean;
+  locked?: boolean;
   onClick: () => void;
 }
 
-function SlotRow({ label, value, subValue, pending, onClick }: SlotRowProps) {
+function SlotRow({ label, value, subValue, pending, locked, onClick }: SlotRowProps) {
   return (
     <button
       type="button"
@@ -1894,15 +3252,24 @@ function SlotRow({ label, value, subValue, pending, onClick }: SlotRowProps) {
             {label}
           </span>
           <span
-            className={`text-xs font-semibold truncate text-right ${
-              pending
-                ? 'text-[#B45309] dark:text-[#FBBF24]'
-                : value
-                  ? 'text-[#1C1917] dark:text-[#F1F5F9]'
-                  : 'text-[#78716C] dark:text-[#64748B]'
+            className={`text-xs font-semibold truncate text-right inline-flex items-center gap-1 ${
+              locked
+                ? 'text-[#78716C] dark:text-[#64748B] font-normal'
+                : pending
+                  ? 'text-[#B45309] dark:text-[#FBBF24]'
+                  : value
+                    ? 'text-[#1C1917] dark:text-[#F1F5F9]'
+                    : 'text-[#78716C] dark:text-[#64748B]'
             }`}
           >
-            {value || 'Escolher...'}
+            {locked ? (
+              <>
+                <Lock className="w-3 h-3 shrink-0" />
+                Consultar
+              </>
+            ) : (
+              value || 'Escolher...'
+            )}
           </span>
         </div>
         {subValue && (

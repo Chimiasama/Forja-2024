@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Character, RollLogEntry } from './types/dnd2024';
-import { createBlankCharacter, createSeedCharacters } from './rules/calculator';
+import { createBlankCharacter, createSeedCharacters, normalizeCharacter } from './rules/calculator';
 import { RosterView } from './components/RosterView';
 import { PlannerWorkspace } from './components/PlannerWorkspace';
+import { NewCharacterWizard } from './components/NewCharacterWizard';
 import { FeatsBrowser, SpellsBrowser } from './components/CompendiumBrowsers';
+import { RulesGlossaryBrowser } from './components/RulesGlossaryBrowser';
+import { CompendiumLibrary } from './components/CompendiumLibrary';
 import { DiceTray } from './components/DiceTray';
 
-type ViewId = 'planner' | 'roster' | 'spells' | 'feats';
+type ViewId = 'roster' | 'wizard' | 'planner' | 'compendium' | 'spells' | 'feats' | 'rules';
 
 const STORAGE_KEY = 'forja2024_characters_v1';
 const THEME_KEY = 'forja2024_theme_v1';
@@ -17,7 +20,7 @@ function loadInitialCharacters(): Character[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as Character[];
+        return parsed.map((c) => normalizeCharacter(c as Character));
       }
     }
   } catch {
@@ -27,16 +30,18 @@ function loadInitialCharacters(): Character[] {
 }
 
 const NAV_ITEMS: { id: ViewId; label: string }[] = [
-  { id: 'planner', label: 'Construtor' },
-  { id: 'roster', label: 'Personagens' },
+  { id: 'roster', label: 'Início' },
+  { id: 'planner', label: 'Ficha / Níveis' },
+  { id: 'compendium', label: 'Classes' },
   { id: 'spells', label: 'Magias' },
   { id: 'feats', label: 'Talentos' },
+  { id: 'rules', label: 'Regras' },
 ];
 
 export default function App() {
   const [characters, setCharacters] = useState<Character[]>(loadInitialCharacters);
   const [activeId, setActiveId] = useState<string>(() => loadInitialCharacters()[0]?.id ?? '');
-  const [view, setView] = useState<ViewId>('planner');
+  const [view, setView] = useState<ViewId>('roster');
   const [rollLogs, setRollLogs] = useState<RollLogEntry[]>([]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -82,7 +87,7 @@ export default function App() {
     const next = createBlankCharacter();
     setCharacters((prev) => [next, ...prev]);
     setActiveId(next.id);
-    setView('planner');
+    setView('wizard');
   };
 
   const handleDuplicateCharacter = (id: string) => {
@@ -109,8 +114,9 @@ export default function App() {
   };
 
   const handleImportJson = (imported: Character) => {
-    setCharacters((prev) => [imported, ...prev]);
-    setActiveId(imported.id);
+    const normalized = normalizeCharacter(imported);
+    setCharacters((prev) => [normalized, ...prev]);
+    setActiveId(normalized.id);
     setView('planner');
   };
 
@@ -142,7 +148,7 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-5 h-14 flex items-center justify-between gap-8">
           <button
             type="button"
-            onClick={() => setView('planner')}
+            onClick={() => setView('roster')}
             className="font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
           >
             Forja 2024
@@ -203,6 +209,15 @@ export default function App() {
       </header>
 
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-5 py-5">
+        {view === 'wizard' && activeCharacter && (
+          <NewCharacterWizard
+            character={activeCharacter}
+            onUpdateCharacter={handleUpdateActive}
+            onFinish={() => setView('planner')}
+            onCancel={() => setView('roster')}
+          />
+        )}
+
         {view === 'planner' && activeCharacter && (
           <PlannerWorkspace
             character={activeCharacter}
@@ -228,6 +243,10 @@ export default function App() {
           />
         )}
 
+        {view === 'compendium' && (
+          <CompendiumLibrary initialClassId={activeCharacter?.classId} />
+        )}
+
         {view === 'spells' && activeCharacter && (
           <SpellsBrowser
             character={activeCharacter}
@@ -237,6 +256,13 @@ export default function App() {
 
         {view === 'feats' && activeCharacter && (
           <FeatsBrowser character={activeCharacter} />
+        )}
+
+        {view === 'rules' && activeCharacter && (
+          <RulesGlossaryBrowser
+            character={activeCharacter}
+            onUpdateCharacter={handleUpdateActive}
+          />
         )}
 
         {!activeCharacter && view !== 'roster' && (

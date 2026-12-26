@@ -12,10 +12,10 @@ interface SpellsBrowserProps {
 const SCHOOLS: SpellSchool[] = [
   'Abjuração',
   'Adivinhação',
-  'Conjuração',
   'Encantamento',
   'Evocação',
   'Ilusão',
+  'Invocação',
   'Necromancia',
   'Transmutação',
 ];
@@ -28,6 +28,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
   const [onlyConc, setOnlyConc] = useState(false);
   const [onlyRitual, setOnlyRitual] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showRules, setShowRules] = useState(false);
 
   const computed = useMemo(() => computeCharacter(character), [character]);
   const activeClass = COMPENDIUM.classes.find((c) => c.id === character.classId);
@@ -76,8 +77,14 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
             Grimório de magias
           </h1>
           <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            {COMPENDIUM.spells.length} magias no esqueleto · Expanda em{' '}
-            <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">doc/05_magias.md</span>
+            {COMPENDIUM.spells.length} magias oficiais (Cap. 7 · D&amp;D 2024)
+            <button
+              type="button"
+              onClick={() => setShowRules((v) => !v)}
+              className="ml-3 text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+            >
+              {showRules ? 'Ocultar regras de conjuração' : 'Ver regras de conjuração (Cap. 7)'}
+            </button>
           </p>
         </div>
         {computed.spellcasting.hasSpellcasting && (
@@ -94,6 +101,48 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
           </div>
         )}
       </header>
+
+      {showRules && (
+        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <div className="space-y-2">
+            <h2 className="font-bold uppercase tracking-wider text-[11px] text-[#1C1917] dark:text-[#F1F5F9]">
+              Magias Preparadas por Classe
+            </h2>
+            <div className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+              {COMPENDIUM.spellRules.preparedByClass.map((r) => (
+                <div key={r.className} className="py-1 flex justify-between gap-2">
+                  <span className="font-semibold">{r.className}</span>
+                  <span className="text-[#57534E] dark:text-[#94A3B8] text-right">{r.count} · {r.when}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-bold uppercase tracking-wider text-[11px] text-[#1C1917] dark:text-[#F1F5F9]">
+              Escolas de Magia
+            </h2>
+            <div className="space-y-1">
+              {COMPENDIUM.spellRules.schools.map((sc) => (
+                <p key={sc.school} className="text-[#57534E] dark:text-[#94A3B8]">
+                  <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{sc.school}:</strong> {sc.effects}
+                </p>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-bold uppercase tracking-wider text-[11px] text-[#1C1917] dark:text-[#F1F5F9]">
+              Regras Essenciais
+            </h2>
+            <div className="space-y-1.5">
+              {COMPENDIUM.spellRules.rules.map((rule) => (
+                <p key={rule.title} className="text-[#57534E] dark:text-[#94A3B8]">
+                  <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{rule.title}:</strong> {rule.text}
+                </p>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
         <div className="md:col-span-4 relative">
@@ -131,8 +180,8 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
           className="md:col-span-2 px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
         >
           <option value="all">Todas classes</option>
-          {COMPENDIUM.classes.filter((c) => c.spellcasting).map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+          {Object.entries(COMPENDIUM.spellRules.classLabels).map(([id, label]) => (
+            <option key={id} value={id}>{label}</option>
           ))}
         </select>
         <div className="md:col-span-2 flex items-center gap-3 text-xs">
@@ -249,8 +298,7 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
             Catálogo de talentos
           </h1>
           <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            {COMPENDIUM.feats.length} talentos base · Expanda em{' '}
-            <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">doc/04_talentos.md</span>
+            {COMPENDIUM.feats.length} talentos oficiais (Cap. 5 · D&amp;D 2024)
           </p>
         </div>
         <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">

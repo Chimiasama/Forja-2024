@@ -23,6 +23,8 @@ interface ChoiceModalProps {
   multiSelect?: boolean;
   maxSelect?: number;
   showEligibilityFilter?: boolean;
+  readOnly?: boolean;
+  readOnlyMessage?: string;
   onClose: () => void;
   onConfirm: (selectedIds: string[]) => void;
 }
@@ -36,6 +38,8 @@ export function ChoiceModal({
   multiSelect = false,
   maxSelect,
   showEligibilityFilter = false,
+  readOnly = false,
+  readOnlyMessage,
   onClose,
   onConfirm,
 }: ChoiceModalProps) {
@@ -87,6 +91,7 @@ export function ChoiceModal({
 
   const handleToggle = (id: string) => {
     setPreviewId(id);
+    if (readOnly) return;
     if (!multiSelect) {
       setDraftIds([id]);
       return;
@@ -130,6 +135,13 @@ export function ChoiceModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Banner de consulta (nível bloqueado) */}
+        {readOnly && (
+          <div className="px-5 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] shrink-0">
+            {readOnlyMessage ?? 'Modo consulta: estas opções ainda não estão disponíveis no seu nível atual.'}
+          </div>
+        )}
 
         {/* Search & Filter Toolbar */}
         <div className="px-5 py-3 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-wrap items-center gap-3 shrink-0">
@@ -182,7 +194,7 @@ export function ChoiceModal({
                     type="button"
                     onClick={() => handleToggle(item.id)}
                     onDoubleClick={() => {
-                      if (!multiSelect) {
+                      if (!readOnly && !multiSelect) {
                         onConfirm([item.id]);
                         onClose();
                       }
@@ -271,26 +283,39 @@ export function ChoiceModal({
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-            {filtered.length} {filtered.length === 1 ? 'opção' : 'opções'} disponíveis
+            {filtered.length} {filtered.length === 1 ? 'opção' : 'opções'}
+            {readOnly ? ' para consulta' : ' disponíveis'}
           </span>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1F2632] cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onConfirm(draftIds);
-                onClose();
-              }}
-              className="px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
-            >
-              Confirmar escolha
-            </button>
+            {readOnly ? (
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-lg bg-[#1C1917] dark:bg-[#2B3342] text-white text-xs font-medium hover:bg-[#33302D] dark:hover:bg-[#3B4559] cursor-pointer"
+              >
+                Fechar consulta
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1F2632] cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onConfirm(draftIds);
+                    onClose();
+                  }}
+                  className="px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+                >
+                  Confirmar escolha
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

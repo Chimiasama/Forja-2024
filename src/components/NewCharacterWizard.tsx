@@ -1,0 +1,1818 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  Dices,
+  Lock,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  AbilityGenerationMethod,
+  AbilityKey,
+  Character,
+  SkillKey,
+} from '../types/dnd2024';
+import { COMPENDIUM } from '../data';
+import {
+  ABILITY_LABELS,
+  ABILITY_ORDER,
+  POINT_BUY_BUDGET,
+  POINT_BUY_COSTS,
+  STANDARD_ARRAY,
+  WEAPON_MASTERY_DESCRIPTIONS,
+  computeCharacter,
+  formatGp,
+  formatKg,
+  formatModifier,
+  rollAbilityPool4d6,
+} from '../rules/calculator';
+import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
+import { ClassFullDetail } from './CompendiumLibrary';
+
+type WizardStepId =
+  | 'atributos'
+  | 'classe'
+  | 'antecedente'
+  | 'especie'
+  | 'equipamentos'
+  | 'magias'
+  | 'resumo';
+
+const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = [
+  { id: 'atributos', label: 'Atributos', shortLabel: 'Atributos' },
+  { id: 'classe', label: 'Classe', shortLabel: 'Classe' },
+  { id: 'antecedente', label: 'Antecedente (Biografia)', shortLabel: 'Antecedente' },
+  { id: 'especie', label: 'Espécie (Raça)', shortLabel: 'Espécie' },
+  { id: 'equipamentos', label: 'Equipamentos', shortLabel: 'Equip.' },
+  { id: 'magias', label: 'Magias', shortLabel: 'Magias' },
+  { id: 'resumo', label: 'Nome e Resumo', shortLabel: 'Resumo' },
+];
+
+interface NewCharacterWizardProps {
+  character: Character;
+  onUpdateCharacter: (updater: (c: Character) => Character) => void;
+  onFinish: () => void;
+  onCancel: () => void;
+}
+
+export function NewCharacterWizard({
+  character,
+  onUpdateCharacter,
+  onFinish,
+  onCancel,
+}: NewCharacterWizardProps) {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [spellPreviewOpen, setSpellPreviewOpen] = useState(false);
+  const [subclassPreviewOpen, setSubclassPreviewOpen] = useState(false);
+  const [classDetailOpen, setClassDetailOpen] = useState(false);
+
+  const step = WIZARD_STEPS[stepIdx];
+  const computed = useMemo(() => computeCharacter(character), [character]);
+  const cls = COMPENDIUM.classes.find((c) => c.id === character.classId);
+  const background = COMPENDIUM.backgrounds.find((b) => b.id === character.backgroundId);
+  const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
+  const progRow1 = cls?.progression.find((r) => r.level === 1);
+
+  const isSpellcaster = Boolean(cls?.spellcasting);
+
+  const handleMethod = (method: AbilityGenerationMethod) => {
+    onUpdateCharacter((prev) => {
+      if (method === 'standard_array') {
+        return {
+          ...prev,
+          abilityMethod: method,
+          baseAbilities: {
+            str: STANDARD_ARRAY[0],
+            dex: STANDARD_ARRAY[1],
+            con: STANDARD_ARRAY[2],
+            int: STANDARD_ARRAY[3],
+            wis: STANDARD_ARRAY[4],
+            cha: STANDARD_ARRAY[5],
+          },
+        };
+      }
+      if (method === 'rolled') {
+        const pool = prev.rolledAbilityPool?.length === 6 ? prev.rolledAbilityPool : rollAbilityPool4d6();
+        const assignments: Partial<Record<AbilityKey, number>> = {
+          str: pool[0].id,
+          dex: pool[1].id,
+          con: pool[2].id,
+          int: pool[3].id,
+          wis: pool[4].id,
+          cha: pool[5].id,
+        };
+        const base: Record<AbilityKey, number> = {
+          str: pool[0].total,
+          dex: pool[1].total,
+          con: pool[2].total,
+          int: pool[3].total,
+          wis: pool[4].total,
+          cha: pool[5].total,
+        };
+        return {
+          ...prev,
+          abilityMethod: 'rolled',
+          rolledAbilityPool: pool,
+          rolledAbilityAssignments: assignments,
+          baseAbilities: base,
+        };
+      }
+      if (method === 'point_buy') {
+        return {
+          ...prev,
+          abilityMethod: method,
+          baseAbilities: {
+            str: Math.min(15, Math.max(8, prev.baseAbilities.str)),
+            dex: Math.min(15, Math.max(8, prev.baseAbilities.dex)),
+            con: Math.min(15, Math.max(8, prev.baseAbilities.con)),
+            int: Math.min(15, Math.max(8, prev.baseAbilities.int)),
+            wis: Math.min(15, Math.max(8, prev.baseAbilities.wis)),
+            cha: Math.min(15, Math.max(8, prev.baseAbilities.cha)),
+          },
+        };
+      }
+      return { ...prev, abilityMethod: method };
+    });
+  };
+
+  const handleAssignStandard = (targetKey: AbilityKey, nextVal: number) => {
+    onUpdateCharacter((prev) => {
+      const currVal = prev.baseAbilities[targetKey];
+      const nextBase = { ...prev.baseAbilities };
+      const owner = ABILITY_ORDER.find((ab) => ab !== targetKey && nextBase[ab] === nextVal);
+      if (owner) nextBase[owner] = currVal;
+      nextBase[targetKey] = nextVal;
+      return { ...prev, baseAbilities: nextBase };
+    });
+  };
+
+  const handleAssignRolled = (targetKey: AbilityKey, nextEntryId: number) => {
+    onUpdateCharacter((prev) => {
+      const pool = prev.rolledAbilityPool;
+      if (!pool || pool.length !== 6) return prev;
+      const assignments: Partial<Record<AbilityKey, number>> = { ...(prev.rolledAbilityAssignments ?? {}) };
+      const currEntryId = assignments[targetKey];
+      const owner = ABILITY_ORDER.find((ab) => ab !== targetKey && assignments[ab] === nextEntryId);
+      if (owner && currEntryId !== undefined) assignments[owner] = currEntryId;
+      assignments[targetKey] = nextEntryId;
+      const nextBase = { ...prev.baseAbilities };
+      ABILITY_ORDER.forEach((ab) => {
+        const entry = pool.find((p) => p.id === assignments[ab]);
+        if (entry) nextBase[ab] = entry.total;
+      });
+      return { ...prev, rolledAbilityAssignments: assignments, baseAbilities: nextBase };
+    });
+  };
+
+  const handleRoll4d6 = () => {
+    const pool = rollAbilityPool4d6();
+    const assignments: Partial<Record<AbilityKey, number>> = {
+      str: pool[0].id,
+      dex: pool[1].id,
+      con: pool[2].id,
+      int: pool[3].id,
+      wis: pool[4].id,
+      cha: pool[5].id,
+    };
+    const base: Record<AbilityKey, number> = {
+      str: pool[0].total,
+      dex: pool[1].total,
+      con: pool[2].total,
+      int: pool[3].total,
+      wis: pool[4].total,
+      cha: pool[5].total,
+    };
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      abilityMethod: 'rolled',
+      rolledAbilityPool: pool,
+      rolledAbilityAssignments: assignments,
+      baseAbilities: base,
+    }));
+  };
+
+  const handleSelectClass = (classId: string) => {
+    const nextCls = COMPENDIUM.classes.find((c) => c.id === classId);
+    if (!nextCls) return;
+    onUpdateCharacter((prev) => {
+      const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('class-fs-'));
+      const prog1 = nextCls.progression.find((r) => r.level === 1);
+      if (prog1?.fightingStyleChoice) {
+        const fsFeat = COMPENDIUM.feats.find((f) => f.category === 'Estilo de Luta');
+        if (fsFeat) {
+          nextFeats.push({
+            slotId: 'class-fs-1',
+            sourceLabel: 'Estilo de Luta (Nível 1)',
+            levelAcquired: 1,
+            allowedCategories: ['Estilo de Luta'],
+            featId: fsFeat.id,
+          });
+        }
+      }
+      const nextArmor = nextCls.armorTraining.includes('Pesada')
+        ? 'cota-de-malha'
+        : nextCls.armorTraining.includes('Média')
+          ? 'brunea'
+          : nextCls.armorTraining.includes('Leve')
+            ? 'couro'
+            : undefined;
+      const nextShield = nextCls.armorTraining.includes('Escudos');
+      const nextWeapons =
+        nextCls.id === 'mago'
+          ? ['bordao', 'adaga']
+          : nextCls.id === 'ladino'
+            ? ['adaga', 'arco-curto']
+            : nextCls.id === 'clerigo'
+              ? ['maca']
+              : ['espada-longa', 'arco-longo'];
+
+      return {
+        ...prev,
+        level: 1,
+        classId: nextCls.id,
+        subclassId: undefined,
+        classSkillChoices: nextCls.skillOptions.slice(0, nextCls.skillChoiceCount),
+        expertiseSkills: nextCls.id === 'ladino' ? nextCls.skillOptions.slice(0, 2) : [],
+        featSelections: nextFeats,
+        equippedArmorId: nextArmor,
+        hasShield: nextShield,
+        equippedWeaponIds: nextWeapons,
+        masteryWeaponIds: prog1?.weaponMasteries
+          ? nextWeapons.slice(0, prog1.weaponMasteries)
+          : [],
+        selectedCantripIds: [],
+        preparedSpellIds: [],
+      };
+    });
+  };
+
+  const handleSelectBackground = (bgId: string) => {
+    const bg = COMPENDIUM.backgrounds.find((b) => b.id === bgId);
+    if (!bg) return;
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      backgroundId: bg.id,
+      backgroundAbilities: {
+        mode: '2-1',
+        plusTwo: bg.allowedAbilities[0],
+        plusOne: bg.allowedAbilities[1],
+      },
+      featSelections: [
+        ...prev.featSelections.filter((f) => f.slotId !== 'bg-origin'),
+        {
+          slotId: 'bg-origin',
+          sourceLabel: `Antecedente (${bg.name})`,
+          levelAcquired: 1,
+          allowedCategories: ['Origem'],
+          featId: bg.originFeatId,
+        },
+      ],
+      coins: {
+        ...prev.coins,
+        gp: bg.startingGold || prev.coins.gp,
+      },
+    }));
+  };
+
+  const handleSelectSpecies = (speciesId: string) => {
+    const sp = COMPENDIUM.species.find((s) => s.id === speciesId);
+    if (!sp) return;
+    onUpdateCharacter((prev) => {
+      const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('species-origin-'));
+      if (sp.extraOriginFeatCount) {
+        const defaultOrigin = COMPENDIUM.feats.find((f) => f.category === 'Origem');
+        if (defaultOrigin) {
+          nextFeats.push({
+            slotId: 'species-origin-1',
+            sourceLabel: `Espécie (${sp.name})`,
+            levelAcquired: 1,
+            allowedCategories: ['Origem'],
+            featId: defaultOrigin.id,
+          });
+        }
+      }
+      return {
+        ...prev,
+        speciesId: sp.id,
+        lineageId: sp.lineages?.[0]?.id,
+        chosenSize: sp.sizes.includes(prev.chosenSize) ? prev.chosenSize : sp.sizes[0],
+        speciesSkillChoices: sp.extraSkillChoiceCount
+          ? prev.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount)
+          : [],
+        featSelections: nextFeats,
+      };
+    });
+  };
+
+  const handleFinish = () => {
+    const fresh = computeCharacter(character);
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      level: 1,
+      currentHp: fresh.maxHp,
+    }));
+    onFinish();
+  };
+
+  const toggleClassSkill = (sk: SkillKey) => {
+    const max = cls?.skillChoiceCount ?? 2;
+    onUpdateCharacter((prev) => {
+      if (prev.classSkillChoices.includes(sk)) {
+        return { ...prev, classSkillChoices: prev.classSkillChoices.filter((x) => x !== sk) };
+      }
+      if (prev.classSkillChoices.length >= max) return prev;
+      return { ...prev, classSkillChoices: [...prev.classSkillChoices, sk] };
+    });
+  };
+
+  const toggleSpeciesSkill = (sk: SkillKey) => {
+    const max = species?.extraSkillChoiceCount ?? 1;
+    onUpdateCharacter((prev) => {
+      if (prev.speciesSkillChoices.includes(sk)) {
+        return { ...prev, speciesSkillChoices: prev.speciesSkillChoices.filter((x) => x !== sk) };
+      }
+      if (prev.speciesSkillChoices.length >= max) return prev;
+      return { ...prev, speciesSkillChoices: [...prev.speciesSkillChoices, sk] };
+    });
+  };
+
+  const toggleWeapon = (wId: string) => {
+    onUpdateCharacter((prev) => {
+      const exists = prev.equippedWeaponIds.includes(wId);
+      const next = exists
+        ? prev.equippedWeaponIds.filter((id) => id !== wId)
+        : [...prev.equippedWeaponIds, wId];
+      return {
+        ...prev,
+        equippedWeaponIds: next,
+        masteryWeaponIds: prev.masteryWeaponIds.filter((id) => next.includes(id)),
+      };
+    });
+  };
+
+  const toggleMastery = (wId: string) => {
+    const max = progRow1?.weaponMasteries ?? 0;
+    onUpdateCharacter((prev) => {
+      if (prev.masteryWeaponIds.includes(wId)) {
+        return { ...prev, masteryWeaponIds: prev.masteryWeaponIds.filter((id) => id !== wId) };
+      }
+      if (prev.masteryWeaponIds.length >= max) return prev;
+      return { ...prev, masteryWeaponIds: [...prev.masteryWeaponIds, wId] };
+    });
+  };
+
+  const toggleCantrip = (spId: string) => {
+    const max = computed.spellcasting.maxCantrips;
+    onUpdateCharacter((prev) => {
+      if (prev.selectedCantripIds.includes(spId)) {
+        return { ...prev, selectedCantripIds: prev.selectedCantripIds.filter((id) => id !== spId) };
+      }
+      if (prev.selectedCantripIds.length >= max) return prev;
+      return { ...prev, selectedCantripIds: [...prev.selectedCantripIds, spId] };
+    });
+  };
+
+  const togglePreparedSpell = (spId: string) => {
+    const max = computed.spellcasting.maxPreparedSpells;
+    onUpdateCharacter((prev) => {
+      if (prev.preparedSpellIds.includes(spId)) {
+        return { ...prev, preparedSpellIds: prev.preparedSpellIds.filter((id) => id !== spId) };
+      }
+      if (prev.preparedSpellIds.length >= max) return prev;
+      return { ...prev, preparedSpellIds: [...prev.preparedSpellIds, spId] };
+    });
+  };
+
+  const futureSpellItems: ChoiceOptionItem[] = useMemo(() => {
+    return COMPENDIUM.spells
+      .filter((s) => s.level > 1 && (!cls || s.classIds.includes(cls.id)))
+      .sort((a, b) => a.level - b.level)
+      .map((s) => ({
+        id: s.id,
+        title: s.name,
+        subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
+        metaRight: s.castingTime,
+        description: s.description,
+        extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
+      }));
+  }, [cls]);
+
+  const futureSubclassItems: ChoiceOptionItem[] = useMemo(() => {
+    return (cls?.subclasses ?? []).map((sc) => ({
+      id: sc.id,
+      title: sc.name,
+      subtitle: `Subclasse de ${cls?.name ?? ''} · Nível ${cls?.subclassUnlockLevel ?? 3}`,
+      description: sc.summary,
+      bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
+    }));
+  }, [cls]);
+
+  return (
+    <div className="space-y-5 max-w-5xl mx-auto">
+      {/* Header + Stepper */}
+      <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
+              Criação de Personagem · Nível 1
+            </p>
+            <h1 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+              Passo {stepIdx + 1} de {WIZARD_STEPS.length}: {step.label}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleFinish}
+              className="px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#57534E] dark:text-[#CBD5E1] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+            >
+              Pular para a ficha
+            </button>
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+            >
+              Voltar ao início
+            </button>
+          </div>
+        </div>
+
+        {/* Step Navigation Bar */}
+        <div className="px-3 py-2 bg-[#FAF9F6] dark:bg-[#12161D] flex items-center gap-1 overflow-x-auto slim-scroll">
+          {WIZARD_STEPS.map((st, idx) => {
+            const isCurrent = idx === stepIdx;
+            const isPast = idx < stepIdx;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStepIdx(idx)}
+                className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer ${
+                  isCurrent
+                    ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                    : isPast
+                      ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                      : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                }`}
+              >
+                <span className="font-mono text-[10px]">
+                  {isPast ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                </span>
+                {st.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Step Content */}
+      <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6 space-y-6">
+        {/* PASSO 1: ATRIBUTOS */}
+        {step.id === 'atributos' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+                Distribua os 6 atributos base do seu personagem. Os bônus de{' '}
+                <strong className="text-[#1C1917] dark:text-white">+2/+1</strong> ou{' '}
+                <strong className="text-[#1C1917] dark:text-white">+1/+1/+1</strong> serão definidos no passo de Antecedente.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1 p-1 bg-[#EFEDE7] dark:bg-[#11151C] rounded-lg">
+                  {(
+                    [
+                      ['point_buy', 'Compra (27 pts)'],
+                      ['standard_array', 'Matriz Padrão'],
+                      ['rolled', 'Rolagem 4d6↓'],
+                      ['manual', 'Livre'],
+                    ] as [AbilityGenerationMethod, string][]
+                  ).map(([m, label]) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => handleMethod(m)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                        character.abilityMethod === m
+                          ? 'bg-white dark:bg-[#232A37] text-[#1C1917] dark:text-white shadow-sm'
+                          : 'text-[#57534E] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRoll4d6}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                >
+                  <Dices className="w-3.5 h-3.5" />
+                  Rolar 4d6↓
+                </button>
+                {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCharacter((prev) => ({
+                        ...prev,
+                        abilityMethod: 'standard_array',
+                        baseAbilities: { ...COMPENDIUM.standardArrayByClass[cls.id] },
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:bg-[#FAF5F5] dark:hover:bg-[#2A191B] cursor-pointer"
+                  >
+                    Sugerida ({cls.name})
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {character.abilityMethod === 'standard_array' && (
+              <p className="text-xs px-4 py-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[#57534E] dark:text-[#CBD5E1]">
+                Matriz Padrão oficial (D&amp;D 2024): atribua exatamente <strong className="font-mono text-[#1C1917] dark:text-white">15, 14, 13, 12, 10 e 8</strong> aos seis atributos. Escolher um valor já em uso faz a troca automaticamente.
+              </p>
+            )}
+
+            {character.abilityMethod === 'rolled' && character.rolledAbilityPool && (
+              <div className="p-3.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Conjunto rolado (4d6 descartando o menor) — escolha em qual atributo cada valor vai:
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {character.rolledAbilityPool.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="px-2.5 py-1 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#1A1F29] font-mono text-[11px]"
+                    >
+                      <strong className="text-[#7F1D1D] dark:text-[#F87171] mr-1.5">{entry.total}</strong>
+                      <span className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                        [{entry.dice.join(',')}] (−{entry.dropped})
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {character.abilityMethod === 'point_buy' && (
+              <div className="flex items-center justify-between px-4 py-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-xs tabular-nums">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Pontos restantes para distribuir</span>
+                <span
+                  className={`font-mono text-lg font-bold ${
+                    computed.pointBuyRemaining < 0
+                      ? 'text-[#B91C1C] dark:text-[#F87171]'
+                      : computed.pointBuyRemaining === 0
+                        ? 'text-[#15803D] dark:text-[#4ADE80]'
+                        : 'text-[#1C1917] dark:text-white'
+                  }`}
+                >
+                  {computed.pointBuyRemaining} / {POINT_BUY_BUDGET}
+                </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {ABILITY_ORDER.map((k) => {
+                const bd = computed.abilityBreakdown[k];
+                const nextCost =
+                  bd.base < 15
+                    ? (POINT_BUY_COSTS[bd.base + 1] ?? 99) - (POINT_BUY_COSTS[bd.base] ?? 0)
+                    : 99;
+                const canInc = bd.base < 15 && computed.pointBuyRemaining >= nextCost;
+                return (
+                  <div
+                    key={k}
+                    className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-col justify-between gap-3 tabular-nums"
+                  >
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        {ABILITY_LABELS[k].full}
+                      </span>
+                      <span className="font-mono text-lg font-bold text-[#7F1D1D] dark:text-[#F87171]">
+                        {formatModifier(computed.abilityModifiers[k])}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      {character.abilityMethod === 'point_buy' ? (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={bd.base <= 8}
+                            onClick={() =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                baseAbilities: {
+                                  ...p.baseAbilities,
+                                  [k]: Math.max(8, p.baseAbilities[k] - 1),
+                                },
+                              }))
+                            }
+                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          >
+                            −
+                          </button>
+                          <span className="font-mono text-lg font-bold w-8 text-center">
+                            {bd.base}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!canInc}
+                            onClick={() =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                baseAbilities: {
+                                  ...p.baseAbilities,
+                                  [k]: Math.min(15, p.baseAbilities[k] + 1),
+                                },
+                              }))
+                            }
+                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          >
+                            +
+                          </button>
+                        </div>
+                      ) : character.abilityMethod === 'standard_array' ? (
+                        <select
+                          value={bd.base}
+                          aria-label={`Valor de ${ABILITY_LABELS[k].full}`}
+                          onChange={(e) => handleAssignStandard(k, Number(e.target.value))}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm font-bold"
+                        >
+                          {STANDARD_ARRAY.map((val) => {
+                            const owner = ABILITY_ORDER.find(
+                              (ab) => ab !== k && character.baseAbilities[ab] === val
+                            );
+                            return (
+                              <option key={val} value={val}>
+                                {val}{owner ? ` (troca ${ABILITY_LABELS[owner].short})` : ''}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      ) : character.abilityMethod === 'rolled' && character.rolledAbilityPool ? (
+                        <select
+                          value={character.rolledAbilityAssignments?.[k] ?? character.rolledAbilityPool[0].id}
+                          aria-label={`Rolagem para ${ABILITY_LABELS[k].full}`}
+                          onChange={(e) => handleAssignRolled(k, Number(e.target.value))}
+                          className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm font-bold max-w-[170px]"
+                        >
+                          {character.rolledAbilityPool.map((entry) => {
+                            const owner = ABILITY_ORDER.find(
+                              (ab) => ab !== k && character.rolledAbilityAssignments?.[ab] === entry.id
+                            );
+                            return (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.total} [{entry.dice.join(',')}]{owner ? ` (troca ${ABILITY_LABELS[owner].short})` : ''}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      ) : (
+                        <input
+                          type="number"
+                          min={3}
+                          max={20}
+                          value={bd.base}
+                          onChange={(e) =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              baseAbilities: {
+                                ...p.baseAbilities,
+                                [k]: Math.max(3, Math.min(20, Number(e.target.value) || 8)),
+                              },
+                            }))
+                          }
+                          className="w-20 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-base font-bold text-center"
+                        />
+                      )}
+
+                      <div className="text-right text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                        {character.abilityMethod === 'point_buy' && (
+                          <span className="block font-mono">
+                            Custo: {POINT_BUY_COSTS[bd.base] ?? 0} pt
+                          </span>
+                        )}
+                        <span className="block font-mono">
+                          Final: <strong className="text-[#1C1917] dark:text-white">{computed.abilities[k]}</strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* PASSO 2: CLASSE */}
+        {step.id === 'classe' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+                Escolha sua classe base. Subclasses e habilidades avançadas ficam bloqueadas até o nível correspondente — mas você pode consultá-las abaixo.
+              </p>
+              {cls && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setClassDetailOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:bg-[#FAF5F5] dark:hover:bg-[#2A191B] cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    Ver tabela 1–20 e descrição
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSubclassPreviewOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/40 dark:hover:bg-[#2E2514] cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    Consultar subclasses (nv. {cls.subclassUnlockLevel})
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {COMPENDIUM.classes.map((c) => {
+                const selected = c.id === character.classId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelectClass(c.id)}
+                    className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+                      selected
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {c.name}
+                      </span>
+                      <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171]">
+                        d{c.hitDie}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      Principal: {c.primaryAbilities.map((a) => ABILITY_LABELS[a].short).join(' / ')}
+                      {c.spellcasting ? ` · Magia (${ABILITY_LABELS[c.spellcasting.ability].short})` : ' · Marcial'}
+                    </p>
+                    <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
+                      {c.summary}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {cls && (
+              <div className="pt-4 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                  Escolhas de Nível 1 — {cls.name}
+                </h3>
+
+                {/* Perícias da classe */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between text-xs">
+                    <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Perícias da classe
+                    </span>
+                    <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+                      {character.classSkillChoices.length} / {cls.skillChoiceCount} selecionadas
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {cls.skillOptions.map((sk) => {
+                      const def = COMPENDIUM.skills.find((d) => d.key === sk);
+                      const checked = character.classSkillChoices.includes(sk);
+                      return (
+                        <button
+                          key={sk}
+                          type="button"
+                          onClick={() => toggleClassSkill(sk)}
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632]'
+                          }`}
+                        >
+                          {def?.label ?? sk}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Estilo de Luta (ex.: Guerreiro nv. 1) */}
+                {progRow1?.fightingStyleChoice && (
+                  <div className="space-y-2">
+                    <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Estilo de Luta (Nível 1)
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {COMPENDIUM.feats
+                        .filter((f) => f.category === 'Estilo de Luta')
+                        .map((fs) => {
+                          const selected =
+                            character.featSelections.find((s) => s.slotId === 'class-fs-1')?.featId === fs.id;
+                          return (
+                            <button
+                              key={fs.id}
+                              type="button"
+                              onClick={() =>
+                                onUpdateCharacter((prev) => ({
+                                  ...prev,
+                                  featSelections: [
+                                    ...prev.featSelections.filter((s) => s.slotId !== 'class-fs-1'),
+                                    {
+                                      slotId: 'class-fs-1',
+                                      sourceLabel: 'Estilo de Luta (Nível 1)',
+                                      levelAcquired: 1,
+                                      allowedCategories: ['Estilo de Luta'],
+                                      featId: fs.id,
+                                    },
+                                  ],
+                                }))
+                              }
+                              className={`p-3 rounded-lg border text-left cursor-pointer ${
+                                selected
+                                  ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                  : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                              }`}
+                            >
+                              <p className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                                {fs.name}
+                              </p>
+                              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
+                                {fs.summary}
+                              </p>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PASSO 3: ANTECEDENTE (BIOGRAFIA / PROFISSÃO) */}
+        {step.id === 'antecedente' && (
+          <div className="space-y-6">
+            <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+              Na edição 2024, sua profissão/biografia se chama <strong className="text-[#1C1917] dark:text-white">Antecedente</strong>. Ele define seu bônus de atributos (+2/+1 ou +1/+1/+1), um Talento de Origem, duas perícias e ouro inicial.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {COMPENDIUM.backgrounds.map((bg) => {
+                const selected = bg.id === character.backgroundId;
+                const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
+                return (
+                  <button
+                    key={bg.id}
+                    type="button"
+                    onClick={() => handleSelectBackground(bg.id)}
+                    className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+                      selected
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {bg.name}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                        {originFeat?.name ?? ''}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      Atributos: {bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(', ')} · Ouro: {bg.startingGold} PO
+                    </p>
+                    <p className="text-xs text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      Perícias: {bg.skillProficiencies.map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk).join(', ')} · {bg.toolProficiency}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {background && (
+              <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Distribuição de atributos de {background.name}
+                  </span>
+                  <div className="flex items-center gap-1 p-0.5 bg-[#E5E2DA] dark:bg-[#1D2330] rounded-md">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          backgroundAbilities: {
+                            mode: '2-1',
+                            plusTwo: background.allowedAbilities[0],
+                            plusOne: background.allowedAbilities[1],
+                          },
+                        }))
+                      }
+                      className={`px-3 py-1 text-xs rounded cursor-pointer ${
+                        character.backgroundAbilities.mode === '2-1'
+                          ? 'bg-white dark:bg-[#2B3342] text-[#1C1917] dark:text-white font-semibold'
+                          : 'text-[#57534E] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      +2 / +1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          backgroundAbilities: { mode: '1-1-1' },
+                        }))
+                      }
+                      className={`px-3 py-1 text-xs rounded cursor-pointer ${
+                        character.backgroundAbilities.mode === '1-1-1'
+                          ? 'bg-white dark:bg-[#2B3342] text-[#1C1917] dark:text-white font-semibold'
+                          : 'text-[#57534E] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      +1 / +1 / +1
+                    </button>
+                  </div>
+                </div>
+
+                {character.backgroundAbilities.mode === '2-1' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="block space-y-1">
+                      <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+2 em</span>
+                      <select
+                        value={character.backgroundAbilities.plusTwo ?? background.allowedAbilities[0]}
+                        onChange={(e) => {
+                          const val = e.target.value as AbilityKey;
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            backgroundAbilities: {
+                              mode: '2-1',
+                              plusTwo: val,
+                              plusOne:
+                                p.backgroundAbilities.plusOne === val
+                                  ? background.allowedAbilities.find((a) => a !== val)
+                                  : p.backgroundAbilities.plusOne,
+                            },
+                          }));
+                        }}
+                        className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
+                      >
+                        {background.allowedAbilities.map((ab) => (
+                          <option key={ab} value={ab}>
+                            {ABILITY_LABELS[ab].full}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block space-y-1">
+                      <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+1 em</span>
+                      <select
+                        value={character.backgroundAbilities.plusOne ?? background.allowedAbilities[1]}
+                        onChange={(e) =>
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            backgroundAbilities: {
+                              mode: '2-1',
+                              plusTwo: p.backgroundAbilities.plusTwo,
+                              plusOne: e.target.value as AbilityKey,
+                            },
+                          }))
+                        }
+                        className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
+                      >
+                        {background.allowedAbilities
+                          .filter((ab) => ab !== character.backgroundAbilities.plusTwo)
+                          .map((ab) => (
+                            <option key={ab} value={ab}>
+                              {ABILITY_LABELS[ab].full}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PASSO 4: ESPÉCIE (RAÇA) */}
+        {step.id === 'especie' && (
+          <div className="space-y-6">
+            <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+              Escolha sua <strong className="text-[#1C1917] dark:text-white">Espécie (Raça)</strong>, linhagem e tamanho.
+            </p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {COMPENDIUM.species.map((sp) => {
+                const selected = sp.id === character.speciesId;
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => handleSelectSpecies(sp.id)}
+                    className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+                      selected
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {sp.name}
+                      </span>
+                      <span className="font-mono text-xs text-[#57534E] dark:text-[#94A3B8]">
+                        {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      {sp.sizes.join(' / ')}
+                      {sp.darkvision ? ` · Visão no escuro ${sp.darkvision * 0.3} m` : ''}
+                    </p>
+                    <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
+                      {sp.summary}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {species && (
+              <div className="pt-4 border-t border-[#E5E2DA] dark:border-[#262D3B] grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {species.lineages && species.lineages.length > 0 && (
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Linhagem de {species.name}
+                    </span>
+                    <select
+                      value={character.lineageId ?? species.lineages[0].id}
+                      onChange={(e) => onUpdateCharacter((p) => ({ ...p, lineageId: e.target.value }))}
+                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                    >
+                      {species.lineages.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {species.sizes.length > 1 && (
+                  <label className="block space-y-1.5">
+                    <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Tamanho
+                    </span>
+                    <select
+                      value={character.chosenSize}
+                      onChange={(e) =>
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          chosenSize: e.target.value as Character['chosenSize'],
+                        }))
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                    >
+                      {species.sizes.map((sz) => (
+                        <option key={sz} value={sz}>
+                          {sz}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {species.lineages && species.lineages.length > 0 && (() => {
+                  const selLineage = species.lineages.find((l) => l.id === character.lineageId) ?? species.lineages[0];
+                  return (
+                    <div className="sm:col-span-2 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5 text-xs">
+                      <p className="text-[#1C1917] dark:text-[#E2E8F0] leading-relaxed">{selLineage.description}</p>
+                      {selLineage.lore && (
+                        <p className="text-[#57534E] dark:text-[#94A3B8] italic">{selLineage.lore}</p>
+                      )}
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                        {selLineage.overrideSpeedFeet && (
+                          <span>Deslocamento: {Math.round(selLineage.overrideSpeedFeet * 0.3 * 10) / 10} m</span>
+                        )}
+                        {selLineage.overrideDarkvisionFeet && (
+                          <span>Visão no Escuro: {Math.round(selLineage.overrideDarkvisionFeet * 0.3 * 10) / 10} m</span>
+                        )}
+                      </div>
+                      {selLineage.spellsByLevel && selLineage.spellsByLevel.length > 0 && (
+                        <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap gap-3 text-[11px]">
+                          {selLineage.spellsByLevel.map((sp) => (
+                            <span key={`${sp.level}-${sp.name}`} className="text-[#57534E] dark:text-[#CBD5E1]">
+                              <strong className="font-mono">Nv.{sp.level}:</strong> {sp.name}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {selLineage.allowsSpellcastingAbilityChoice && (
+                        <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex items-center gap-2">
+                          <span className="text-[11px] font-semibold">Atributo de conjuração da linhagem:</span>
+                          {(['int', 'wis', 'cha'] as const).map((ab) => (
+                            <button
+                              key={ab}
+                              type="button"
+                              onClick={() => onUpdateCharacter((p) => ({ ...p, lineageSpellcastingAbility: ab }))}
+                              className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer ${
+                                (character.lineageSpellcastingAbility ?? 'int') === ab
+                                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                                  : 'border-[#DCD7CD] dark:border-[#2B3342]'
+                              }`}
+                            >
+                              {ABILITY_LABELS[ab].short}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {species.extraSkillChoiceCount ? (
+                  <div className="sm:col-span-2 space-y-2">
+                    <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      {species.extraSkillChoiceLabel ?? `Perícia extra de ${species.name}`} ({character.speciesSkillChoices.length}/{species.extraSkillChoiceCount})
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(species.extraSkillOptions
+                        ? COMPENDIUM.skills.filter((d) => species.extraSkillOptions!.includes(d.key))
+                        : COMPENDIUM.skills
+                      ).map((def) => {
+                        const checked = character.speciesSkillChoices.includes(def.key);
+                        return (
+                          <button
+                            key={def.key}
+                            type="button"
+                            onClick={() => toggleSpeciesSkill(def.key)}
+                            className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer ${
+                              checked
+                                ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                                : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0]'
+                            }`}
+                          >
+                            {def.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
+                {species.extraOriginFeatCount ? (
+                  <div className="sm:col-span-2 space-y-2">
+                    <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Talento de Origem extra ({species.name})
+                    </span>
+                    <select
+                      value={
+                        character.featSelections.find((f) => f.slotId === 'species-origin-1')?.featId ?? ''
+                      }
+                      onChange={(e) =>
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          featSelections: [
+                            ...p.featSelections.filter((f) => f.slotId !== 'species-origin-1'),
+                            {
+                              slotId: 'species-origin-1',
+                              sourceLabel: `Espécie (${species.name})`,
+                              levelAcquired: 1,
+                              allowedCategories: ['Origem'],
+                              featId: e.target.value,
+                            },
+                          ],
+                        }))
+                      }
+                      className="w-full sm:w-80 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                    >
+                      {COMPENDIUM.feats
+                        .filter((f) => f.category === 'Origem')
+                        .map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PASSO 5: EQUIPAMENTOS */}
+        {step.id === 'equipamentos' && (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] tabular-nums">
+              <div>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Carga inicial calculada automaticamente
+                </p>
+                <p className="font-mono text-base font-bold text-[#1C1917] dark:text-white">
+                  {formatKg(computed.encumbrance.totalCarriedKg)} / {formatKg(computed.encumbrance.carryingCapacityKg)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">CA atual / Ouro</p>
+                <p className="font-mono text-base font-bold text-[#7F1D1D] dark:text-[#F87171]">
+                  CA {computed.armorClass} · {formatGp(computed.encumbrance.totalCoinsGp)}
+                </p>
+              </div>
+            </div>
+
+            {/* Pacote Inicial Oficial da Classe (Opção A / Opção B) */}
+            {cls && cls.startingEquipmentOptions.length > 0 && (
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Equipamento Inicial de {cls.name} (Opção A ou B — Livro do Jogador)
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {cls.startingEquipmentOptions.map((opt) => {
+                    const selected = character.startingEquipmentOptionId === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          onUpdateCharacter((p) => {
+                            const kept = p.inventoryItems.filter(
+                              (it) => !it.id.startsWith('starting-eq-')
+                            );
+                            const added = opt.items.map((label, idx) => ({
+                              id: `starting-eq-${opt.id}-${idx}`,
+                              name: label,
+                              category: 'Equipamento' as const,
+                              quantity: 1,
+                              weightKg: 0.5,
+                              valueGp: 0,
+                              containerId: 'mochila',
+                            }));
+                            const bgGold =
+                              (p.backgroundEquipmentOption ?? 'A') === 'B'
+                                ? 50
+                                : background?.startingGold ?? 0;
+                            return {
+                              ...p,
+                              startingEquipmentOptionId: opt.id,
+                              inventoryItems: [...kept, ...added],
+                              coins: {
+                                ...p.coins,
+                                gp: opt.gold + bgGold,
+                              },
+                            };
+                          });
+                        }}
+                        className={`p-3.5 rounded-xl border text-left text-xs space-y-1.5 cursor-pointer transition-colors ${
+                          selected
+                            ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                            : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                            {opt.label}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-[#7F1D1D] dark:text-[#F87171]">
+                            {opt.gold} PO
+                          </span>
+                        </div>
+                        {opt.items.length > 0 ? (
+                          <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                            {opt.items.join(', ')}
+                          </p>
+                        ) : (
+                          <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                            Apenas ouro inicial para comprar equipamento livremente.
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Pacote Inicial Oficial do Antecedente (Opção A / Opção B: 50 PO — Cap. 4 pp. 177–185) */}
+            {background && (
+              <div className="space-y-2.5">
+                <span className="block text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Equipamento Inicial de {background.name} (Opção A ou B — Cap. 4)
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {(['A', 'B'] as const).map((mode) => {
+                    const selected = (character.backgroundEquipmentOption ?? 'A') === mode;
+                    const optGold = mode === 'B' ? 50 : background.startingGold;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => {
+                          onUpdateCharacter((p) => {
+                            const kept = p.inventoryItems.filter(
+                              (it) => !it.id.startsWith('bg-eq-')
+                            );
+                            const added =
+                              mode === 'A'
+                                ? background.startingEquipment.map((label, idx) => ({
+                                    id: `bg-eq-${background.id}-${idx}`,
+                                    name: label,
+                                    category: 'Equipamento' as const,
+                                    quantity: 1,
+                                    weightKg: 0.5,
+                                    valueGp: 0,
+                                    containerId: 'mochila',
+                                  }))
+                                : [];
+                            const clsOpt = cls?.startingEquipmentOptions.find(
+                              (o) => o.id === p.startingEquipmentOptionId
+                            );
+                            const clsGold = clsOpt?.gold ?? 0;
+                            return {
+                              ...p,
+                              backgroundEquipmentOption: mode,
+                              inventoryItems: [...kept, ...added],
+                              coins: {
+                                ...p.coins,
+                                gp: clsGold + optGold,
+                              },
+                            };
+                          });
+                        }}
+                        className={`p-3.5 rounded-xl border text-left text-xs space-y-1.5 cursor-pointer transition-colors ${
+                          selected
+                            ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                            : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                            {mode === 'A' ? 'Opção A (Pacote do Antecedente)' : 'Opção B (Apenas Ouro)'}
+                          </span>
+                          <span className="font-mono text-[11px] font-semibold text-[#7F1D1D] dark:text-[#F87171]">
+                            {optGold} PO
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                          {mode === 'A'
+                            ? background.startingEquipment.join(', ')
+                            : 'Recebe 50 PO em vez do pacote inicial do antecedente.'}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Armadura & Escudo */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Armadura inicial
+                </span>
+                <select
+                  value={character.equippedArmorId ?? ''}
+                  onChange={(e) =>
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      equippedArmorId: e.target.value || undefined,
+                    }))
+                  }
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                >
+                  <option value="">Nenhuma armadura (CA 10 + DES)</option>
+                  {COMPENDIUM.armors.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.category}, CA {a.baseAc}, {formatKg(a.weightKg)})
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] cursor-pointer text-xs">
+                <input
+                  type="checkbox"
+                  checked={character.hasShield}
+                  onChange={(e) =>
+                    onUpdateCharacter((p) => ({ ...p, hasShield: e.target.checked }))
+                  }
+                  className="w-4 h-4 accent-[#9B2C2C]"
+                />
+                <span>Empunhar Escudo (+2 CA · 3 kg)</span>
+              </label>
+            </div>
+
+            {/* Armas iniciais */}
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Armas iniciais ({character.equippedWeaponIds.length} selecionadas)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {COMPENDIUM.weapons.map((w) => {
+                  const selected = character.equippedWeaponIds.includes(w.id);
+                  return (
+                    <button
+                      key={w.id}
+                      type="button"
+                      onClick={() => toggleWeapon(w.id)}
+                      className={`px-3 py-2 rounded-lg border text-left text-xs cursor-pointer transition-colors ${
+                        selected
+                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {w.name}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
+                          {w.damageDice}
+                        </span>
+                      </div>
+                      <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
+                        {w.damageType} · {w.mastery} · {formatKg(w.weightKg)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Maestrias de arma se a classe tiver no nível 1 */}
+            {progRow1?.weaponMasteries ? (
+              <div className="space-y-2 pt-3 border-t border-[#E5E2DA] dark:border-[#262D3B]">
+                <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Maestrias de arma ({character.masteryWeaponIds.length}/{progRow1.weaponMasteries})
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {character.equippedWeaponIds.map((wId) => {
+                    const w = COMPENDIUM.weapons.find((x) => x.id === wId);
+                    if (!w) return null;
+                    const active = character.masteryWeaponIds.includes(wId);
+                    return (
+                      <button
+                        key={wId}
+                        type="button"
+                        title={WEAPON_MASTERY_DESCRIPTIONS[w.mastery]}
+                        onClick={() => toggleMastery(wId)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer ${
+                          active
+                            ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                            : 'border-[#DCD7CD] dark:border-[#2B3342]'
+                        }`}
+                      >
+                        {w.name} ({w.mastery})
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+              Mochila, rações e itens pessoais completos podem ser gerenciados depois na aba <strong>Equipamento</strong> da ficha.
+            </p>
+          </div>
+        )}
+
+        {/* PASSO 6: MAGIAS */}
+        {step.id === 'magias' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+                {isSpellcaster
+                  ? `Escolha seus truques e magias de 1º círculo como ${cls?.name}. Magias de círculos superiores podem ser consultadas abaixo, mas só desbloqueiam ao subir de nível.`
+                  : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setSpellPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/40 dark:hover:bg-[#2E2514] cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                Consultar magias de círculos futuros
+              </button>
+            </div>
+
+            {isSpellcaster ? (
+              <div className="space-y-6">
+                {/* Truques */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
+                    <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Truques disponíveis (Nível 1)
+                    </span>
+                    <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+                      {character.selectedCantripIds.length} / {computed.spellcasting.maxCantrips}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {COMPENDIUM.spells
+                      .filter((s) => s.level === 0 && s.classIds.includes(character.classId))
+                      .map((sp) => {
+                        const selected = character.selectedCantripIds.includes(sp.id);
+                        return (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => toggleCantrip(sp.id)}
+                            className={`p-3 rounded-lg border text-left cursor-pointer ${
+                              selected
+                                ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                            }`}
+                          >
+                            <div className="flex items-baseline justify-between text-xs">
+                              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                                {sp.name}
+                              </span>
+                              <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                                {sp.school}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                              {sp.summary}
+                            </p>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* 1º círculo */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
+                    <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      Magias de 1º círculo (preparadas)
+                    </span>
+                    <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+                      {character.preparedSpellIds.length} / {computed.spellcasting.maxPreparedSpells}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {COMPENDIUM.spells
+                      .filter((s) => s.level === 1 && s.classIds.includes(character.classId))
+                      .map((sp) => {
+                        const selected = character.preparedSpellIds.includes(sp.id);
+                        return (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            onClick={() => togglePreparedSpell(sp.id)}
+                            className={`p-3 rounded-lg border text-left cursor-pointer ${
+                              selected
+                                ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                            }`}
+                          >
+                            <div className="flex items-baseline justify-between text-xs">
+                              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                                {sp.name}
+                              </span>
+                              <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                                {sp.school} · {sp.castingTime}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                              {sp.summary}
+                            </p>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="py-10 text-center space-y-2 border border-dashed border-[#DCD7CD] dark:border-[#2B3342] rounded-xl">
+                <Sparkles className="w-6 h-6 mx-auto text-[#78716C] dark:text-[#64748B]" />
+                <p className="text-sm font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+                  Sem conjuração no nível 1
+                </p>
+                <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                  Você pode avançar diretamente para o nome e resumo do personagem.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* PASSO 7: NOME E RESUMO */}
+        {step.id === 'resumo' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <label className="block space-y-1 sm:col-span-1">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Nome do personagem
+                </span>
+                <input
+                  type="text"
+                  autoFocus
+                  value={character.name}
+                  onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Ex.: Kaelen Pedralta"
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Jogador
+                </span>
+                <input
+                  type="text"
+                  value={character.playerName}
+                  onChange={(e) => onUpdateCharacter((p) => ({ ...p, playerName: e.target.value }))}
+                  placeholder="Seu nome"
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Tendência
+                </span>
+                <select
+                  value={character.alignment}
+                  onChange={(e) => onUpdateCharacter((p) => ({ ...p, alignment: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
+                >
+                  {COMPENDIUM.alignments.map((al) => (
+                    <option key={al} value={al}>
+                      {al}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="p-5 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-3">
+                <div>
+                  <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                    {character.name.trim() || 'Novo Herói'}
+                  </h2>
+                  <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                    {species?.name ?? '—'} · {cls?.name ?? '—'} · {background?.name ?? '—'} · Nível 1
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171]">
+                  Pronto para começar no Nível 1
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 text-center tabular-nums">
+                {ABILITY_ORDER.map((k) => (
+                  <div key={k} className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
+                    <span className="block text-[10px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
+                      {ABILITY_LABELS[k].short}
+                    </span>
+                    <span className="block font-mono text-lg font-bold text-[#7F1D1D] dark:text-[#F87171]">
+                      {formatModifier(computed.abilityModifiers[k])}
+                    </span>
+                    <span className="block font-mono text-xs">{computed.abilities[k]}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] tabular-nums text-xs">
+                <div>
+                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">PV Máx.</span>
+                  <span className="font-mono text-base font-bold">{computed.maxHp}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">CA</span>
+                  <span className="font-mono text-base font-bold">{computed.armorClass}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Iniciativa</span>
+                  <span className="font-mono text-base font-bold">{formatModifier(computed.initiative)}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Desloc.</span>
+                  <span className="font-mono text-base font-bold">
+                    {Math.round(computed.effectiveSpeedFeet * 0.3 * 10) / 10} m
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Carga</span>
+                  <span className="font-mono text-base font-bold">
+                    {formatKg(computed.encumbrance.totalCarriedKg)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Footer Nav */}
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => (stepIdx === 0 ? onCancel() : setStepIdx((i) => i - 1))}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          {stepIdx === 0 ? 'Voltar ao início' : 'Passo anterior'}
+        </button>
+
+        {stepIdx < WIZARD_STEPS.length - 1 ? (
+          <button
+            type="button"
+            onClick={() => setStepIdx((i) => i + 1)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+          >
+            Próximo: {WIZARD_STEPS[stepIdx + 1].shortLabel}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleFinish}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+          >
+            <Check className="w-4 h-4" />
+            Concluir e abrir ficha (Nível 1)
+          </button>
+        )}
+      </div>
+
+      {/* Modais de consulta somente leitura para níveis/círculos futuros */}
+      <ChoiceModal
+        open={spellPreviewOpen}
+        title={`Consulta de Magias Futuras (${cls?.name ?? 'Todas'})`}
+        subtitle="Apenas visualização — magias de 2º círculo ou superior são liberadas ao subir de nível."
+        items={futureSpellItems}
+        selectedIds={[]}
+        readOnly
+        readOnlyMessage="Modo consulta: estas magias ainda não estão disponíveis no nível 1. Você poderá prepará-las quando desbloquear os espaços correspondentes."
+        onClose={() => setSpellPreviewOpen(false)}
+        onConfirm={() => {}}
+      />
+
+      <ChoiceModal
+        open={subclassPreviewOpen}
+        title={`Subclasses de ${cls?.name ?? ''}`}
+        subtitle={`Desbloqueado no nível ${cls?.subclassUnlockLevel ?? 3}`}
+        items={futureSubclassItems}
+        selectedIds={[]}
+        readOnly
+        readOnlyMessage={`Modo consulta: a subclasse só pode ser escolhida quando você alcançar o nível ${cls?.subclassUnlockLevel ?? 3}.`}
+        onClose={() => setSubclassPreviewOpen(false)}
+        onConfirm={() => {}}
+      />
+
+      {classDetailOpen && cls && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Descrição completa de ${cls.name}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setClassDetailOpen(false);
+          }}
+        >
+          <div className="w-full max-w-5xl max-h-[90vh] bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between gap-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
+                Referência Completa — {cls.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => setClassDetailOpen(false)}
+                aria-label="Fechar"
+                className="p-1.5 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#232A37] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto slim-scroll">
+              <ClassFullDetail cls={cls} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

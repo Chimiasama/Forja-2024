@@ -4,16 +4,203 @@ import {
   Character,
   CharacterClass,
   CharacterFeatSelection,
+  CoinKey,
+  Coins,
   ComputedCharacter,
+  ComputedEncumbrance,
   ComputedWeaponAttack,
+  EncumbranceStatus,
   Feat,
+  InventoryItem,
+  RolledAbilityEntry,
   RollLogEntry,
+  SizeOption,
   SkillKey,
   Species,
   ValidationIssue,
   WeaponMasteryProperty,
 } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
+
+export const COIN_ORDER: CoinKey[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
+
+export const COIN_META: Record<CoinKey, { short: string; label: string; toCp: number; toGp: number }> = {
+  pp: { short: 'PL', label: 'Platina', toCp: 1000, toGp: 10 },
+  gp: { short: 'PO', label: 'Ouro', toCp: 100, toGp: 1 },
+  ep: { short: 'PE', label: 'Electrum', toCp: 50, toGp: 0.5 },
+  sp: { short: 'PP', label: 'Prata', toCp: 10, toGp: 0.1 },
+  cp: { short: 'PC', label: 'Cobre', toCp: 1, toGp: 0.01 },
+};
+
+const SIZE_CAPACITY_MULTIPLIER: Record<SizeOption, number> = {
+  Pequeno: 1,
+  Médio: 1,
+  Grande: 2,
+};
+
+export function roundKg(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function roundGp(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function formatKg(value: number): string {
+  return `${roundKg(value).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} kg`;
+}
+
+export function formatGp(value: number): string {
+  return `${roundGp(value).toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} PO`;
+}
+
+export function coinsToCp(coins: Coins): number {
+  return (
+    Math.max(0, coins.pp || 0) * 1000 +
+    Math.max(0, coins.gp || 0) * 100 +
+    Math.max(0, coins.ep || 0) * 50 +
+    Math.max(0, coins.sp || 0) * 10 +
+    Math.max(0, coins.cp || 0)
+  );
+}
+
+export function coinsToGp(coins: Coins): number {
+  return roundGp(coinsToCp(coins) / 100);
+}
+
+export function calculateCoinCount(coins: Coins): number {
+  return (
+    Math.max(0, Math.floor(coins.pp || 0)) +
+    Math.max(0, Math.floor(coins.gp || 0)) +
+    Math.max(0, Math.floor(coins.ep || 0)) +
+    Math.max(0, Math.floor(coins.sp || 0)) +
+    Math.max(0, Math.floor(coins.cp || 0))
+  );
+}
+
+/** Regra D&D 2024: 50 moedas pesam 1 lb (~0,5 kg), ou seja, 0,01 kg por moeda. */
+export function calculateCoinWeightKg(coins: Coins): number {
+  return roundKg(calculateCoinCount(coins) * 0.01);
+}
+
+/** Consolida moedas para a maior denominação (opcionalmente usando Platina e Electrum). */
+export function consolidateCoins(coins: Coins, includePlatinum = false): Coins {
+  let rem = Math.max(0, Math.round(coinsToCp(coins)));
+  const pp = includePlatinum ? Math.floor(rem / 1000) : 0;
+  rem -= pp * 1000;
+  const gp = Math.floor(rem / 100);
+  rem -= gp * 100;
+  const sp = Math.floor(rem / 10);
+  rem -= sp * 10;
+  const cp = rem;
+  return { pp, gp, ep: 0, sp, cp };
+}
+
+/** Aplica um ganho ou gasto de moedas; ao gastar com troco automático, converte de moedas maiores se preciso. */
+export function applyCoinTransaction(
+  coins: Coins,
+  coin: CoinKey,
+  delta: number,
+  autoMakeChange = true
+): { ok: boolean; coins: Coins; error?: string } {
+  const safeDelta = Math.round(delta);
+  if (safeDelta === 0) return { ok: true, coins };
+
+  if (safeDelta > 0) {
+    return {
+      ok: true,
+      coins: { ...coins, [coin]: Math.max(0, (coins[coin] || 0) + safeDelta) },
+    };
+  }
+
+  const cost = Math.abs(safeDelta);
+  const current = coins[coin] || 0;
+  if (current >= cost) {
+    return {
+      ok: true,
+      coins: { ...coins, [coin]: current - cost },
+    };
+  }
+
+  if (!autoMakeChange) {
+    return {
+      ok: false,
+      coins,
+      error: `Saldo insuficiente de ${COIN_META[coin].label} (${current} disponíveis).`,
+    };
+  }
+
+  const totalCp = coinsToCp(coins);
+  const costCp = cost * COIN_META[coin].toCp;
+  if (totalCp < costCp) {
+    return {
+      ok: false,
+      coins,
+      error: `Saldo total insuficiente (precisa de ${formatGp(costCp / 100)}, tem ${formatGp(totalCp / 100)}).`,
+    };
+  }
+
+  let rem = Math.round(totalCp - costCp);
+  const gp = Math.floor(rem / 100);
+  rem -= gp * 100;
+  const sp = Math.floor(rem / 10);
+  rem -= sp * 10;
+  const cp = rem;
+  return { ok: true, coins: { pp: 0, gp, ep: 0, sp, cp } };
+}
+
+/** Garante compatibilidade com fichas antigas salvas no localStorage ou importadas via JSON. */
+export function normalizeCharacter(raw: Character): Character {
+  const defaultContainers = COMPENDIUM.defaultContainers.map((c) => ({ ...c }));
+  const containers =
+    Array.isArray(raw.containers) && raw.containers.length > 0 ? raw.containers : defaultContainers;
+  const fallbackContainerId = containers[0]?.id ?? 'mochila';
+
+  const normalizedItems: InventoryItem[] = Array.isArray(raw.inventoryItems)
+    ? (raw.inventoryItems as Array<string | InventoryItem>).map((entry, idx) => {
+        if (typeof entry === 'string') {
+          const match = COMPENDIUM.gearCatalog.find(
+            (g) => g.name.toLowerCase() === entry.toLowerCase()
+          );
+          return {
+            id: `item-mig-${idx}-${entry.slice(0, 6).replace(/\s+/g, '')}`,
+            name: entry,
+            category: match?.category ?? 'Equipamento',
+            quantity: 1,
+            weightKg: match?.weightKg ?? 0.5,
+            valueGp: match?.costGp ?? 0,
+            containerId: fallbackContainerId === 'corpo' ? (containers[1]?.id ?? 'corpo') : fallbackContainerId,
+          };
+        }
+        return {
+          ...entry,
+          quantity: Math.max(0, Number(entry.quantity) || 0),
+          weightKg: Math.max(0, Number(entry.weightKg) || 0),
+          valueGp: Math.max(0, Number(entry.valueGp) || 0),
+          containerId: containers.some((c) => c.id === entry.containerId)
+            ? entry.containerId
+            : fallbackContainerId,
+        };
+      })
+    : [];
+
+  return {
+    ...raw,
+    containers,
+    inventoryItems: normalizedItems,
+    coins: {
+      pp: Math.max(0, Math.floor(raw.coins?.pp ?? 0)),
+      gp: Math.max(0, Math.floor(raw.coins?.gp ?? 0)),
+      ep: Math.max(0, Math.floor(raw.coins?.ep ?? 0)),
+      sp: Math.max(0, Math.floor(raw.coins?.sp ?? 0)),
+      cp: Math.max(0, Math.floor(raw.coins?.cp ?? 0)),
+    },
+    encumbranceSettings: {
+      useVariantEncumbrance: Boolean(raw.encumbranceSettings?.useVariantEncumbrance),
+      countCoinWeight: raw.encumbranceSettings?.countCoinWeight !== false,
+    },
+  };
+}
 
 export const ABILITY_LABELS: Record<AbilityKey, { full: string; short: string }> = {
   str: { full: 'Força', short: 'FOR' },
@@ -40,15 +227,59 @@ export const POINT_BUY_COSTS: Record<number, number> = {
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
 
+export function isValidStandardArray(abilities: Record<AbilityKey, number>): boolean {
+  const vals = ABILITY_ORDER.map((k) => abilities[k]).sort((a, b) => b - a);
+  return STANDARD_ARRAY.every((expected, idx) => vals[idx] === expected);
+}
+
+export function rollAbilityPool4d6(): RolledAbilityEntry[] {
+  return Array.from({ length: 6 }, (_, idx) => {
+    const dice = Array.from({ length: 4 }, () => Math.floor(Math.random() * 6) + 1);
+    const minVal = Math.min(...dice);
+    const total = dice.reduce((s, d) => s + d, 0) - minVal;
+    return { id: idx, dice, dropped: minVal, total };
+  });
+}
+
+export function resolveEffectiveRollMode(
+  manualMode: 'normal' | 'vantagem' | 'desvantagem',
+  autoSources: { advReasons?: string[]; disReasons?: string[] }
+): { mode: 'normal' | 'vantagem' | 'desvantagem'; note?: string } {
+  const adv = [...(autoSources.advReasons ?? [])];
+  const dis = [...(autoSources.disReasons ?? [])];
+  if (manualMode === 'vantagem') adv.push('Manual');
+  if (manualMode === 'desvantagem') dis.push('Manual');
+
+  if (adv.length > 0 && dis.length > 0) {
+    return {
+      mode: 'normal',
+      note: `Vantagem (${adv.join(', ')}) e Desvantagem (${dis.join(', ')}) se anulam`,
+    };
+  }
+  if (adv.length > 0) {
+    return {
+      mode: 'vantagem',
+      note: `Vantagem (${adv.join(', ')})`,
+    };
+  }
+  if (dis.length > 0) {
+    return {
+      mode: 'desvantagem',
+      note: `Desvantagem (${dis.join(', ')})`,
+    };
+  }
+  return { mode: 'normal' };
+}
+
 export const WEAPON_MASTERY_DESCRIPTIONS: Record<WeaponMasteryProperty, string> = {
-  Afastar: 'Ao acertar uma criatura Grande ou menor, pode empurrá-la até 3 m (10 pés) em linha reta.',
-  Ágil: 'Ao realizar um ataque extra com uma arma Leve diferente, pode fazê-lo como parte da mesma ação Atacar (1x por turno).',
-  Atrapalhar: 'Ao acertar uma criatura, ela tem Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
-  Derrubar: 'Ao acertar, pode forçar salvaguarda de Constituição (CD 8 + modif. + prof.) ou a criatura fica Caída.',
-  Lentificar: 'Ao acertar e causar dano, reduz o deslocamento da criatura em 3 m (10 pés) até o início do seu próximo turno.',
-  Mínimo: 'Mesmo se errar o ataque, causa dano igual ao modificador de atributo usado (mesmo tipo da arma).',
-  Trespassar: 'Ao acertar, pode realizar 1 ataque corpo a corpo contra outra criatura a até 1,5 m (sem somar modif. no dano).',
-  Vexar: 'Ao acertar e causar dano, ganha Vantagem na próxima jogada de ataque contra a mesma criatura até o fim do seu próximo turno.',
+  Afligir: 'Se atingir uma criatura e causar dano, você tem Vantagem na próxima jogada de ataque contra essa criatura antes do final do seu próximo turno.',
+  Ágil: 'Ao realizar o ataque adicional da propriedade Leve, você pode fazê-lo como parte da ação Atacar em vez de uma Ação Bônus (1x por turno).',
+  Derrubar: 'Ao atingir, pode forçar salvaguarda de Constituição (CD 8 + modif. de ataque + BP). Se falhar, a criatura fica Caída.',
+  Drenar: 'Se atingir uma criatura, ela tem Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
+  Empurrar: 'Se atingir uma criatura Grande ou menor, pode empurrá-la até 3 m (10 pés) para longe de você.',
+  Garantido: 'Se sua jogada de ataque errar, você ainda pode causar dano igual ao modificador de atributo usado no ataque (mesmo tipo da arma).',
+  Lentidão: 'Se atingir e causar dano, reduz o Deslocamento da criatura em 3 m (10 pés) até o início do seu próximo turno (não acumula).',
+  Trespassar: 'Ao atingir corpo a corpo, pode fazer 1 ataque extra com a mesma arma contra outra criatura a até 1,5 m da primeira (sem somar modif. no dano, 1x por turno).',
 };
 
 // Tabela padrão de Conjuração Completa (D&D 2024)
@@ -293,7 +524,9 @@ export function computeCharacter(character: Character): ComputedCharacter {
   });
 
   // Exaustão 2024: -2 em todos os Testes de D20 por nível, -5 pés (1,5 m) de deslocamento por nível
-  const exhaustionLevel = Math.max(0, Math.min(6, character.exhaustionLevel ?? 0));
+  const rawExhaustion = Math.max(0, Math.min(6, character.exhaustionLevel ?? 0));
+  const hasExhaustionFlag = (character.conditions ?? []).includes('exaustao');
+  const exhaustionLevel = rawExhaustion > 0 ? rawExhaustion : hasExhaustionFlag ? 1 : 0;
   const exhaustionPenalty = exhaustionLevel * 2;
   const exhaustionSpeedPenaltyFeet = exhaustionLevel * 5;
 
@@ -344,24 +577,86 @@ export function computeCharacter(character: Character): ComputedCharacter {
         : avgGain;
     baseHp += Math.max(1, dieGain + conMod);
   }
-  const maxHp = Math.max(1, baseHp + speciesHpBonus + featHpBonus);
+  // Bônus de PV de Subclasse: Feitiçaria Dracônica (nível 3+: +3 e +1 por nível acima do 3 = +nível total)
+  const draconicHpBonus =
+    cls?.id === 'feiticeiro' && subclass?.id === 'feiticaria-draconica' && character.level >= 3
+      ? character.level
+      : 0;
+  // Dádiva da Fortitude (Cap. 5 p. 210): +40 PV máximos
+  const epicFortitudeHpBonus = activeFeats.some((f) => f.id === 'dadiva-da-fortitude') ? 40 : 0;
+  const maxHp = Math.max(1, baseHp + speciesHpBonus + featHpBonus + draconicHpBonus + epicFortitudeHpBonus);
 
-  // Classe de Armadura (CA)
+  // Treinamento com Armaduras e Escudo (Cap. 6 p. 219 / Apêndice C p. 376)
   const armor = COMPENDIUM.armors.find((a) => a.id === character.equippedArmorId && a.category !== 'Escudo');
+  const hasArmorTraining = (cat: 'Leve' | 'Média' | 'Pesada' | 'Escudo'): boolean => {
+    const classList = cls?.armorTraining ?? [];
+    if (cat === 'Leve') {
+      return classList.includes('Leves') || activeFeats.some((f) => f.id === 'especialista-em-armaduras-leves');
+    }
+    if (cat === 'Média') {
+      return classList.includes('Médias') || activeFeats.some((f) => f.id === 'especialista-em-armaduras-medias');
+    }
+    if (cat === 'Pesada') {
+      return classList.includes('Pesadas') || activeFeats.some((f) => f.id === 'especialista-em-armaduras-pesadas');
+    }
+    return classList.includes('Escudos') || activeFeats.some((f) => f.id === 'especialista-em-armaduras-leves');
+  };
+  const armorProficiencyMissing = Boolean(armor && !hasArmorTraining(armor.category));
+  const shieldProficiencyMissing = Boolean(character.hasShield && !hasArmorTraining('Escudo'));
+  const hasMediumArmorMaster = activeFeats.some((f) => f.id === 'mestre-em-armaduras-medias');
+
+  // Classe de Armadura (CA) — inclui Defesas sem Armadura oficiais D&D 2024
   let armorClass = 10 + abilityModifiers.dex;
   let armorClassFormula = `10 + DES (${formatModifier(abilityModifiers.dex)})`;
+
   if (armor) {
+    const effectiveDexCap =
+      armor.category === 'Média' && hasMediumArmorMaster && abilities.dex >= 16
+        ? 3
+        : armor.dexCap;
     const dexPart = armor.addDex
-      ? armor.dexCap !== undefined
-        ? Math.min(armor.dexCap, abilityModifiers.dex)
+      ? effectiveDexCap !== undefined
+        ? Math.min(effectiveDexCap, abilityModifiers.dex)
         : abilityModifiers.dex
       : 0;
     armorClass = armor.baseAc + dexPart;
     armorClassFormula = `${armor.name} (${armor.baseAc})${
       armor.addDex ? ` + DES (${formatModifier(dexPart)})` : ''
     }`;
+  } else {
+    // Escolhe o maior cálculo base sem armadura (regra Apêndice C: não se acumula fórmulas base)
+    const candidates: { ac: number; formula: string }[] = [
+      { ac: 10 + abilityModifiers.dex, formula: `10 + DES (${formatModifier(abilityModifiers.dex)})` },
+    ];
+    if (cls?.id === 'barbaro') {
+      candidates.push({
+        ac: 10 + abilityModifiers.dex + abilityModifiers.con,
+        formula: `Defesa sem Armadura (Bárbaro): 10 + DES (${formatModifier(abilityModifiers.dex)}) + CON (${formatModifier(abilityModifiers.con)})`,
+      });
+    }
+    if (cls?.id === 'monge' && !character.hasShield) {
+      candidates.push({
+        ac: 10 + abilityModifiers.dex + abilityModifiers.wis,
+        formula: `Defesa sem Armadura (Monge): 10 + DES (${formatModifier(abilityModifiers.dex)}) + SAB (${formatModifier(abilityModifiers.wis)})`,
+      });
+    }
+    if (cls?.id === 'feiticeiro' && subclass?.id === 'feiticaria-draconica' && character.level >= 3) {
+      candidates.push({
+        ac: 10 + abilityModifiers.dex + abilityModifiers.cha,
+        formula: `Resiliência Dracônica: 10 + DES (${formatModifier(abilityModifiers.dex)}) + CAR (${formatModifier(abilityModifiers.cha)})`,
+      });
+    }
+    if (cls?.id === 'bardo' && subclass?.id === 'colegio-danca' && character.level >= 3 && !character.hasShield) {
+      candidates.push({
+        ac: 10 + abilityModifiers.dex + abilityModifiers.cha,
+        formula: `Defesa sem Armadura (Dança): 10 + DES (${formatModifier(abilityModifiers.dex)}) + CAR (${formatModifier(abilityModifiers.cha)})`,
+      });
+    }
+    const best = candidates.reduce((a, b) => (b.ac > a.ac ? b : a));
+    armorClass = best.ac;
+    armorClassFormula = best.formula;
   }
-  if (character.hasShield) {
+  if (character.hasShield && !shieldProficiencyMissing) {
     armorClass += 2;
     armorClassFormula += ' + Escudo (+2)';
   }
@@ -370,6 +665,105 @@ export function computeCharacter(character: Character): ComputedCharacter {
     armorClass += defenseBonus;
     armorClassFormula += ` + Defesa (+${defenseBonus})`;
   }
+  const armorStrengthPenaltyFeet =
+    armor?.minStrength && abilities.str < armor.minStrength && species?.id !== 'anao' ? 10 : 0;
+  const armorStealthDisadvantage = Boolean(armor?.stealthDisadvantage);
+
+  // Cálculo automático de Inventário, Peso de Carga e Moedas (D&D 2024)
+  const droppedContainerIds = new Set(
+    (character.containers ?? []).filter((c) => c.dropped).map((c) => c.id)
+  );
+  const equippedArmorWeight = armor?.weightKg ?? 0;
+  const equippedShieldWeight = character.hasShield ? COMPENDIUM.shieldStats.weightKg : 0;
+  const equippedWeaponsWeight = character.equippedWeaponIds.reduce((sum, id) => {
+    const w = COMPENDIUM.weapons.find((wp) => wp.id === id);
+    return sum + (w?.weightKg ?? 0);
+  }, 0);
+  const equippedGearWeightKg = roundKg(
+    equippedArmorWeight + equippedShieldWeight + equippedWeaponsWeight
+  );
+
+  // Evita dupla contagem caso o item também esteja listado no inventário via catalogRefId ou nome igual
+  const equippedWeaponValue = character.equippedWeaponIds.reduce((sum, id) => {
+    const w = COMPENDIUM.weapons.find((wp) => wp.id === id);
+    return sum + (w?.costGp ?? 0);
+  }, 0);
+  const equippedArmorValue = (armor?.costGp ?? 0) + (character.hasShield ? COMPENDIUM.shieldStats.costGp : 0);
+
+  let inventoryWeightKg = 0;
+  let totalStoredKg = 0;
+  let totalItemsGp = equippedWeaponValue + equippedArmorValue;
+  let attunedCount = 0;
+
+  for (const item of character.inventoryItems ?? []) {
+    const lineWeight = item.weightKg * item.quantity;
+    const lineValue = item.valueGp * item.quantity;
+    if (item.attuned) attunedCount += 1;
+    totalItemsGp += lineValue;
+    if (droppedContainerIds.has(item.containerId)) {
+      totalStoredKg += lineWeight;
+    } else {
+      inventoryWeightKg += lineWeight;
+    }
+  }
+
+  const coins = character.coins ?? { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+  const totalCoinCount = calculateCoinCount(coins);
+  const rawCoinWeightKg = calculateCoinWeightKg(coins);
+  const coinWeightKg = character.encumbranceSettings?.countCoinWeight === false ? 0 : rawCoinWeightKg;
+  const totalCoinsGp = coinsToGp(coins);
+  const totalWealthGp = roundGp(totalCoinsGp + totalItemsGp);
+
+  const totalCarriedKg = roundKg(equippedGearWeightKg + inventoryWeightKg + coinWeightKg);
+  const baseSizeMultiplier = SIZE_CAPACITY_MULTIPLIER[character.chosenSize] ?? 1;
+  // Golias — Porte Poderoso: conta como um tamanho maior ao determinar capacidade de carga
+  const sizeMultiplier = species?.id === 'golias' ? Math.max(baseSizeMultiplier, 2) : baseSizeMultiplier;
+  // Sistema métrico oficial PT-BR (Apêndice C, p. 364): Pequeno/Médio = FOR × 7 kg (carregar) / FOR × 13,5 kg (arrastar); Grande = 13,5 / 27 kg
+  const carryPerStr = sizeMultiplier >= 2 ? 13.5 : 7;
+  const dragPerStr = sizeMultiplier >= 2 ? 27 : 13.5;
+  const carryingCapacityKg = roundKg(abilities.str * carryPerStr);
+  const dragLiftPushKg = roundKg(abilities.str * dragPerStr);
+  const encumberedThresholdKg = roundKg(abilities.str * 2.5 * sizeMultiplier);
+  const heavilyEncumberedThresholdKg = roundKg(abilities.str * 5 * sizeMultiplier);
+
+  const useVariant = Boolean(character.encumbranceSettings?.useVariantEncumbrance);
+  let encStatus: EncumbranceStatus = 'normal';
+  let encSpeedPenaltyFeet = 0;
+  let disadvantageOnPhysical = false;
+
+  if (totalCarriedKg > carryingCapacityKg) {
+    encStatus = 'excesso';
+    disadvantageOnPhysical = useVariant;
+  } else if (useVariant && totalCarriedKg > heavilyEncumberedThresholdKg) {
+    encStatus = 'muito_sobrecarregado';
+    encSpeedPenaltyFeet = 20;
+    disadvantageOnPhysical = true;
+  } else if (useVariant && totalCarriedKg > encumberedThresholdKg) {
+    encStatus = 'sobrecarregado';
+    encSpeedPenaltyFeet = 10;
+  }
+
+  const encumbrance: ComputedEncumbrance = {
+    equippedGearWeightKg,
+    inventoryWeightKg: roundKg(inventoryWeightKg),
+    coinWeightKg,
+    totalCoinCount,
+    totalCarriedKg,
+    totalStoredKg: roundKg(totalStoredKg),
+    sizeMultiplier,
+    carryingCapacityKg,
+    dragLiftPushKg,
+    encumberedThresholdKg,
+    heavilyEncumberedThresholdKg,
+    status: encStatus,
+    speedPenaltyFeet: encSpeedPenaltyFeet,
+    disadvantageOnPhysical,
+    totalCoinsGp,
+    totalItemsGp: roundGp(totalItemsGp),
+    totalWealthGp,
+    attunedCount,
+    attunedMax: 3,
+  };
 
   // Iniciativa (D&D 2024: Alerta soma Bônus de Proficiência!)
   const hasAlert = activeFeats.some((f) => f.grantsInitiativeProficiency);
@@ -378,9 +772,96 @@ export function computeCharacter(character: Character): ComputedCharacter {
     hasAlert ? ` + Alerta (+${pb})` : ''
   }${exhaustionPenalty > 0 ? ` − Exaustão (${exhaustionPenalty})` : ''}`;
 
-  // Deslocamento
-  const speedFeet = species?.baseSpeed ?? 30;
-  const effectiveSpeedFeet = Math.max(0, speedFeet - exhaustionSpeedPenaltyFeet);
+  // Condições ativas (Apêndice C)
+  const activeConditionIds = Array.from(
+    new Set([
+      ...(character.conditions ?? []),
+      ...(exhaustionLevel > 0 ? ['exaustao'] : []),
+    ])
+  );
+  const activeConditionDefs = activeConditionIds
+    .map((id) => COMPENDIUM.conditions.find((c) => c.id === id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+  const speedZeroBy = activeConditionDefs.filter((c) => c.setsSpeedZero).map((c) => c.name);
+  const incapacitated = activeConditionDefs.some((c) => c.incapacitated);
+  const disadvantageAttacks = activeConditionDefs.some((c) => c.disadvantageAttacks);
+  const advantageAttacksAgainst = activeConditionDefs.some((c) => c.advantageAttacksAgainst);
+  const disadvantageAbilityChecks = activeConditionDefs.some((c) => c.disadvantageAbilityChecks);
+  const autoFailStrDexSaves = activeConditionDefs.some((c) => c.autoFailStrDexSaves);
+  const autoCritWithin1_5m = activeConditionDefs.some((c) => c.autoCritWithin1_5m);
+  const disadvantageDexSaves = activeConditionDefs.some((c) => c.disadvantageDexSaves);
+  const isInvisible = activeConditionIds.includes('invisivel');
+
+  const conditionAlerts: string[] = [];
+  if (speedZeroBy.length > 0) conditionAlerts.push(`Deslocamento 0 (${speedZeroBy.join(', ')})`);
+  if (exhaustionLevel >= 6) conditionAlerts.push('Exaustão 6: MORTO');
+  else if (exhaustionLevel > 0) conditionAlerts.push(`Exaustão ${exhaustionLevel}: −${exhaustionPenalty} em D20, −${feetToMeters(exhaustionSpeedPenaltyFeet)} m`);
+  if (incapacitated) conditionAlerts.push('Incapacitado: sem ações/reações; perde Concentração; Desv. em Iniciativa');
+  if (autoFailStrDexSaves) conditionAlerts.push('Falha automática em SG de FOR e DES');
+  else if (disadvantageDexSaves) conditionAlerts.push('Desvantagem em SG de DES');
+  if (disadvantageAttacks) conditionAlerts.push('Desvantagem nas suas jogadas de ataque');
+  if (disadvantageAbilityChecks) conditionAlerts.push('Desvantagem em testes de atributo');
+  if (advantageAttacksAgainst) conditionAlerts.push('Ataques contra você têm Vantagem');
+  if (isInvisible) conditionAlerts.push('Invisível: Vantagem em ataques e Iniciativa');
+  if (autoCritWithin1_5m) conditionAlerts.push('Acertos a até 1,5 m são Críticos automáticos');
+  if (armorProficiencyMissing) conditionAlerts.push('Armadura sem treinamento: Desv. em Testes D20 de FOR/DES e sem conjuração');
+  if (shieldProficiencyMissing) conditionAlerts.push('Escudo sem treinamento: bônus +2 CA não aplicado');
+
+  const conditionEffects: ComputedCharacter['conditionEffects'] = {
+    activeIds: activeConditionIds,
+    speedZero: speedZeroBy.length > 0 || exhaustionLevel >= 6,
+    speedZeroBy,
+    incapacitated,
+    disadvantageAttacks,
+    advantageAttacksAgainst,
+    disadvantageAbilityChecks,
+    autoFailStrDexSaves,
+    autoCritWithin1_5m,
+    disadvantageDexSaves,
+    isInvisible,
+    alerts: conditionAlerts,
+  };
+
+  // Deslocamento e Visão no Escuro (considera Linhagem + Bárbaro + Monge + Guardião + Condições)
+  const lineage = species?.lineages?.find((l) => l.id === character.lineageId);
+  const darkvisionFeet = lineage?.overrideDarkvisionFeet ?? species?.darkvision ?? 0;
+  let classSpeedBonusFeet = 0;
+  const isHeavyArmor = armor?.category === 'Pesada';
+  if (cls?.id === 'barbaro' && character.level >= 5 && !isHeavyArmor) {
+    classSpeedBonusFeet += 10;
+  }
+  if (cls?.id === 'monge' && !armor && !character.hasShield) {
+    if (character.level >= 18) classSpeedBonusFeet += 30;
+    else if (character.level >= 14) classSpeedBonusFeet += 25;
+    else if (character.level >= 10) classSpeedBonusFeet += 20;
+    else if (character.level >= 6) classSpeedBonusFeet += 15;
+    else if (character.level >= 2) classSpeedBonusFeet += 10;
+  }
+  if (cls?.id === 'guardiao' && character.level >= 6 && !isHeavyArmor) {
+    classSpeedBonusFeet += 10;
+  }
+  // Talentos e traços que aumentam deslocamento
+  if (activeFeats.some((f) => f.id === 'velocista')) classSpeedBonusFeet += 10;
+  if (activeFeats.some((f) => f.id === 'dadiva-da-velocidade')) classSpeedBonusFeet += 30;
+  if (species?.id === 'golias' && character.activeToggles?.['forma-grande']) classSpeedBonusFeet += 10;
+  const speedFeet = (lineage?.overrideSpeedFeet ?? species?.baseSpeed ?? 30) + classSpeedBonusFeet;
+  const rawEffectiveSpeed =
+    encStatus === 'excesso'
+      ? 5
+      : Math.max(0, speedFeet - exhaustionSpeedPenaltyFeet - armorStrengthPenaltyFeet - encSpeedPenaltyFeet);
+  const effectiveSpeedFeet = conditionEffects.speedZero ? 0 : rawEffectiveSpeed;
+
+  // Magias de Linhagem (ex.: Linhagem Élfica: nível 1 truque, nível 3 e 5 magias)
+  const lineageAbility: AbilityKey = character.lineageSpellcastingAbility ?? 'int';
+  const lineageAbilityMod = abilityModifiers[lineageAbility];
+  const lineageSpells = (lineage?.spellsByLevel ?? []).map((entry) => ({
+    ...entry,
+    unlocked: character.level >= entry.level,
+    ability: lineageAbility,
+    saveDc: 8 + pb + lineageAbilityMod,
+    attackBonus: pb + lineageAbilityMod - exhaustionPenalty,
+  }));
 
   // Maestria de Armas (D&D 2024)
   const latestProgRow = cls?.progression
@@ -392,12 +873,29 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const hasSpellcasting = Boolean(cls?.spellcasting);
   const spellAbility: AbilityKey = cls?.spellcasting?.ability ?? 'int';
   const spellAbilityMod = abilityModifiers[spellAbility];
-  const slots = cls ? getSpellSlotsForClass(cls, character.level) : {};
+  const baseSlots = cls ? getSpellSlotsForClass(cls, character.level) : {};
+  const extraSlots = character.extraSpellSlots ?? {};
+  const slots: Record<number, number> = { ...baseSlots };
+  for (const [cStr, amt] of Object.entries(extraSlots)) {
+    const c = Number(cStr);
+    if (amt > 0) slots[c] = (slots[c] ?? 0) + amt;
+  }
+  const innateSorceryActive = cls?.id === 'feiticeiro' && Boolean(character.innateSorceryActive);
   const maxCantrips = latestProgRow?.cantripsKnown ?? 0;
   const maxPreparedSpells = latestProgRow?.preparedSpells ?? 0;
 
   // Ataques com armas
   const duelingBonus = activeFeats.reduce((sum, f) => sum + (f.grantsDuelingDamageBonus ?? 0), 0);
+  const hasArchery = activeFeats.some((f) => f.id === 'arquearia');
+  const hasThrownFighting = activeFeats.some((f) => f.id === 'combate-com-armas-de-arremesso');
+  const isRaging = cls?.id === 'barbaro' && Boolean(character.activeToggles?.['furia']) && !isHeavyArmor;
+  const rageDamageBonus = isRaging
+    ? character.level >= 16
+      ? 4
+      : character.level >= 9
+        ? 3
+        : 2
+    : 0;
   const masterySet = new Set(character.masteryWeaponIds);
   const weaponAttacks: ComputedWeaponAttack[] = character.equippedWeaponIds
     .map((id) => COMPENDIUM.weapons.find((w) => w.id === id))
@@ -417,13 +915,25 @@ export function computeCharacter(character: Character): ComputedCharacter {
           if (lower.includes('marciais') && isMartial) return true;
           if (lower.includes('simples') && !isMartial) return true;
           return lower.includes(weapon.name.toLowerCase());
-        })
+        }) ||
+          (isMartial && activeFeats.some((f) => f.id === 'treinamento-com-armas-marciais'))
       );
-      const attackBonus = abilityModifiers[abilityUsed] + (isProficient ? pb : 0) - exhaustionPenalty;
+      const archeryBonus = hasArchery && weapon.ranged ? 2 : 0;
+      const attackBonus = abilityModifiers[abilityUsed] + (isProficient ? pb : 0) + archeryBonus - exhaustionPenalty;
       const appliesDueling =
         duelingBonus > 0 && !weapon.ranged && !weapon.properties.includes('Duas Mãos');
-      const damageBonus = abilityModifiers[abilityUsed] + (appliesDueling ? duelingBonus : 0);
+      const appliesThrown =
+        hasThrownFighting && weapon.properties.some((p) => p.toLowerCase().includes('arremesso'));
+      const rageBonusApplied = !weapon.ranged && abilityUsed === 'str' ? rageDamageBonus : 0;
+      const damageBonus =
+        abilityModifiers[abilityUsed] +
+        (appliesDueling ? duelingBonus : 0) +
+        (appliesThrown ? 2 : 0) +
+        rageBonusApplied;
       const isMastered = masterySet.has(weapon.id);
+      // Cap. 6 p. 214: Arma Pesada corpo a corpo requer FOR 13; à distância requer DES 13
+      const isHeavy = weapon.properties.some((p) => p.toLowerCase().includes('pesada'));
+      const heavyWeaponDisadvantage = isHeavy && (weapon.ranged ? abilities.dex < 13 : abilities.str < 13);
 
       return {
         weapon,
@@ -435,6 +945,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
         isProficient,
         isMastered,
         masteryDescription: WEAPON_MASTERY_DESCRIPTIONS[weapon.mastery],
+        heavyWeaponDisadvantage,
+        rageBonusApplied: rageBonusApplied > 0 ? rageBonusApplied : undefined,
       };
     });
 
@@ -496,6 +1008,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
       message: `Compra de Pontos excedeu o limite em ${Math.abs(pointBuyRemaining)} ponto(s).`,
     });
   }
+  if (character.abilityMethod === 'standard_array' && !isValidStandardArray(character.baseAbilities)) {
+    issues.push({
+      id: 'std-invalid',
+      step: 5,
+      severity: 'pendente',
+      message: 'Na Matriz Padrão, distribua exatamente os valores 15, 14, 13, 12, 10 e 8 sem repetir.',
+    });
+  }
   for (const slot of requiredFeatSlots) {
     const sel = character.featSelections.find((f) => f.slotId === slot.slotId);
     if (!sel || (!sel.featId && !sel.isAsi)) {
@@ -513,6 +1033,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
       step: 7,
       severity: 'pendente',
       message: `Escolha mais ${cls.skillChoiceCount - character.classSkillChoices.length} perícia(s) da classe.`,
+    });
+  }
+  if (species?.extraSkillChoiceCount && character.speciesSkillChoices.length < species.extraSkillChoiceCount) {
+    issues.push({
+      id: 'species-skills',
+      step: 2,
+      severity: 'pendente',
+      message: `Escolha ${species.extraSkillChoiceCount - character.speciesSkillChoices.length} perícia(s) de ${species.extraSkillChoiceLabel ?? species.name}.`,
     });
   }
   if (maxWeaponMasteries > 0 && character.masteryWeaponIds.length < maxWeaponMasteries) {
@@ -551,13 +1079,22 @@ export function computeCharacter(character: Character): ComputedCharacter {
     hitDie,
     armorClass,
     armorClassFormula,
+    armorStrengthPenaltyFeet,
+    armorStealthDisadvantage,
+    armorProficiencyMissing,
+    shieldProficiencyMissing,
+    rageDamageBonus,
     initiative,
     initiativeFormula,
     speedFeet,
     speedMeters: feetToMeters(speedFeet),
+    darkvisionFeet,
     exhaustionPenalty,
     exhaustionSpeedPenaltyFeet,
     effectiveSpeedFeet,
+    conditionEffects,
+    encumbrance,
+    lineageSpells,
     savingThrows,
     skills,
     passivePerception: skills.perception.passive,
@@ -566,12 +1103,15 @@ export function computeCharacter(character: Character): ComputedCharacter {
     spellcasting: {
       ability: spellAbility,
       abilityMod: spellAbilityMod,
-      saveDc: 8 + pb + spellAbilityMod,
+      saveDc: 8 + pb + spellAbilityMod + (innateSorceryActive ? 1 : 0),
       attackBonus: pb + spellAbilityMod - exhaustionPenalty,
       maxCantrips,
       maxPreparedSpells,
       slots,
+      baseSlots,
+      extraSlots,
       hasSpellcasting,
+      innateSorceryActive,
     },
     weaponAttacks,
     maxWeaponMasteries,
@@ -623,12 +1163,30 @@ export function rollDice(
   };
 }
 
-export function rollDamageExpression(label: string, diceExpr: string, modifier: number): RollLogEntry {
+export function rollDamageExpression(
+  label: string,
+  diceExpr: string,
+  modifier: number,
+  isCrit = false
+): RollLogEntry {
   const match = diceExpr.trim().match(/^(\d+)d(\d+)$/i);
   if (!match) {
-    return rollDice(label, 1, 6, modifier, 'normal');
+    return rollDice(label, isCrit ? 2 : 1, 6, modifier, 'normal');
   }
-  return rollDice(label, Number(match[1]), Number(match[2]), modifier, 'normal');
+  const count = Number(match[1]) * (isCrit ? 2 : 1);
+  const entry = rollDice(
+    isCrit ? `${label} (CRÍTICO)` : label,
+    count,
+    Number(match[2]),
+    modifier,
+    'normal'
+  );
+  if (isCrit) {
+    entry.detail = `Acerto Crítico: dados dobrados (${count}d${match[2]} [${entry.rolls.join(', ')}])${
+      modifier === 0 ? '' : modifier > 0 ? ` + ${modifier}` : ` ${modifier}`
+    }`;
+  }
+  return entry;
 }
 
 export function createBlankCharacter(): Character {
@@ -683,8 +1241,16 @@ export function createBlankCharacter(): Character {
     masteryWeaponIds: ['espada-longa', 'arco-longo', 'machadinha'],
     equippedArmorId: 'cota-de-malha',
     hasShield: true,
-    inventoryItems: ['Mochila', 'Rações (10 dias)', 'Corda de cânhamo (15 m)', 'Cantil', 'Kit de curandeiro'],
-    coins: { pp: 0, gp: 15, sp: 0, cp: 0 },
+    containers: COMPENDIUM.defaultContainers.map((c) => ({ ...c })),
+    inventoryItems: [
+      { id: 'item-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
+      { id: 'item-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 10, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
+      { id: 'item-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 5, valueGp: 1, containerId: 'mochila' },
+      { id: 'item-cantil', name: 'Cantil (cheio)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 0.2, containerId: 'mochila' },
+      { id: 'item-kit-cura', name: 'Kit de curandeiro (10 usos)', category: 'Consumível', quantity: 1, weightKg: 1.5, valueGp: 5, containerId: 'cintura' },
+    ],
+    coins: { pp: 0, gp: 15, ep: 0, sp: 0, cp: 0 },
+    encumbranceSettings: { useVariantEncumbrance: false, countCoinWeight: true },
     selectedCantripIds: [],
     preparedSpellIds: [],
     currentHp: 12,
@@ -721,6 +1287,14 @@ export function createSeedCharacters(): Character[] {
     masteryWeaponIds: ['espada-longa', 'machado-grande', 'azagaia'],
     equippedArmorId: 'cota-de-malha',
     hasShield: true,
+    inventoryItems: [
+      { id: 'ald-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
+      { id: 'ald-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 5, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
+      { id: 'ald-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 5, valueGp: 1, containerId: 'mochila' },
+      { id: 'ald-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 2, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
+      { id: 'ald-saco', name: 'Saco de dormir', category: 'Equipamento', quantity: 1, weightKg: 3.5, valueGp: 1, containerId: 'acampamento' },
+    ],
+    coins: { pp: 1, gp: 42, ep: 0, sp: 18, cp: 35 },
     backstory: 'Veterano da guarda fronteiriça criado para testar a ficha automatizada da edição 2024.',
     notes: 'Personagem de demonstração do esqueleto. Edite livremente ou crie um novo herói.',
     currentHp: 28,
@@ -737,6 +1311,7 @@ export function createSeedCharacters(): Character[] {
     xp: 900,
     speciesId: 'elfo',
     lineageId: 'alto-elfo',
+    lineageSpellcastingAbility: 'int',
     chosenSize: 'Médio',
     backgroundId: 'sabio',
     backgroundAbilities: { mode: '2-1', plusTwo: 'int', plusOne: 'con' },
@@ -745,7 +1320,7 @@ export function createSeedCharacters(): Character[] {
     abilityMethod: 'point_buy',
     baseAbilities: { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 10 },
     classSkillChoices: ['investigation', 'insight'],
-    speciesSkillChoices: [],
+    speciesSkillChoices: ['perception'],
     featSelections: [
       {
         slotId: 'bg-origin',
@@ -759,8 +1334,14 @@ export function createSeedCharacters(): Character[] {
     masteryWeaponIds: [],
     equippedArmorId: undefined,
     hasShield: false,
-    inventoryItems: ['Grimório de viagem', 'Bolsa de componentes', 'Mochila de estudioso', 'Frasco de tinta'],
-    coins: { pp: 0, gp: 25, sp: 0, cp: 0 },
+    inventoryItems: [
+      { id: 'lyr-grimorio', name: 'Grimório', category: 'Equipamento', quantity: 1, weightKg: 1.5, valueGp: 50, containerId: 'cintura' },
+      { id: 'lyr-comp', name: 'Bolsa de componentes', category: 'Equipamento', quantity: 1, weightKg: 1, valueGp: 25, containerId: 'cintura' },
+      { id: 'lyr-calig', name: 'Suprimentos de calígrafo', category: 'Ferramenta', quantity: 1, weightKg: 2.5, valueGp: 10, containerId: 'mochila' },
+      { id: 'lyr-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 1, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
+      { id: 'lyr-anel', name: 'Anel de Proteção (exemplo)', category: 'Mágico', quantity: 1, weightKg: 0, valueGp: 3500, containerId: 'corpo', equipped: true, attuned: true },
+    ],
+    coins: { pp: 0, gp: 68, ep: 4, sp: 15, cp: 20 },
     selectedCantripIds: ['raio-de-fogo', 'mao-maga', 'luz'],
     preparedSpellIds: ['armadura-arcana', 'escudo-arcano', 'misseis-magicos', 'sono', 'passo-nebuloso', 'teia'],
     currentHp: 20,

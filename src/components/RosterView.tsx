@@ -73,11 +73,12 @@ export function RosterView({
               Dungeons &amp; Dragons · Edição 2024
             </p>
             <h1 className="font-display text-4xl font-bold leading-tight text-[#1C1917] dark:text-[#F8FAFC]">
-              Planejador nível a nível com ficha viva integrada
+              Criar novo personagem ou carregar uma ficha salva
             </h1>
             <p className="text-sm leading-relaxed text-[#57534E] dark:text-[#CBD5E1] max-w-xl">
-              Clique em qualquer slot de escolha dos níveis 1 a 20 para abrir o seletor rápido com
-              filtros e pré-requisitos — todas as regras, ataques, magias e CA atualizam lado a lado.
+              Comece no nível 1 seguindo o passo a passo guiado (Atributos, Classe, Antecedente,
+              Espécie, Equipamentos e Magias) ou carregue um herói salvo abaixo para evoluir nível
+              a nível. Opções de níveis futuros ficam visíveis para consulta e desbloqueiam ao subir.
             </p>
           </div>
 
@@ -88,7 +89,7 @@ export function RosterView({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-sm font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              Novo personagem
+              Criar novo personagem (Nível 1)
             </button>
             <button
               type="button"
@@ -96,7 +97,7 @@ export function RosterView({
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-sm font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
             >
               <FileUp className="w-4 h-4" />
-              Importar JSON
+              Importar ficha JSON
             </button>
             <input
               ref={fileInputRef}
