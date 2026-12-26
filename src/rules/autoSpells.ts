@@ -69,6 +69,12 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   },
 
   // === Druida ===
+  'circulo-das-estrelas': {
+    sourceLabel: 'Círculo das Estrelas',
+    byLevel: [
+      { level: 3, spells: ['Orientação', 'Raio Guia'] },
+    ],
+  },
   'circulo-da-lua': {
     sourceLabel: 'Círculo da Lua',
     byLevel: [
@@ -207,9 +213,9 @@ export interface ResolvedAutoSpell {
 
 /**
  * Retorna todas as magias concedidas automaticamente por características de classe
- * (ex.: Inimigo Favorito do Guardião) e de subclasse (ex.: Feitiçaria Dracônica,
- * Domínio da Luz, Juramento de Vingança, Patrono Ínfero, etc.) que já estão
- * desbloqueadas no nível atual do personagem.
+ * (ex.: Inimigo Favorito do Guardião, Paladino Fiel), espécies sem linhagem (Aasimar: Luz)
+ * e subclasses (Feitiçaria Dracônica, Domínios de Clérigo, Círculos de Druida, Juramentos, Patronos etc.)
+ * que já estão desbloqueadas no nível atual do personagem.
  */
 export function getAutoGrantedClassAndSubclassSpells(
   character: Character,
@@ -218,6 +224,15 @@ export function getAutoGrantedClassAndSubclassSpells(
   const grants: AutoSpellGrant[] = [];
   const entries = getEffectiveClassEntries(character);
 
+  // Espécie Aasimar garante o truque Luz mesmo sem linhagem selecionada
+  if (character.speciesId === 'aasimar') {
+    grants.push({
+      level: 1,
+      name: 'Luz',
+      sourceLabel: 'Aasimar · Portador da Luz',
+    });
+  }
+
   for (const entry of entries) {
     // Guardião: Inimigo Favorito (Nv. 1+)
     if (entry.classId === 'guardiao' && entry.level >= 1) {
@@ -225,6 +240,15 @@ export function getAutoGrantedClassAndSubclassSpells(
         level: 1,
         name: 'Marca do Predador',
         sourceLabel: 'Inimigo Favorito',
+      });
+    }
+
+    // Paladino: Paladino Fiel (Nv. 5+) — Convocar Montaria sempre preparada (1× grátis/Descanso Longo)
+    if (entry.classId === 'paladino' && entry.level >= 5) {
+      grants.push({
+        level: 5,
+        name: 'Convocar Montaria',
+        sourceLabel: 'Paladino Fiel',
       });
     }
 
