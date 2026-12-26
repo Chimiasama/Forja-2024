@@ -223,8 +223,8 @@ export function WizardBackgroundStep({
             const grantSpec = getFeatGrantSpec(bgFeat?.id);
             if (!bgFeat || !grantSpec?.mode) return null;
             return (
-              <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
-                O talento de origem <strong>{bgFeat.name}</strong> concede escolhas extras ({grantSpec.label}) — configure no passo <strong>5. Perícias e Ferramentas</strong>.
+              <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                O talento de origem <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{bgFeat.name}</strong> inclui: {grantSpec.label}.
               </div>
             );
           })()}

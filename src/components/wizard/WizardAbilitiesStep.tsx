@@ -41,9 +41,7 @@ export function WizardAbilitiesStep({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
-          Distribua os 6 atributos base do seu personagem. Os bônus de{' '}
-          <strong className="text-[#1C1917] dark:text-white">+2/+1</strong> ou{' '}
-          <strong className="text-[#1C1917] dark:text-white">+1/+1/+1</strong> serão definidos no passo de Antecedente.
+          Distribua os 6 atributos base do seu personagem.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -81,7 +79,7 @@ export function WizardAbilitiesStep({
           {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
             <button
               type="button"
-              title="Aplica a Matriz Padrão (15, 14, 13, 12, 10, 8) sugerida pelo livro para a classe selecionada no Passo 1."
+              title="Aplica a Matriz Padrão (15, 14, 13, 12, 10, 8) sugerida pelo livro para a classe selecionada."
               onClick={() =>
                 onUpdateCharacter((prev) => ({
                   ...prev,

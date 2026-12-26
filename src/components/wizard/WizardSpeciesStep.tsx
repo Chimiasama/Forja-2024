@@ -226,7 +226,7 @@ export function WizardSpeciesStep({
                 </select>
                 {currentSpSpec?.mode && (
                   <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
-                    Este talento concede escolhas extras ({currentSpSpec.label}) — configure no próximo passo <strong>5. Perícias e Ferramentas</strong>.
+                    Este talento inclui: {currentSpSpec.label}.
                   </p>
                 )}
               </div>

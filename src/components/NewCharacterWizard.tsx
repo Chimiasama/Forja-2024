@@ -729,9 +729,6 @@ export function NewCharacterWizard({
             onSelectClass={handleSelectClass}
             onOpenClassDetail={() => setClassDetailOpen(true)}
             onOpenSubclassPreview={() => setSubclassPreviewOpen(true)}
-            onJumpToSkills={() =>
-              setStepIdx(WIZARD_STEPS.findIndex((s) => s.id === 'pericias'))
-            }
             onUpdateCharacter={onUpdateCharacter}
           />
         )}

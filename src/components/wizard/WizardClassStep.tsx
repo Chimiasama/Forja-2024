@@ -13,7 +13,6 @@ interface WizardClassStepProps {
   onSelectClass: (classId: string) => void;
   onOpenClassDetail: () => void;
   onOpenSubclassPreview: () => void;
-  onJumpToSkills: () => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
 }
 
@@ -24,7 +23,6 @@ export function WizardClassStep({
   onSelectClass,
   onOpenClassDetail,
   onOpenSubclassPreview,
-  onJumpToSkills,
   onUpdateCharacter,
 }: WizardClassStepProps) {
   const [lightboxClass, setLightboxClass] = useState<{ src: string; name: string; summary: string } | null>(null);
@@ -133,21 +131,6 @@ export function WizardClassStep({
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
             Escolhas de Nível 1 — {cls.name}
           </h3>
-
-          {/* Aviso: perícias escolhidas após Antecedente e Espécie */}
-          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#94A3B8]">
-            <span>
-              <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Perícias ({cls.skillChoiceCount} de {cls.name}):</strong>{' '}
-              definidas no passo <strong>5. Perícias e Ferramentas</strong>, após Antecedente, Espécie e Talentos de Origem (evitando escolhas repetidas).
-            </span>
-            <button
-              type="button"
-              onClick={onJumpToSkills}
-              className="text-[#7F1D1D] dark:text-[#F87171] font-semibold hover:underline cursor-pointer"
-            >
-              Ir para Perícias
-            </button>
-          </div>
 
           {/* Estilo de Luta (ex.: Guerreiro nv. 1) */}
           {progRow1?.fightingStyleChoice && (
