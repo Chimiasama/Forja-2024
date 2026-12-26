@@ -51,7 +51,7 @@ export const SPECIES: Species[] = [
         name: 'Revelação Celestial',
         level: 3,
         description:
-          'Ação Bônus (1×/Descanso Longo, 1 min): escolha Asas Celestiais (Voo = deslocamento, +BP Radiante 1×/turno), Manto Necrótico (SG CAR 3 m ou Amedrontado, +BP Necrótico 1×/turno) ou Transfiguração Radiante (Luz Plena 3 m/Meia-luz +3 m, causa BP Radiante em 3 m no fim do turno e +BP Radiante 1×/turno).',
+          'Ação Bônus (1×/Descanso Longo, 1 min; escolha a opção cada vez que se transformar): Asas Celestiais (Voo = deslocamento, +BP Radiante 1×/turno), Manto Necrótico (criaturas não aliadas a até 3 m fazem SG CAR ou ficam Amedrontadas até o fim do seu próximo turno, +BP Necrótico 1×/turno) ou Transfiguração Radiante (Luz Plena 3 m/Meia-luz +3 m, causa BP Radiante em 3 m no fim do turno e +BP Radiante 1×/turno).',
       },
     ],
     lineages: [
@@ -316,7 +316,7 @@ export const SPECIES: Species[] = [
         id: 'gnomo-rochas',
         name: 'Gnomo das Rochas',
         description:
-          'Conhece os truques Prestidigitação Arcana e Reparar. Pode gastar 10 minutos para criar até 3 dispositivos mecânicos minúsculos (CA 5, 1 PV) que duram 8 h e ativam um efeito de Prestidigitação Arcana como Ação Bônus.',
+          'Conhece os truques Prestidigitação Arcana e Reparar (grafado Consertar na pág. 191). Pode gastar 10 minutos para criar até 3 dispositivos mecânicos minúsculos (CA 5, 1 PV) que duram 8 h e ativam um efeito de Prestidigitação Arcana como Ação Bônus.',
         allowsSpellcastingAbilityChoice: true,
         spellsByLevel: [
           { level: 1, name: 'Prestidigitação Arcana', note: 'Truque.' },
@@ -371,7 +371,7 @@ export const SPECIES: Species[] = [
       },
     ],
     lineages: [
-      { id: 'gigante-gelo', name: 'Arrepio do Gelo (Gigante do Gelo)', description: 'Ao causar dano em ataque: +1d6 Gélido e −3 m de Deslocamento no alvo.' },
+      { id: 'gigante-gelo', name: 'Arrepio do Gelo (Gigante do Gelo)', description: 'Ao causar dano em ataque: +1d6 Gélido e −3 m de Deslocamento no alvo até o início do seu próximo turno.' },
       { id: 'gigante-fogo', name: 'Queimadura de Fogo (Gigante de Fogo)', description: 'Ao causar dano em ataque: +1d10 Ígneo no alvo.' },
       { id: 'gigante-pedra', name: 'Resistência da Pedra (Gigante da Pedra)', description: 'Reação ao sofrer dano: reduz em 1d12 + CON.' },
       { id: 'gigante-nuvens', name: 'Salto da Nuvem (Gigante das Nuvens)', description: 'Ação Bônus: teleporta-se magicamente até 9 metros para espaço desocupado à vista.' },

@@ -1,135 +1,138 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, CopyPlus, FileUp, Plus, Trash2 } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CopyPlus,
+  Database,
+  FileDown,
+  FileUp,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
+import { CURRENT_SCHEMA_VERSION, validateAndParseBackup } from '../utils/storage';
 
 interface RosterViewProps {
   characters: Character[];
   activeCharacterId: string;
-  onOpenCharacter: (id: string) => void;
+  lastBackupAt?: string | null;
+  storageEngine?: 'indexeddb' | 'localstorage';
+  migratedNotice?: boolean;
+  onOpenCharacter: (id: string, targetIssueId?: string) => void;
   onCreateCharacter: () => void;
   onDuplicateCharacter: (id: string) => void;
   onDeleteCharacter: (id: string) => void;
-  onImportJson: (character: Character) => void;
+  onExportCharacterJson: (id: string) => void;
+  onExportFullBackup: () => void;
+  onImportBackup: (characters: Character[], kind: 'character' | 'roster') => void;
 }
 
-const HERO_IMAGE = '/src/assets/images/hero_grimoire_desk_1798228274371.jpg';
+function formatBackupDate(iso?: string | null): string {
+  if (!iso) return 'Nenhum backup realizado ainda';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Data indisponível';
+  return date.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export function RosterView({
   characters,
   activeCharacterId,
+  lastBackupAt,
+  storageEngine = 'indexeddb',
+  migratedNotice = false,
   onOpenCharacter,
   onCreateCharacter,
   onDuplicateCharacter,
   onDeleteCharacter,
-  onImportJson,
+  onExportCharacterJson,
+  onExportFullBackup,
+  onImportBackup,
 }: RosterViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [heroError, setHeroError] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
+  const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImportError(null);
+    setImportFeedback(null);
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result));
-        if (!parsed || typeof parsed !== 'object' || !parsed.classId || !parsed.baseAbilities) {
-          setImportError('Arquivo JSON inválido. Selecione uma ficha exportada pelo Forja 2024.');
+        const raw = JSON.parse(String(reader.result));
+        const validation = validateAndParseBackup(raw);
+        if (!validation.ok) {
+          setImportFeedback({
+            kind: 'err',
+            text: validation.error,
+          });
           return;
         }
-        onImportJson({
-          ...parsed,
-          id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          updatedAt: new Date().toISOString(),
+        const parsed = validation.result;
+        onImportBackup(parsed.characters, parsed.kind);
+        const dateSuffix = parsed.exportedAt
+          ? ` · exportado em ${formatBackupDate(parsed.exportedAt)}`
+          : '';
+        setImportFeedback({
+          kind: 'ok',
+          text:
+            parsed.kind === 'roster'
+              ? `Backup importado (${parsed.characters.length} ${parsed.characters.length === 1 ? 'ficha' : 'fichas'}, formato v${parsed.schemaVersion}${dateSuffix}).`
+              : `Ficha importada com sucesso (formato v${parsed.schemaVersion}${dateSuffix}).`,
         });
       } catch {
-        setImportError('Não foi possível ler o arquivo JSON.');
+        setImportFeedback({
+          kind: 'err',
+          text: 'Não foi possível ler o arquivo JSON. Verifique se não está corrompido.',
+        });
       }
+    };
+    reader.onerror = () => {
+      setImportFeedback({
+        kind: 'err',
+        text: 'Falha ao abrir o arquivo selecionado no dispositivo.',
+      });
     };
     reader.readAsText(file);
     e.target.value = '';
   };
 
   return (
-    <div className="space-y-10">
-      {/* Banner compacto */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden items-stretch">
-        <div className="lg:col-span-7 p-8 flex flex-col justify-between gap-6">
-          <div className="space-y-3">
-            <p className="text-xs font-medium text-[#57534E] dark:text-[#94A3B8]">
-              Dungeons &amp; Dragons · Edição 2024
-            </p>
-            <h1 className="font-display text-4xl font-bold leading-tight text-[#1C1917] dark:text-[#F8FAFC]">
-              Criar novo personagem ou carregar uma ficha salva
-            </h1>
-            <p className="text-sm leading-relaxed text-[#57534E] dark:text-[#CBD5E1] max-w-xl">
-              Comece no nível 1 seguindo o passo a passo guiado (Atributos, Classe, Antecedente,
-              Espécie, Equipamentos e Magias) ou carregue um herói salvo abaixo para evoluir nível
-              a nível. Opções de níveis futuros ficam visíveis para consulta e desbloqueiam ao subir.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={onCreateCharacter}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-sm font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              Criar novo personagem (Nível 1)
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-sm font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
-            >
-              <FileUp className="w-4 h-4" />
-              Importar ficha JSON
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </div>
-          {importError && (
-            <p className="text-xs text-[#7F1D1D] dark:text-[#FCA5A5]">{importError}</p>
-          )}
-        </div>
-
-        <div className="lg:col-span-5 relative min-h-[200px] bg-[#EFEDE7] dark:bg-[#11151C]">
-          {!heroError && (
-            <img
-              src={HERO_IMAGE}
-              alt="Grimório aberto, dado d20 de latão e lacre de cera"
-              referrerPolicy="no-referrer"
-              onError={() => setHeroError(true)}
-              className="w-full h-full object-cover lg:h-full"
-            />
-          )}
-        </div>
-      </section>
-
-      {/* Lista de Personagens */}
-      <section className="space-y-4">
-        <div className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-3 flex items-baseline justify-between">
-          <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+    <div className="space-y-6">
+      {/* Cabeçalho compacto focado nos personagens */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DED5] dark:border-[#262D3B] pb-3">
+        <div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold leading-none text-[#1C1917] dark:text-[#F8FAFC]">
             Meus personagens
-          </h2>
-          <span className="text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
-            {characters.length} {characters.length === 1 ? 'ficha salva' : 'fichas salvas'}
-          </span>
+          </h1>
+          <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-1 tabular-nums">
+            D&amp;D 2024 · {characters.length}{' '}
+            {characters.length === 1 ? 'ficha salva' : 'fichas salvas'}
+          </p>
         </div>
 
+        <button
+          type="button"
+          onClick={onCreateCharacter}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs sm:text-sm font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+          Novo (Nv. 1)
+        </button>
+      </header>
+
+      {/* Lista de Personagens — prioridade na tela */}
+      <section aria-label="Lista de personagens salvos">
         {characters.length === 0 ? (
-          <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-10 text-center space-y-3">
+          <div className="bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-8 text-center space-y-3">
             <p className="text-sm text-[#57534E] dark:text-[#94A3B8]">
               Nenhum personagem salvo ainda.
             </p>
@@ -143,19 +146,20 @@ export function RosterView({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {characters.map((char) => {
               const computed = computeCharacter(char);
               const species = COMPENDIUM.species.find((s) => s.id === char.speciesId);
               const cls = COMPENDIUM.classes.find((c) => c.id === char.classId);
               const subclass = cls?.subclasses.find((sc) => sc.id === char.subclassId);
               const isActive = char.id === activeCharacterId;
-              const pending = computed.issues.filter((i) => i.severity === 'pendente').length;
+              const pendingIssues = computed.issues.filter((i) => i.severity === 'pendente');
+              const firstPending = pendingIssues[0];
 
               return (
                 <article
                   key={char.id}
-                  className={`bg-white dark:bg-[#161A22] border rounded-xl p-5 flex flex-col justify-between gap-5 transition-colors ${
+                  className={`bg-white/95 dark:bg-[#161A22]/92 border rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors ${
                     isActive
                       ? 'border-[#7F1D1D] dark:border-[#DC4C46]'
                       : 'border-[#E2DED5] dark:border-[#262D3B] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
@@ -163,23 +167,23 @@ export function RosterView({
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                      <div className="min-w-0">
+                        <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight truncate">
                           {char.name.trim() || 'Personagem sem nome'}
-                        </h3>
-                        <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-1">
+                        </h2>
+                        <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
                           {species?.name ?? '—'} · {cls?.name ?? '—'}
                           {subclass ? ` (${subclass.name})` : ''} · Nível {char.level}
                         </p>
                       </div>
                       {isActive && (
-                        <span className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                        <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] shrink-0">
                           Ativo
                         </span>
                       )}
                     </div>
 
-                    <div className="grid grid-cols-4 gap-3 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] tabular-nums">
+                    <div className="grid grid-cols-4 gap-2.5 pt-2.5 border-t border-[#EFEDE7] dark:border-[#232A37] tabular-nums">
                       <div>
                         <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">PV</span>
                         <span className="font-mono text-sm font-bold text-[#1C1917] dark:text-white">
@@ -206,24 +210,48 @@ export function RosterView({
                       </div>
                     </div>
 
-                    {pending > 0 && (
-                      <p className="text-xs text-[#B45309] dark:text-[#FBBF24]">
-                        {pending} escolha(s) pendente(s)
-                      </p>
+                    {firstPending && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCharacter(char.id, firstPending.id)}
+                        className="w-full text-left flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg border border-[#B45309]/30 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/50 text-xs text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/75 dark:hover:bg-[#2E2514]/80 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-start gap-1.5 min-w-0">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                          <span className="min-w-0">
+                            <span className="font-semibold">Pendente:</span> {firstPending.message}
+                            {pendingIssues.length > 1
+                              ? ` (+${pendingIssues.length - 1})`
+                              : ''}
+                          </span>
+                        </span>
+                        <span className="text-[11px] font-semibold whitespace-nowrap shrink-0 underline underline-offset-2">
+                          Corrigir
+                        </span>
+                      </button>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#EFEDE7] dark:border-[#232A37]">
                     <button
                       type="button"
                       onClick={() => onOpenCharacter(char.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1C1917] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#33302D] dark:hover:bg-[#9E2824] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1C1917] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#33302D] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
                     >
-                      Abrir construtor
+                      Abrir ficha
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onExportCharacterJson(char.id)}
+                        aria-label="Exportar ficha JSON"
+                        title="Exportar esta ficha (JSON)"
+                        className="p-2 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                      >
+                        <FileDown className="w-4 h-4" />
+                      </button>
                       <button
                         type="button"
                         onClick={() => onDuplicateCharacter(char.id)}
@@ -234,16 +262,25 @@ export function RosterView({
                         <CopyPlus className="w-4 h-4" />
                       </button>
                       {confirmDeleteId === char.id ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onDeleteCharacter(char.id);
-                            setConfirmDeleteId(null);
-                          }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
-                        >
-                          Confirmar
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-2 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] text-[11px] font-medium cursor-pointer"
+                          >
+                            Não
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteCharacter(char.id);
+                              setConfirmDeleteId(null);
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+                          >
+                            Excluir
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
@@ -261,6 +298,69 @@ export function RosterView({
               );
             })}
           </div>
+        )}
+      </section>
+
+      {/* Painel compacto de Backup e Dados Locais */}
+      <section className="bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-0.5 text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
+            <p className="inline-flex items-center gap-1.5 font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+              <Database className="w-3.5 h-3.5" />
+              Backup e dados offline ({storageEngine === 'indexeddb' ? 'IndexedDB' : 'localStorage'} · v{CURRENT_SCHEMA_VERSION})
+            </p>
+            <p>
+              Último backup:{' '}
+              <strong className="font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+                {formatBackupDate(lastBackupAt)}
+              </strong>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-xs font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FileUp className="w-3.5 h-3.5" />
+              Importar JSON
+            </button>
+            <button
+              type="button"
+              disabled={characters.length === 0}
+              onClick={onExportFullBackup}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-xs font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              Backup completo
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={handleFileChange}
+            />
+          </div>
+        </div>
+
+        {migratedNotice && (
+          <p className="text-xs text-[#15803D] dark:text-[#4ADE80]">
+            Suas fichas antigas do localStorage foram migradas automaticamente para o IndexedDB sem perdas.
+          </p>
+        )}
+
+        {importFeedback && (
+          <p
+            className={`text-xs ${
+              importFeedback.kind === 'ok'
+                ? 'text-[#15803D] dark:text-[#4ADE80]'
+                : 'text-[#7F1D1D] dark:text-[#FCA5A5]'
+            }`}
+          >
+            {importFeedback.text}
+          </p>
         )}
       </section>
     </div>

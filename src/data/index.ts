@@ -10,14 +10,20 @@ import {
   SPELL_CLASS_LABELS,
 } from './spells/rules';
 import {
+  AIR_AND_WATER_VEHICLES,
   ARMORS,
   DEFAULT_CONTAINERS,
   GEAR_CATALOG,
+  LIFESTYLE_EXPENSES,
   MOUNTS_TABLE,
   SCROLL_CRAFTING_COSTS,
   SHIELD_STATS,
+  SPELLCASTING_SERVICES,
+  TACK_AND_DRAWN_VEHICLES,
+  TRAVEL_AND_HIRELING_SERVICES,
   WEAPONS,
 } from './equipment';
+import { CREATURES } from './creatures';
 import {
   ALIGNMENTS,
   COMMON_LANGUAGES,
@@ -62,6 +68,7 @@ export const COMPENDIUM = {
   classes: CLASSES,
   feats: FEATS,
   spells: SPELLS,
+  creatures: CREATURES,
   weapons: WEAPONS,
   armors: ARMORS,
   gearCatalog: GEAR_CATALOG,
@@ -69,6 +76,11 @@ export const COMPENDIUM = {
   defaultContainers: DEFAULT_CONTAINERS,
   scrollCraftingCosts: SCROLL_CRAFTING_COSTS,
   mountsTable: MOUNTS_TABLE,
+  tackAndDrawnVehicles: TACK_AND_DRAWN_VEHICLES,
+  airAndWaterVehicles: AIR_AND_WATER_VEHICLES,
+  lifestyleExpenses: LIFESTYLE_EXPENSES,
+  travelAndHirelingServices: TRAVEL_AND_HIRELING_SERVICES,
+  spellcastingServices: SPELLCASTING_SERVICES,
   skills: SKILLS,
   languages: STANDARD_LANGUAGES,
   commonLanguages: COMMON_LANGUAGES,

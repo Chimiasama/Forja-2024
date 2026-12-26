@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Search, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
+import { matchesSearch } from '../utils/search';
 
 export interface ChoiceOptionItem {
   id: string;
@@ -12,6 +13,7 @@ export interface ChoiceOptionItem {
   eligible?: boolean;
   ineligibleReason?: string;
   group?: string;
+  searchTerms?: string[];
 }
 
 interface ChoiceModalProps {
@@ -45,17 +47,47 @@ export function ChoiceModal({
 }: ChoiceModalProps) {
   const [query, setQuery] = useState('');
   const [onlyEligible, setOnlyEligible] = useState(false);
+  const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
   const [previewId, setPreviewId] = useState<string>(selectedIds[0] ?? items[0]?.id ?? '');
+
+  const availableGroups = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const it of items) {
+      if (it.group && !seen.has(it.group)) {
+        seen.add(it.group);
+        list.push(it.group);
+      }
+    }
+    return list;
+  }, [items]);
+
+  const hasGroups = availableGroups.length > 1;
 
   useEffect(() => {
     if (open) {
       setQuery('');
       setOnlyEligible(false);
+      setGroupFilter('all');
       setDraftIds(selectedIds);
       setPreviewId(selectedIds[0] ?? items[0]?.id ?? '');
+      // Por padrão expande apenas grupos com itens já selecionados ou o primeiro grupo
+      const initialExpanded: Record<string, boolean> = {};
+      if (availableGroups.length > 0) {
+        for (const it of items) {
+          if (it.group && selectedIds.includes(it.id)) {
+            initialExpanded[it.group] = true;
+          }
+        }
+        if (Object.keys(initialExpanded).length === 0) {
+          initialExpanded[availableGroups[0]] = true;
+        }
+      }
+      setExpandedGroups(initialExpanded);
     }
-  }, [open, selectedIds, items]);
+  }, [open, selectedIds, items, availableGroups]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,20 +99,30 @@ export function ChoiceModal({
   }, [open, onClose]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return items.filter((it) => {
       if (onlyEligible && it.eligible === false) return false;
-      if (
-        q &&
-        !it.title.toLowerCase().includes(q) &&
-        !it.subtitle.toLowerCase().includes(q) &&
-        !it.description.toLowerCase().includes(q)
-      ) {
+      if (groupFilter !== 'all' && it.group !== groupFilter) return false;
+      if (!matchesSearch(query, it.title, it.subtitle, it.description, it.group, it.searchTerms)) {
         return false;
       }
       return true;
     });
-  }, [items, query, onlyEligible]);
+  }, [items, query, onlyEligible, groupFilter]);
+
+  const groupedList = useMemo(() => {
+    if (!hasGroups) return null;
+    const map = new Map<string, ChoiceOptionItem[]>();
+    for (const it of filtered) {
+      const g = it.group ?? 'Outros';
+      const arr = map.get(g);
+      if (arr) arr.push(it);
+      else map.set(g, [it]);
+    }
+    return Array.from(map.entries()).map(([group, groupItems]) => ({
+      group,
+      items: groupItems,
+    }));
+  }, [hasGroups, filtered]);
 
   const previewItem =
     filtered.find((it) => it.id === previewId) ??
@@ -176,62 +218,191 @@ export function ChoiceModal({
           )}
         </div>
 
+        {/* Barra de filtros por categoria/família quando houver grupos */}
+        {hasGroups && (
+          <div className="px-5 py-2 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+            <button
+              type="button"
+              onClick={() => setGroupFilter('all')}
+              className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                groupFilter === 'all'
+                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                  : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white'
+              }`}
+            >
+              Todas ({items.length})
+            </button>
+            {availableGroups.map((g) => {
+              const count = items.filter((it) => it.group === g).length;
+              const active = groupFilter === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => {
+                    setGroupFilter(g);
+                    setExpandedGroups((prev) => ({ ...prev, [g]: true }));
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                    active
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                      : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white'
+                  }`}
+                >
+                  {g} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Split Master-Detail Body */}
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12">
           {/* Lista à esquerda */}
-          <div className="md:col-span-6 border-b md:border-b-0 md:border-r border-[#E5E2DA] dark:border-[#262D3B] overflow-y-auto slim-scroll divide-y divide-[#EFEDE7] dark:divide-[#1F2632] max-h-[42vh] md:max-h-none">
+          <div className="md:col-span-6 border-b md:border-b-0 md:border-r border-[#E5E2DA] dark:border-[#262D3B] overflow-y-auto slim-scroll max-h-[42vh] md:max-h-none">
             {filtered.length === 0 ? (
               <p className="p-8 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
                 Nenhuma opção encontrada.
               </p>
-            ) : (
-              filtered.map((item) => {
-                const isSelected = draftIds.includes(item.id);
-                const isPreview = previewItem?.id === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleToggle(item.id)}
-                    onDoubleClick={() => {
-                      if (!readOnly && !multiSelect) {
-                        onConfirm([item.id]);
-                        onClose();
-                      }
-                    }}
-                    className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                      isPreview
-                        ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
-                        : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`text-sm font-medium truncate ${
-                            item.eligible === false
-                              ? 'text-[#78716C] dark:text-[#64748B]'
-                              : 'text-[#1C1917] dark:text-[#F1F5F9]'
-                          }`}
-                        >
-                          {item.title}
+            ) : groupedList ? (
+              <div className="divide-y divide-[#E5E2DA] dark:divide-[#262D3B]">
+                {groupedList.map(({ group, items: groupItems }) => {
+                  const isOpen =
+                    query.trim().length > 0 ||
+                    groupFilter !== 'all' ||
+                    Boolean(expandedGroups[group]);
+                  const selectedInGroup = groupItems.filter((it) => draftIds.includes(it.id)).length;
+                  return (
+                    <div key={group}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedGroups((prev) => ({ ...prev, [group]: !prev[group] }))
+                        }
+                        className="w-full px-4 py-2.5 bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between gap-2 text-left text-xs font-semibold text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1C212C] cursor-pointer sticky top-0 z-10"
+                      >
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          {isOpen ? (
+                            <ChevronDown className="w-3.5 h-3.5 shrink-0 text-[#57534E]" />
+                          ) : (
+                            <ChevronRight className="w-3.5 h-3.5 shrink-0 text-[#57534E]" />
+                          )}
+                          <span className="truncate">{group}</span>
+                          <span className="font-mono text-[11px] font-normal text-[#78716C] dark:text-[#94A3B8]">
+                            ({groupItems.length})
+                          </span>
                         </span>
-                        {isSelected && (
-                          <Check className="w-3.5 h-3.5 text-[#9B2C2C] dark:text-[#F87171] shrink-0" />
+                        {selectedInGroup > 0 && (
+                          <span className="font-mono text-[10px] text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0">
+                            {selectedInGroup} selec.
+                          </span>
                         )}
-                      </div>
-                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate mt-0.5">
-                        {item.subtitle}
-                      </p>
+                      </button>
+                      {isOpen && (
+                        <div className="divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
+                          {groupItems.map((item) => {
+                            const isSelected = draftIds.includes(item.id);
+                            const isPreview = previewItem?.id === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                onClick={() => handleToggle(item.id)}
+                                onDoubleClick={() => {
+                                  if (!readOnly && !multiSelect) {
+                                    onConfirm([item.id]);
+                                    onClose();
+                                  }
+                                }}
+                                className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                                  isPreview
+                                    ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                    : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`text-sm font-medium truncate ${
+                                        item.eligible === false
+                                          ? 'text-[#78716C] dark:text-[#64748B]'
+                                          : 'text-[#1C1917] dark:text-[#F1F5F9]'
+                                      }`}
+                                    >
+                                      {item.title}
+                                    </span>
+                                    {isSelected && (
+                                      <Check className="w-3.5 h-3.5 text-[#9B2C2C] dark:text-[#F87171] shrink-0" />
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate mt-0.5">
+                                    {item.subtitle}
+                                  </p>
+                                </div>
+                                <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] shrink-0 tabular-nums">
+                                  {item.eligible === false && item.ineligibleReason
+                                    ? item.ineligibleReason
+                                    : item.metaRight ?? ''}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                    <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] shrink-0 tabular-nums">
-                      {item.eligible === false && item.ineligibleReason
-                        ? item.ineligibleReason
-                        : item.metaRight ?? ''}
-                    </span>
-                  </button>
-                );
-              })
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
+                {filtered.map((item) => {
+                  const isSelected = draftIds.includes(item.id);
+                  const isPreview = previewItem?.id === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleToggle(item.id)}
+                      onDoubleClick={() => {
+                        if (!readOnly && !multiSelect) {
+                          onConfirm([item.id]);
+                          onClose();
+                        }
+                      }}
+                      className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                        isPreview
+                          ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                          : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-sm font-medium truncate ${
+                              item.eligible === false
+                                ? 'text-[#78716C] dark:text-[#64748B]'
+                                : 'text-[#1C1917] dark:text-[#F1F5F9]'
+                            }`}
+                          >
+                            {item.title}
+                          </span>
+                          {isSelected && (
+                            <Check className="w-3.5 h-3.5 text-[#9B2C2C] dark:text-[#F87171] shrink-0" />
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate mt-0.5">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                      <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8] shrink-0 tabular-nums">
+                        {item.eligible === false && item.ineligibleReason
+                          ? item.ineligibleReason
+                          : item.metaRight ?? ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 

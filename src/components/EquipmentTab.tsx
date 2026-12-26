@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
   Backpack,
+  ChevronDown,
+  ChevronRight,
   Coins as CoinsIcon,
   Pencil,
   Plus,
   Search,
+  Shield,
   Trash2,
   X,
 } from 'lucide-react';
@@ -27,6 +30,17 @@ import {
   roundKg,
 } from '../rules/calculator';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
+import { matchesSearch } from '../utils/search';
+import {
+  ensureArmorInInventory,
+  ensureShieldInInventory,
+  getArmorGroup,
+  getGearFamily,
+  getOwnedArmors,
+  getWeaponFamily,
+  groupByKey,
+  hasOwnedShield,
+} from '../utils/equipmentGroups';
 
 interface EquipmentTabProps {
   character: Character;
@@ -83,6 +97,18 @@ export function EquipmentTab({
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [catalogInitialFilter, setCatalogInitialFilter] = useState<'all' | 'armor' | 'shield'>('all');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+
+  const ownedArmors = useMemo(() => getOwnedArmors(character), [character]);
+  const ownsShield = useMemo(() => hasOwnedShield(character), [character]);
+  const equippedArmorOwned = Boolean(armor && ownedArmors.some((a) => a.id === armor.id));
+  const isMonk =
+    character.classId === 'monge' ||
+    (character.multiclass ?? []).some((e) => e.classId === 'monge' && e.level > 0);
+  const isBarbarian =
+    character.classId === 'barbaro' ||
+    (character.multiclass ?? []).some((e) => e.classId === 'barbaro' && e.level > 0);
 
   // Transações de moedas
   const [txAmount, setTxAmount] = useState<string>('10');
@@ -98,31 +124,43 @@ export function EquipmentTab({
   const [isNewItem, setIsNewItem] = useState(false);
 
   const catalogItems: ChoiceOptionItem[] = useMemo(() => {
-    const gearEntries: ChoiceOptionItem[] = COMPENDIUM.gearCatalog.map((g) => ({
-      id: `gear:${g.id}`,
-      title: g.name,
-      subtitle: `${g.category} · ${formatKg(g.weightKg)}`,
-      metaRight: formatGp(g.costGp),
-      description: g.description,
-    }));
-    const weaponEntries: ChoiceOptionItem[] = COMPENDIUM.weapons.map((w) => ({
-      id: `weapon:${w.id}`,
-      title: w.name,
-      subtitle: `Arma (${w.damageDice} ${w.damageType}) · ${formatKg(w.weightKg)}`,
-      metaRight: formatGp(w.costGp),
-      description: `Maestria: ${w.mastery}. ${w.properties.join(', ') || 'Sem propriedades especiais.'}`,
-    }));
     const armorEntries: ChoiceOptionItem[] = COMPENDIUM.armors.map((a) => ({
       id: `armor:${a.id}`,
       title: a.name,
       subtitle: `Armadura ${a.category} (CA ${a.baseAc}) · ${formatKg(a.weightKg)}`,
       metaRight: formatGp(a.costGp),
+      group: `Armaduras ${getArmorGroup(a)}`,
+      searchTerms: a.aliases,
       description: `${a.stealthDisadvantage ? 'Impõe Desvantagem em Furtividade. ' : ''}${
         a.minStrength ? `Requer Força ${a.minStrength}+ para não reduzir deslocamento.` : 'Sem requisito de Força.'
       }`,
     }));
-    return [...gearEntries, ...weaponEntries, ...armorEntries];
-  }, []);
+    const weaponEntries: ChoiceOptionItem[] = COMPENDIUM.weapons.map((w) => ({
+      id: `weapon:${w.id}`,
+      title: w.name,
+      subtitle: `${w.category} (${w.damageDice} ${w.damageType}) · ${formatKg(w.weightKg)}`,
+      metaRight: formatGp(w.costGp),
+      group: getWeaponFamily(w),
+      description: `Maestria: ${w.mastery}. ${w.properties.join(', ') || 'Sem propriedades especiais.'}`,
+    }));
+    const gearEntries: ChoiceOptionItem[] = COMPENDIUM.gearCatalog.map((g) => ({
+      id: `gear:${g.id}`,
+      title: g.name,
+      subtitle: `${g.category} · ${formatKg(g.weightKg)}`,
+      metaRight: formatGp(g.costGp),
+      group: getGearFamily(g),
+      searchTerms: g.aliases,
+      description: g.description,
+    }));
+    const all = [...armorEntries, ...weaponEntries, ...gearEntries];
+    if (catalogInitialFilter === 'armor') {
+      return all.filter((it) => it.id.startsWith('armor:'));
+    }
+    if (catalogInitialFilter === 'shield') {
+      return all.filter((it) => it.group === 'Escudos');
+    }
+    return all;
+  }, [catalogInitialFilter]);
 
   const handleAddFromCatalog = (selectedIds: string[]) => {
     if (selectedIds.length === 0) return;
@@ -259,20 +297,31 @@ export function EquipmentTab({
   }, [character.containers, character.inventoryItems]);
 
   const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return character.inventoryItems.filter((it) => {
       if (containerFilter !== 'all' && it.containerId !== containerFilter) return false;
       if (categoryFilter !== 'all' && it.category !== categoryFilter) return false;
-      if (
-        q &&
-        !it.name.toLowerCase().includes(q) &&
-        !(it.notes ?? '').toLowerCase().includes(q)
-      ) {
+      if (q && !matchesSearch(q, it.name, it.notes, it.category)) {
         return false;
       }
       return true;
     });
   }, [character.inventoryItems, containerFilter, categoryFilter, search]);
+
+  const groupedOwnedItems = useMemo(() => {
+    return groupByKey(filteredItems, (it) => getGearFamily(it), [
+      'Armaduras',
+      'Escudos',
+      'Armas',
+      'Itens Mágicos',
+      'Consumíveis',
+      'Ferramentas',
+      'Recipientes',
+      'Pacotes e Kits',
+      'Pacotes e Geral',
+      'Tesouros',
+    ]);
+  }, [filteredItems]);
 
   const capacityPct =
     enc.carryingCapacityKg > 0
@@ -518,51 +567,149 @@ export function EquipmentTab({
         )}
       </div>
 
-      {/* 3. ARMADURA, ESCUDO & ARMAS EQUIPADAS (COM AUTO-SYNC DE CA E DESLOC.) */}
-      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-        <label className="sm:col-span-6 block space-y-1">
-          <span className="text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
-            Armadura vestida {armor ? `(${formatKg(armor.weightKg)})` : ''}
+      {/* 3. EQUIPADO EM USO (BASEADO NO INVENTÁRIO DO PERSONAGEM) */}
+      <section className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Equipado em uso
+            </h3>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              Lista apenas armaduras e escudos presentes no seu inventário.
+            </p>
+          </div>
+          <span className="font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#F87171] tabular-nums">
+            CA atual: {computed.armorClass}
           </span>
-          <select
-            value={character.equippedArmorId ?? ''}
-            onChange={(e) =>
-              onUpdateCharacter((p) => ({ ...p, equippedArmorId: e.target.value || undefined }))
-            }
-            className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-          >
-            <option value="">Sem armadura (CA 10 + DES)</option>
-            {COMPENDIUM.armors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} — {a.category} (CA {a.baseAc}, {formatKg(a.weightKg)})
-              </option>
-            ))}
-          </select>
-        </label>
+        </div>
 
-        <label className="sm:col-span-3 flex items-center gap-2 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs cursor-pointer">
-          <input
-            type="checkbox"
-            checked={character.hasShield}
-            onChange={(e) => onUpdateCharacter((p) => ({ ...p, hasShield: e.target.checked }))}
-            className="accent-[#9B2C2C]"
-          />
-          Escudo (+2 CA)
-        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div className="sm:col-span-6 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+                Armadura vestida {armor ? `(${formatKg(armor.weightKg)})` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogInitialFilter('armor');
+                  setCatalogOpen(true);
+                }}
+                className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                + Adicionar do catálogo
+              </button>
+            </div>
+            <select
+              value={character.equippedArmorId ?? ''}
+              aria-label="Armadura vestida"
+              onChange={(e) =>
+                onUpdateCharacter((p) => ({ ...p, equippedArmorId: e.target.value || undefined }))
+              }
+              className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+            >
+              <option value="">Sem armadura (Defesa base / sem armadura)</option>
+              {ownedArmors.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} — {a.category} (CA {a.baseAc}, {formatKg(a.weightKg)})
+                </option>
+              ))}
+              {armor && !equippedArmorOwned && (
+                <option value={armor.id}>
+                  {armor.name} — fora do inventário (CA {armor.baseAc})
+                </option>
+              )}
+            </select>
+            {armor && !equippedArmorOwned && (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateCharacter((p) => ({
+                    ...p,
+                    inventoryItems: ensureArmorInInventory(p, armor.id),
+                  }))
+                }
+                className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
+              >
+                Registrar {armor.name} no inventário
+              </button>
+            )}
+          </div>
 
-        <button
-          type="button"
-          onClick={onOpenEquipWeapons}
-          className="sm:col-span-3 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer whitespace-nowrap"
-        >
-          Armas ({character.equippedWeaponIds.length})
-        </button>
+          <div className="sm:col-span-3 space-y-1">
+            <span className="block text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+              Escudo (+2 CA)
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onUpdateCharacter((p) => ({
+                  ...p,
+                  hasShield: !p.hasShield,
+                }))
+              }
+              aria-pressed={character.hasShield}
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+                character.hasShield
+                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                  : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
+              }`}
+            >
+              <Shield className="w-3.5 h-3.5" />
+              {character.hasShield ? 'Com escudo' : 'Sem escudo'}
+            </button>
+            {character.hasShield && !ownsShield ? (
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateCharacter((p) => ({
+                    ...p,
+                    inventoryItems: ensureShieldInInventory(p),
+                  }))
+                }
+                className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
+              >
+                Adicionar ao inventário
+              </button>
+            ) : !ownsShield ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setCatalogInitialFilter('shield');
+                  setCatalogOpen(true);
+                }}
+                className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Comprar escudo no catálogo
+              </button>
+            ) : (
+              <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                Escudo no inventário
+              </span>
+            )}
+          </div>
+
+          <div className="sm:col-span-3 space-y-1">
+            <span className="block text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+              Armas em mãos
+            </span>
+            <button
+              type="button"
+              onClick={onOpenEquipWeapons}
+              className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer whitespace-nowrap"
+            >
+              Armas ({character.equippedWeaponIds.length})
+            </button>
+          </div>
+        </div>
 
         {(computed.armorStrengthPenaltyFeet > 0 ||
           computed.armorStealthDisadvantage ||
           computed.armorProficiencyMissing ||
-          computed.shieldProficiencyMissing) && (
-          <div className="sm:col-span-12 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+          computed.shieldProficiencyMissing ||
+          (isMonk && (Boolean(armor) || character.hasShield)) ||
+          (isBarbarian && Boolean(armor))) && (
+          <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] flex flex-col gap-1 text-[11px]">
             {computed.armorProficiencyMissing && (
               <span className="text-[#B91C1C] dark:text-[#F87171] font-medium">
                 Sem treinamento nesta armadura: Desvantagem em Testes D20 de FOR/DES e sem conjurar magias.
@@ -571,6 +718,16 @@ export function EquipmentTab({
             {computed.shieldProficiencyMissing && (
               <span className="text-[#B91C1C] dark:text-[#F87171] font-medium">
                 Sem treinamento com Escudo: bônus de +2 na CA não aplicado.
+              </span>
+            )}
+            {isMonk && (Boolean(armor) || character.hasShield) && (
+              <span className="text-[#B45309] dark:text-[#FBBF24]">
+                Monge com {armor && character.hasShield ? 'armadura e escudo' : armor ? 'armadura' : 'escudo'}: Defesa sem Armadura e bônus de movimento sem armadura ficam desativados.
+              </span>
+            )}
+            {isBarbarian && Boolean(armor) && (
+              <span className="text-[#B45309] dark:text-[#FBBF24]">
+                Bárbaro vestindo armadura: Defesa sem Armadura (10 + DES + CON) não é aplicada enquanto houver armadura vestida.
               </span>
             )}
             {computed.armorStrengthPenaltyFeet > 0 && (
@@ -585,7 +742,7 @@ export function EquipmentTab({
             )}
           </div>
         )}
-      </div>
+      </section>
 
       {/* 4. RECIPIENTES (LARGAR MOCHILA NO COMBATE!) */}
       <div className="space-y-2.5">
@@ -698,43 +855,28 @@ export function EquipmentTab({
         )}
       </div>
 
-      {/* 5. BARRA DE AÇÕES & TABELA DE INVENTÁRIO */}
+      {/* 5. ITENS DO PERSONAGEM (POSSUÍDOS) */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
-            <div className="relative flex-1 max-w-xs">
-              <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar item..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-              />
-            </div>
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Filtrar por categoria"
-              className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-            >
-              <option value="all">Todas categorias</option>
-              {ITEM_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
+          <div>
+            <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Itens do personagem ({character.inventoryItems.length})
+            </h3>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              Organizados por categoria. Use o catálogo para comprar ou adicionar novos itens.
+            </p>
           </div>
-
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setCatalogOpen(true)}
+              onClick={() => {
+                setCatalogInitialFilter('all');
+                setCatalogOpen(true);
+              }}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
-              Do catálogo
+              Catálogo completo
             </button>
             <button
               type="button"
@@ -746,14 +888,71 @@ export function EquipmentTab({
           </div>
         </div>
 
-        {/* Lista / Tabela */}
-        <div className="border border-[#E5E2DA] dark:border-[#262D3B] rounded-xl overflow-hidden divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar nos itens possuídos..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+            />
+          </div>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filtrar por categoria"
+            className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+          >
+            <option value="all">Todas categorias</option>
+            {ITEM_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Lista Agrupada e Colapsável */}
+        <div className="space-y-2.5">
           {filteredItems.length === 0 ? (
-            <p className="p-8 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
+            <div className="border border-[#E5E2DA] dark:border-[#262D3B] rounded-xl p-8 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
               Nenhum item encontrado. Adicione pelo catálogo ou crie um item personalizado.
-            </p>
+            </div>
           ) : (
-            filteredItems.map((item) => {
+            groupedOwnedItems.map(({ key: groupName, items: groupItems }) => {
+              const isCollapsed = Boolean(collapsedGroups[groupName]) && search.trim().length === 0;
+              return (
+                <div
+                  key={groupName}
+                  className="border border-[#E5E2DA] dark:border-[#262D3B] rounded-xl overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedGroups((prev) => ({ ...prev, [groupName]: !prev[groupName] }))
+                    }
+                    className="w-full px-3.5 py-2 bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between gap-2 text-left text-xs font-semibold text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1C212C] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {isCollapsed ? (
+                        <ChevronRight className="w-3.5 h-3.5 text-[#57534E]" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 text-[#57534E]" />
+                      )}
+                      {groupName}{' '}
+                      <span className="font-mono text-[11px] font-normal text-[#78716C] dark:text-[#94A3B8]">
+                        ({groupItems.length})
+                      </span>
+                    </span>
+                    <span className="font-mono text-[10px] font-normal text-[#57534E] dark:text-[#94A3B8] tabular-nums">
+                      {formatKg(groupItems.reduce((s, it) => s + it.weightKg * it.quantity, 0))}
+                    </span>
+                  </button>
+                  {!isCollapsed && (
+                    <div className="divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
+                      {groupItems.map((item) => {
               const totalW = roundKg(item.weightKg * item.quantity);
               const totalVal = item.valueGp * item.quantity;
               const cont = character.containers.find((c) => c.id === item.containerId);
@@ -896,6 +1095,11 @@ export function EquipmentTab({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
+                    </div>
+                  );
+                })}
+                    </div>
+                  )}
                 </div>
               );
             })
@@ -906,12 +1110,21 @@ export function EquipmentTab({
       {/* Modal do Catálogo de Equipamentos */}
       <ChoiceModal
         open={catalogOpen}
-        title="Adicionar itens do catálogo"
-        subtitle="Selecione um ou mais equipamentos, armas, armaduras ou tesouros."
+        title={
+          catalogInitialFilter === 'armor'
+            ? 'Adicionar armadura do catálogo'
+            : catalogInitialFilter === 'shield'
+              ? 'Adicionar escudo do catálogo'
+              : 'Catálogo completo de equipamentos'
+        }
+        subtitle="Filtre por família ou pesquise pelo nome para adicionar itens ao inventário."
         items={catalogItems}
         selectedIds={[]}
         multiSelect
-        onClose={() => setCatalogOpen(false)}
+        onClose={() => {
+          setCatalogOpen(false);
+          setCatalogInitialFilter('all');
+        }}
         onConfirm={handleAddFromCatalog}
       />
 

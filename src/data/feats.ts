@@ -566,7 +566,7 @@ export const FEATS: Feat[] = [
     abilityCap: 20,
     benefits: [
       '+1 em Força ou Destreza (máx. 20).',
-      'Combate com Duas Armas Aprimorado: após atacar com arma Leve, faz ataque adicional como Ação Bônus com qualquer outra arma Corpo a Corpo que não seja Duas Mãos.',
+      'Combate com Duas Armas Aprimorado: após atacar com arma Leve, faz ataque adicional como Ação Bônus com qualquer outra arma Corpo a Corpo que não seja Duas Mãos (sem adicionar modificador de atributo ao dano, salvo se negativo).',
       'Saque Rápido: saca ou embainha duas armas (não Duas Mãos) no lugar de apenas uma.',
     ],
   },
@@ -798,7 +798,7 @@ export const FEATS: Feat[] = [
     abilityCap: 20,
     benefits: [
       '+1 em Força ou Destreza (máx. 20).',
-      'Golpe de Haste: após atacar com Cajado, Lança ou arma Extensão+Pesada, faz ataque bônus (1d4 Contundente).',
+      'Golpe de Haste: após atacar com Cajado, Lança ou arma com as propriedades Alcance e Pesado, faz ataque bônus (1d4 Contundente).',
       'Golpe Reativo: pode usar Reação para atacar uma criatura que entra no seu alcance.',
     ],
   },
@@ -942,7 +942,7 @@ export const FEATS: Feat[] = [
     benefits: [
       '+1 em Destreza (máx. 20).',
       'Visão às Cegas com alcance de 3 metros.',
-      'Névoa de Guerra: Vantagem em testes de Furtividade durante o combate.',
+      'Névoa de Guerra: Vantagem em testes de Furtividade como parte da ação Esconder durante o combate.',
       'Atirador: errar um ataque enquanto escondido não revela sua localização.',
     ],
   },
@@ -1003,6 +1003,7 @@ export const FEATS: Feat[] = [
   {
     id: 'tocado-pela-sombra',
     name: 'Tocado pela Sombra',
+    aliases: ['Tocado pelas Sombras'],
     category: 'Geral',
     source: 'PHB 2024, p. 208',
     sourceStatus: 'doc',
@@ -1020,6 +1021,7 @@ export const FEATS: Feat[] = [
   {
     id: 'tocado-pelas-fadas',
     name: 'Tocado pelas Fadas',
+    aliases: ['Tocado por Fadas'],
     category: 'Geral',
     source: 'PHB 2024, p. 208',
     sourceStatus: 'doc',
@@ -1158,7 +1160,7 @@ export const FEATS: Feat[] = [
     abilityCap: 30,
     benefits: [
       '+1 em um atributo à escolha (máx. 30).',
-      'Até a Morte: 1x por Descanso Longo, ao cair a 0 PV recupera metade dos seus PV máximos.',
+      'Até a Morte: 1x por Descanso Longo, ao cair a 0 PV fica com 1 PV e recupera metade dos seus PV máximos.',
       'Recuperar Vitalidade: reserva de 10d10; como Ação Bônus gasta e rola dados para se curar (recarrega no Descanso Longo).',
     ],
   },

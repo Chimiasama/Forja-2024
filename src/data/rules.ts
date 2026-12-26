@@ -54,11 +54,11 @@ export const CORE_ACTIONS: { name: string; summary: string }[] = [
   { name: 'Preparar', summary: 'Prepara uma ação para disparar como Reação mediante gatilho.' },
   { name: 'Procurar', summary: 'Teste de SAB (Intuição, Medicina, Percepção ou Sobrevivência).' },
   { name: 'Usar Magia', summary: 'Conjura magia, usa item mágico ou ativa característica mágica.' },
-  { name: 'Usar Objeto', summary: 'Interage com um segundo objeto não mágico no turno.' },
+  { name: 'Usar Objeto', summary: 'Utilizar um objeto não mágico.' },
 ];
 
 export const TRAVEL_PACE = [
-  { pace: 'Rápido', perMin: '120 m', perHour: '6 km', perDay: '45 km', effect: 'Desvantagem em Percepção e Sobrevivência.' },
+  { pace: 'Rápido', perMin: '120 m', perHour: '6 km', perDay: '45 km', effect: 'Desvantagem em Percepção, Sobrevivência e Furtividade.' },
   { pace: 'Normal', perMin: '90 m', perHour: '4,5 km', perDay: '36 km', effect: 'Desvantagem em Furtividade.' },
   { pace: 'Lento', perMin: '60 m', perHour: '3 km', perDay: '27 km', effect: 'Vantagem em Percepção e Sobrevivência.' },
 ];

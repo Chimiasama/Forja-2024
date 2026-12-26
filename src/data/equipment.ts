@@ -60,7 +60,7 @@ export const ARMORS: Armor[] = [
   { id: 'couro-batido', name: 'Couro Batido', category: 'Leve', baseAc: 12, addDex: true, stealthDisadvantage: false, weightKg: 6.5, costGp: 45, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
 
   // Médias (5 minutos para vestir, 1 minuto para despir)
-  { id: 'gibao-de-peles', name: 'Gibão de Peles', category: 'Média', baseAc: 12, addDex: true, dexCap: 2, stealthDisadvantage: false, weightKg: 6, costGp: 10, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
+  { id: 'gibao-de-peles', name: 'Gibão de Peles', aliases: ['Gibão de Pele'], category: 'Média', baseAc: 12, addDex: true, dexCap: 2, stealthDisadvantage: false, weightKg: 6, costGp: 10, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
   { id: 'camisao-de-malha', name: 'Cota de Malha Parcial', category: 'Média', baseAc: 13, addDex: true, dexCap: 2, stealthDisadvantage: false, weightKg: 10, costGp: 50, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
   { id: 'brunea', name: 'Loriga de Escamas', category: 'Média', baseAc: 14, addDex: true, dexCap: 2, stealthDisadvantage: true, weightKg: 22, costGp: 50, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
   { id: 'peitoral', name: 'Couraça Peitoral', category: 'Média', baseAc: 14, addDex: true, dexCap: 2, stealthDisadvantage: false, weightKg: 10, costGp: 400, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
@@ -69,7 +69,7 @@ export const ARMORS: Armor[] = [
   // Pesadas (10 minutos para vestir, 5 minutos para despir)
   { id: 'cota-de-aneis', name: 'Cota de Anéis', category: 'Pesada', baseAc: 14, addDex: false, stealthDisadvantage: true, weightKg: 20, costGp: 30, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
   { id: 'cota-de-malha', name: 'Cota de Malha', category: 'Pesada', baseAc: 16, addDex: false, minStrength: 13, stealthDisadvantage: true, weightKg: 27, costGp: 75, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
-  { id: 'armadura-de-talas', name: 'Armadura de Talas', category: 'Pesada', baseAc: 17, addDex: false, minStrength: 15, stealthDisadvantage: true, weightKg: 30, costGp: 200, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
+  { id: 'armadura-de-talas', name: 'Armadura de Tala', aliases: ['Armadura de Talas'], category: 'Pesada', baseAc: 17, addDex: false, minStrength: 15, stealthDisadvantage: true, weightKg: 30, costGp: 200, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
   { id: 'armadura-de-placas', name: 'Placas', category: 'Pesada', baseAc: 18, addDex: false, minStrength: 15, stealthDisadvantage: true, weightKg: 32, costGp: 1500, source: 'PHB 2024, p. 219', sourceStatus: 'doc' },
 ];
 
@@ -97,7 +97,7 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'aljava', name: 'Aljava', category: 'Equipamento', weightKg: 0.5, costGp: 1, description: 'Armazena até 20 Flechas.' },
   { id: 'antitoxina', name: 'Antitoxina', category: 'Consumível', weightKg: 0, costGp: 50, description: 'Ação Bônus: Vantagem em SG contra Envenenado por 1 hora.' },
   { id: 'apito-sinalizador', name: 'Apito Sinalizador', category: 'Equipamento', weightKg: 0, costGp: 0.05, description: 'Ouvido a até 180 metros.' },
-  { id: 'ariete-portatil', name: 'Aríete Portátil', category: 'Equipamento', weightKg: 16.5, costGp: 4, description: '+4 em testes de Força para arrombar portas.' },
+  { id: 'ariete-portatil', name: 'Aríete Portável', aliases: ['Aríete Portátil'], category: 'Equipamento', weightKg: 16.5, costGp: 4, description: '+4 em testes de Força para arrombar portas (aliado pode ajudar para Vantagem).' },
   { id: 'armadilha-caca', name: 'Armadilha de Caça', category: 'Equipamento', weightKg: 12.5, costGp: 5, description: 'SG DES 13 ou 1d4 Perfurante e Deslocamento 0.' },
   { id: 'arpeu', name: 'Arpéu', category: 'Equipamento', weightKg: 2, costGp: 2, description: 'Gancho de escalada (Acrobacia CD 13 até 15 m).' },
   { id: 'balde', name: 'Balde', category: 'Equipamento', weightKg: 1, costGp: 0.05, description: 'Comporta até 0,3 m³.' },
@@ -107,10 +107,12 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'bolsa-componentes', name: 'Bolsa de Componentes', category: 'Equipamento', weightKg: 1, costGp: 25, description: 'À prova d’água; contém componentes materiais sem custo.' },
   { id: 'cadeado', name: 'Cadeado', category: 'Equipamento', weightKg: 0.5, costGp: 10, description: 'Abrir sem chave: Ferramentas de Ladrão CD 15.' },
   { id: 'caixa-fogo', name: 'Caixa para Fogo', category: 'Equipamento', weightKg: 0.5, costGp: 0.5, description: 'Acende luzes como Ação Bônus.' },
+  { id: 'caneta-tinteiro', name: 'Caneta Tinteiro', category: 'Equipamento', weightKg: 0, costGp: 0.02, description: 'Usada com Tinta para escrever ou desenhar.' },
   { id: 'cantil', name: 'Cantil (cheio)', category: 'Equipamento', weightKg: 2.5, costGp: 0.2, description: 'Comporta até 2 litros de água.' },
   { id: 'cesta', name: 'Cesta', category: 'Equipamento', weightKg: 1, costGp: 0.4, description: 'Armazena até 20 kg.' },
   { id: 'cobertor', name: 'Cobertor', category: 'Equipamento', weightKg: 1.5, costGp: 0.5, description: 'Vantagem em SG contra frio extremo.' },
   { id: 'corda-canhamo', name: 'Corda (15 m)', category: 'Equipamento', weightKg: 2.5, costGp: 1, description: 'Corda resistente de cânhamo (CD 20 para romper).' },
+  { id: 'cordao', name: 'Cordão (3 m)', category: 'Equipamento', weightKg: 0, costGp: 0.1, description: 'Cordão de 3 metros de comprimento (dar nó: Usar Objeto).' },
   { id: 'corrente', name: 'Corrente', category: 'Equipamento', weightKg: 5, costGp: 5, description: 'Imobiliza criatura (Atletismo CD 13 / romper CD 20).' },
   { id: 'escada', name: 'Escada (3 m)', category: 'Equipamento', weightKg: 12.5, costGp: 0.1, description: 'Escada portátil de 3 metros.' },
   { id: 'esferas-metal', name: 'Esferas de Metal (saco)', category: 'Equipamento', weightKg: 1, costGp: 1, description: 'Cobre 3x3 m; SG DES 10 ou Caído.' },
@@ -137,15 +139,19 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'mochila', name: 'Mochila', category: 'Equipamento', weightKg: 2.5, costGp: 2, description: 'Armazena até 15 kg (pode ser largada em combate).' },
   { id: 'oleo', name: 'Óleo (pote)', category: 'Consumível', weightKg: 0.5, costGp: 0.1, description: 'Queima por 6 h em lanterna ou causa 5 de dano Ígneo.' },
   { id: 'pa', name: 'Pá', category: 'Equipamento', weightKg: 2.5, costGp: 2, description: 'Escava um cubo de 1,5 m por hora.' },
+  { id: 'papel', name: 'Papel (folha)', category: 'Equipamento', weightKg: 0, costGp: 0.2, description: 'Uma folha comporta cerca de 250 palavras escritas à mão.' },
   { id: 'pe-de-cabra', name: 'Pé de Cabra', category: 'Equipamento', weightKg: 2.5, costGp: 2, description: 'Vantagem em testes de Força onde couber alavanca.' },
   { id: 'perfume', name: 'Perfume', category: 'Consumível', weightKg: 0, costGp: 5, description: 'Vantagem em Persuasão com Humanoide Indiferente por 1 h.' },
   { id: 'pergaminho', name: 'Pergaminho (folha)', category: 'Equipamento', weightKg: 0, costGp: 0.1, description: 'Comporta cerca de 250 palavras.' },
   { id: 'pergaminho-truque', name: 'Pergaminho Mágico (Truque)', category: 'Mágico', weightKg: 0, costGp: 30, description: 'Conjura o truque inscrito (CD 13 / ataque +5).' },
   { id: 'pergaminho-1', name: 'Pergaminho Mágico (1º Círculo)', category: 'Mágico', weightKg: 0, costGp: 50, description: 'Conjura a magia de 1º círculo inscrita (CD 13 / ataque +5).' },
   { id: 'pocao-cura', name: 'Poção de Cura', category: 'Consumível', weightKg: 0.25, costGp: 50, description: 'Ação Bônus: recupera 2d4 + 2 Pontos de Vida.' },
+  { id: 'pote', name: 'Pote', category: 'Equipamento', weightKg: 0.5, costGp: 0.02, description: 'Armazena até meio litro.' },
+  { id: 'pote-ferro', name: 'Pote de Ferro', aliases: ['Panela de Ferro'], category: 'Equipamento', weightKg: 5, costGp: 2, description: 'Comporta até 4 litros.' },
   { id: 'racoes', name: 'Rações (1 dia)', category: 'Consumível', weightKg: 1, costGp: 0.5, description: 'Alimento seco para um dia de viagem.' },
   { id: 'rede', name: 'Rede', category: 'Equipamento', weightKg: 1.5, costGp: 1, description: 'Substitui 1 ataque (4,5 m): SG DES ou Contido.' },
   { id: 'roldana-polias', name: 'Roldana e Polias', category: 'Equipamento', weightKg: 2.5, costGp: 1, description: 'Permite içar até 4× o peso normal.' },
+  { id: 'roupas-fantasia', name: 'Roupas, Fantasia', aliases: ['Fantasia'], category: 'Equipamento', weightKg: 2, costGp: 5, description: 'Vantagem em testes para se passar pela pessoa ou tipo representado.' },
   { id: 'roupas-finas', name: 'Roupas, Finas', category: 'Equipamento', weightKg: 3, costGp: 15, description: 'Trajes nobres para eventos formais.' },
   { id: 'roupas-viagem', name: 'Roupas, Viagem', category: 'Equipamento', weightKg: 2, costGp: 2, description: 'Roupas resistentes para estrada.' },
   { id: 'saca', name: 'Saca', category: 'Equipamento', weightKg: 0.25, costGp: 0.01, description: 'Armazena até 15 kg.' },
@@ -180,17 +186,19 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'foco-arcano-cristal', name: 'Foco Arcano (Cristal)', category: 'Equipamento', weightKg: 0.5, costGp: 10, description: 'Foco para Bruxo, Feiticeiro e Mago.' },
   { id: 'foco-arcano-orbe', name: 'Foco Arcano (Orbe)', category: 'Equipamento', weightKg: 1.5, costGp: 20, description: 'Foco para Bruxo, Feiticeiro e Mago.' },
   { id: 'foco-arcano-varinha', name: 'Foco Arcano (Varinha)', category: 'Equipamento', weightKg: 0.5, costGp: 10, description: 'Foco para Bruxo, Feiticeiro e Mago.' },
+  { id: 'foco-druidico-cajado', name: 'Foco Druídico (Cajado de Madeira)', category: 'Equipamento', weightKg: 2, costGp: 5, description: 'Também conta como Cajado/Bastão (Druida e Guardião).' },
   { id: 'foco-druidico-visco', name: 'Foco Druídico (Ramo de Visco)', category: 'Equipamento', weightKg: 0, costGp: 1, description: 'Foco para Druida e Guardião.' },
+  { id: 'foco-druidico-varinha', name: 'Foco Druídico (Varinha de Teixo)', category: 'Equipamento', weightKg: 0.5, costGp: 10, description: 'Foco para Druida e Guardião.' },
   { id: 'simbolo-sagrado', name: 'Símbolo Sagrado (Amuleto)', category: 'Equipamento', weightKg: 0.5, costGp: 5, description: 'Foco divino para Clérigos e Paladinos.' },
   { id: 'simbolo-sagrado-emblema', name: 'Símbolo Sagrado (Emblema)', category: 'Equipamento', weightKg: 0, costGp: 5, description: 'Exibido em tecido ou Escudo.' },
   { id: 'simbolo-sagrado-relicario', name: 'Símbolo Sagrado (Relicário)', category: 'Equipamento', weightKg: 1, costGp: 5, description: 'Segurado para conjurar magias divinas.' },
 
-  // Ferramentas Oficiais (pp. 220–221)
+  // Ferramentas de Artesão & Outras Ferramentas (pp. 220–221)
   { id: 'ferramentas-carpinteiro', name: 'Ferramentas de Carpinteiro', category: 'Ferramenta', weightKg: 3, costGp: 8, description: 'FOR • Selar/abrir portas (CD 20); fabrica escada, tocha, baú, etc.' },
   { id: 'ferramentas-cartografo', name: 'Ferramentas de Cartógrafo', category: 'Ferramenta', weightKg: 3, costGp: 15, description: 'SAB • Elaborar mapa de área pequena (CD 15).' },
   { id: 'ferramentas-coureiro', name: 'Ferramentas de Coureiro', category: 'Ferramenta', weightKg: 2.5, costGp: 5, description: 'DES • Fabrica mochila, aljava, armadura de couro, etc.' },
   { id: 'ferramentas-entalhador', name: 'Ferramentas de Entalhador', category: 'Ferramenta', weightKg: 2.5, costGp: 1, description: 'DES • Fabrica flechas, virotes, cajados e focos.' },
-  { id: 'ferramentas-ferreiro', name: 'Ferramentas de Ferreiro', category: 'Ferramenta', weightKg: 4, costGp: 20, description: 'FOR • Fabrica armas corpo a corpo e armaduras médias.' },
+  { id: 'ferramentas-ferreiro', name: 'Ferramentas de Ferreiro', category: 'Ferramenta', weightKg: 4, costGp: 20, description: 'FOR • Forçar porta/recipiente (CD 20); fabrica armas corpo a corpo, armaduras Médias e Pesadas.' },
   { id: 'ferramentas-funileiro', name: 'Ferramentas de Funileiro', category: 'Ferramenta', weightKg: 5, costGp: 50, description: 'DES • Fabrica lanternas, cadeados, grilhões e armas de fogo.' },
   { id: 'ferramentas-joalheiro', name: 'Ferramentas de Joalheiro', category: 'Ferramenta', weightKg: 1, costGp: 25, description: 'INT • Avaliar gemas (CD 15); fabrica focos e símbolos.' },
   { id: 'ferramentas-ladrao', name: 'Ferramentas de Ladrão', category: 'Ferramenta', weightKg: 0.5, costGp: 25, description: 'DES • Abrir fechaduras e desarmar armadilhas (CD 15).' },
@@ -207,8 +215,31 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'utensilios-cozinheiro', name: 'Utensílios de Cozinheiro', category: 'Ferramenta', weightKg: 4, costGp: 1, description: 'SAB • Detecta comida estragada/envenenada; fabrica rações.' },
   { id: 'kit-disfarce', name: 'Kit de Disfarce', category: 'Ferramenta', weightKg: 1.5, costGp: 25, description: 'CAR • Maquiagem e disfarces; fabrica fantasia.' },
   { id: 'kit-falsificacao', name: 'Kit de Falsificação', category: 'Ferramenta', weightKg: 2.5, costGp: 15, description: 'DES • Imita caligrafia (CD 15) e selo de cera (CD 20).' },
-  { id: 'kit-herbalismo', name: 'Kit de Herbalismo', category: 'Ferramenta', weightKg: 1.5, costGp: 5, description: 'INT • Fabrica Antitoxina, Kit de Curandeiro e Poção de Cura.' },
+  { id: 'kit-herbalismo', name: 'Kit de Herbalismo', category: 'Ferramenta', weightKg: 1.5, costGp: 5, description: 'INT • Fabrica Antitoxina, Kit de Curandeiro, Poção de Cura e Vela.' },
   { id: 'kit-veneno', name: 'Kit de Veneno', category: 'Ferramenta', weightKg: 1, costGp: 50, description: 'INT • Detecta veneno (CD 10); fabrica Veneno Básico.' },
+
+  // Instrumentos Musicais (10 variantes, p. 221)
+  { id: 'instrumento-alaude', name: 'Alaúde', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 1, costGp: 35, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-flauta', name: 'Flauta', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 0.5, costGp: 2, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-flauta-pan', name: 'Flauta de Pan', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 1, costGp: 12, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-gaita-foles', name: 'Gaita de Foles', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 3, costGp: 30, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-lira', name: 'Lira', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 1, costGp: 30, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-oboe', name: 'Oboé', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 0.5, costGp: 2, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-tambor', name: 'Tambor', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 1.5, costGp: 6, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-trombeta', name: 'Trombeta', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 1, costGp: 3, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-violino', name: 'Violino', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 0.5, costGp: 30, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+  { id: 'instrumento-xilofone', name: 'Xilofone', aliases: ['Instrumento Musical'], category: 'Ferramenta', weightKg: 5, costGp: 25, description: 'CAR • Instrumento Musical: tocar música conhecida (CD 10) ou improvisar (CD 15).' },
+
+  // Kits de Jogos (4 variantes, p. 221)
+  { id: 'jogo-dados', name: 'Kit de Jogos: Dados', aliases: ['Dados'], category: 'Ferramenta', weightKg: 0, costGp: 0.1, description: 'SAB • Kit de Jogos: discernir trapaça (CD 10) ou ganhar o jogo (CD 20).' },
+  { id: 'jogo-xadrez-dragao', name: 'Kit de Jogos: Xadrez-do-Dragão', aliases: ['Xadrez-do-Dragão'], category: 'Ferramenta', weightKg: 0, costGp: 1, description: 'SAB • Kit de Jogos: discernir trapaça (CD 10) ou ganhar o jogo (CD 20).' },
+  { id: 'jogo-baralho', name: 'Kit de Jogos: Baralho', aliases: ['Baralho'], category: 'Ferramenta', weightKg: 0, costGp: 0.5, description: 'SAB • Kit de Jogos: discernir trapaça (CD 10) ou ganhar o jogo (CD 20).' },
+  { id: 'jogo-tres-dragoes', name: 'Kit de Jogos: Jogo dos Três Dragões', aliases: ['Conjunto do Jogo dos Três Dragões'], category: 'Ferramenta', weightKg: 0, costGp: 1, description: 'SAB • Kit de Jogos: discernir trapaça (CD 10) ou ganhar o jogo (CD 20).' },
+
+  // Selas (p. 229)
+  { id: 'sela-viagem', name: 'Sela de Viagem', category: 'Equipamento', weightKg: 12.5, costGp: 10, description: 'Vem com bridão, freio e rédea para montaria terrestre.' },
+  { id: 'sela-militar', name: 'Sela Militar', category: 'Equipamento', weightKg: 15, costGp: 20, description: 'Concede Vantagem em testes de atributo para permanecer montado.' },
+  { id: 'sela-exotica', name: 'Sela Exótica', category: 'Equipamento', weightKg: 20, costGp: 60, description: 'Necessária para montar uma criatura aquática ou voadora.' },
 ];
 
 export const SCROLL_CRAFTING_COSTS = [
@@ -233,4 +264,57 @@ export const MOUNTS_TABLE = [
   { name: 'Mastim', capacity: '93 kg', cost: '25 PO' },
   { name: 'Mula', capacity: '210 kg', cost: '8 PO' },
   { name: 'Pônei', capacity: '112 kg', cost: '30 PO' },
+];
+
+export const TACK_AND_DRAWN_VEHICLES = [
+  { name: 'Alimentação por dia', weight: '5 kg', cost: '5 PC' },
+  { name: 'Biga', weight: '50 kg', cost: '250 PO' },
+  { name: 'Carroça', weight: '100 kg', cost: '15 PO' },
+  { name: 'Carruagem', weight: '300 kg', cost: '100 PO' },
+  { name: 'Estábulo por dia', weight: '—', cost: '5 PP' },
+  { name: 'Sela Exótica', weight: '20 kg', cost: '60 PO' },
+  { name: 'Sela Militar', weight: '15 kg', cost: '20 PO' },
+  { name: 'Sela de Viagem', weight: '12,5 kg', cost: '10 PO' },
+  { name: 'Trenó', weight: '150 kg', cost: '20 PO' },
+  { name: 'Vagão', weight: '200 kg', cost: '35 PO' },
+];
+
+export const AIR_AND_WATER_VEHICLES = [
+  { name: 'Aeronau', speed: '13 km/h', crew: '10', passengers: '20', cargoTon: '1', ac: 13, hp: 300, damageThreshold: '—', cost: '40.000 PO' },
+  { name: 'Barco a Remo', speed: '2,4 km/h', crew: '1', passengers: '3', cargoTon: '—', ac: 11, hp: 50, damageThreshold: '—', cost: '50 PO' },
+  { name: 'Barco de Quilha', speed: '1,6 km/h', crew: '1', passengers: '6', cargoTon: '0,5', ac: 15, hp: 100, damageThreshold: '10', cost: '3.000 PO' },
+  { name: 'Dracar', speed: '4,8 km/h', crew: '40', passengers: '150', cargoTon: '10', ac: 15, hp: 300, damageThreshold: '15', cost: '10.000 PO' },
+  { name: 'Galera', speed: '6,5 km/h', crew: '80', passengers: '—', cargoTon: '150', ac: 15, hp: 500, damageThreshold: '20', cost: '30.000 PO' },
+  { name: 'Navio de Guerra', speed: '4 km/h', crew: '60', passengers: '60', cargoTon: '200', ac: 15, hp: 500, damageThreshold: '20', cost: '25.000 PO' },
+  { name: 'Veleiro', speed: '3,2 km/h', crew: '20', passengers: '20', cargoTon: '100', ac: 15, hp: 300, damageThreshold: '15', cost: '10.000 PO' },
+];
+
+export const LIFESTYLE_EXPENSES = [
+  { name: 'Miserável', cost: 'Grátis', note: 'Sobrevive por acaso e caridade; exposto a perigos ao ar livre.' },
+  { name: 'Desvalido', cost: '1 PP/dia', note: 'Mínimo necessário; exposto a condições insalubres.' },
+  { name: 'Pobre', cost: '2 PP/dia', note: 'Gastos cautelosos para necessidades básicas.' },
+  { name: 'Modesto', cost: '1 PO/dia', note: 'Sustento em nível médio.' },
+  { name: 'Confortável', cost: '2 PO/dia', note: 'Gastos modestos com alguns luxos.' },
+  { name: 'Abastado', cost: '4 PO/dia', note: 'Coisas boas da vida; pode manter servos.' },
+  { name: 'Aristocrático', cost: '10 PO/dia', note: 'O melhor disponível; equipe de apoio.' },
+];
+
+export const TRAVEL_AND_HIRELING_SERVICES = [
+  { service: 'Condução de carroça (dentro da cidade)', cost: '1 PC/km' },
+  { service: 'Condução de carroça (entre aldeias/cidades)', cost: '2 PC/km' },
+  { service: 'Passagem de navio', cost: '6 PC/km' },
+  { service: 'Pedágio (estrada ou portão)', cost: '1 PC' },
+  { service: 'Mensageiro', cost: '1 PC/km' },
+  { service: 'Trabalhador não-qualificado', cost: '2 PP/dia' },
+  { service: 'Trabalhador qualificado', cost: '2 PO/dia' },
+];
+
+export const SPELLCASTING_SERVICES = [
+  { circle: 'Truque', availability: 'Vila, aldeia ou cidade', cost: '30 PO' },
+  { circle: '1º', availability: 'Vila, aldeia ou cidade', cost: '50 PO' },
+  { circle: '2º', availability: 'Vila, aldeia ou cidade', cost: '200 PO' },
+  { circle: '3º', availability: 'Apenas aldeia ou cidade', cost: '300 PO' },
+  { circle: '4º–5º', availability: 'Apenas aldeia ou cidade', cost: '2.000 PO' },
+  { circle: '6º–8º', availability: 'Apenas cidade', cost: '20.000 PO' },
+  { circle: '9º', availability: 'Apenas cidade', cost: '100.000 PO' },
 ];

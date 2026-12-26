@@ -3,6 +3,7 @@ import { Dices, Search } from 'lucide-react';
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { GlossaryCategory } from '../data/glossary';
+import { matchesSearch } from '../utils/search';
 
 type RulesFilter = 'Tudo' | 'Condições' | GlossaryCategory | 'Tabelas';
 
@@ -32,17 +33,13 @@ export function RulesGlossaryBrowser({
   const [filter, setFilter] = useState<RulesFilter>('Tudo');
   const [trinketResult, setTrinketResult] = useState<{ roll: number; text: string } | null>(null);
 
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
 
   const filteredConditions = useMemo(() => {
     if (filter !== 'Tudo' && filter !== 'Condições') return [];
     return COMPENDIUM.conditions.filter((c) => {
       if (!q) return true;
-      return (
-        c.name.toLowerCase().includes(q) ||
-        c.summary.toLowerCase().includes(q) ||
-        (c.bullets ?? []).some((b) => b.toLowerCase().includes(q))
-      );
+      return matchesSearch(q, c.name, c.summary, ...(c.bullets ?? []));
     });
   }, [filter, q]);
 
@@ -51,11 +48,7 @@ export function RulesGlossaryBrowser({
     return COMPENDIUM.glossary.entries.filter((entry) => {
       if (filter !== 'Tudo' && entry.category !== filter) return false;
       if (!q) return true;
-      return (
-        entry.term.toLowerCase().includes(q) ||
-        entry.summary.toLowerCase().includes(q) ||
-        entry.details.some((d) => d.toLowerCase().includes(q))
-      );
+      return matchesSearch(q, entry.term, entry.summary, entry.category, ...entry.details);
     });
   }, [filter, q]);
 
@@ -103,7 +96,7 @@ export function RulesGlossaryBrowser({
             Regras & Glossário
           </h1>
           <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            Apêndice C oficial (D&amp;D 2024) · {COMPENDIUM.conditions.length} condições e {COMPENDIUM.glossary.entries.length} verbetes para consulta rápida
+            {COMPENDIUM.conditions.length} condições e {COMPENDIUM.glossary.entries.length} verbetes para consulta rápida
           </p>
         </div>
         <div className="text-xs text-[#57534E] dark:text-[#94A3B8]">
@@ -153,7 +146,7 @@ export function RulesGlossaryBrowser({
         <section className="space-y-3">
           <div className="flex items-baseline justify-between border-b border-[#E2DED5] dark:border-[#262D3B] pb-2">
             <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-              Condições (15)
+              Condições ({filteredConditions.length})
             </h2>
             <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
               Marque para aplicar automaticamente na ficha ativa
@@ -250,9 +243,16 @@ export function RulesGlossaryBrowser({
                   <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC]">
                     {entry.term}
                   </h3>
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
-                    {entry.category}
-                  </span>
+                  <div className="flex items-baseline gap-2 shrink-0">
+                    {entry.page && (
+                      <span className="text-[10px] font-mono tabular-nums text-[#78716C] dark:text-[#64748B]">
+                        p. {entry.page}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
+                      {entry.category}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-xs text-[#1C1917] dark:text-[#CBD5E1] leading-relaxed">
                   {entry.summary}
@@ -427,7 +427,7 @@ export function RulesGlossaryBrowser({
               <div className="space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[#57534E] dark:text-[#94A3B8]">
-                    {COMPENDIUM.trinkets100.length} bugigangas oficiais do Cap. 2
+                    {COMPENDIUM.trinkets100.length} bugigangas aleatórias
                   </span>
                   <button
                     type="button"
@@ -467,6 +467,158 @@ export function RulesGlossaryBrowser({
                     </span>
                   </div>
                 ))}
+              </div>
+            </TableCard>
+
+            <TableCard title="Montarias, Arreios e Veículos de Tração">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs tabular-nums">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Montaria</th>
+                      <th className="pb-1">Carga</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.mountsTable.map((r) => (
+                      <tr key={r.name}>
+                        <td className="py-1 font-medium">{r.name}</td>
+                        <td className="py-1 font-mono">{r.capacity}</td>
+                        <td className="py-1 font-mono text-right">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Arreio / Tração</th>
+                      <th className="pb-1">Peso</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.tackAndDrawnVehicles.map((r) => (
+                      <tr key={r.name}>
+                        <td className="py-1 font-medium">{r.name}</td>
+                        <td className="py-1 font-mono">{r.weight}</td>
+                        <td className="py-1 font-mono text-right">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TableCard>
+
+            <TableCard title="Veículos Aéreos e Aquáticos">
+              <div className="overflow-x-auto">
+                <table className="w-full text-[11px] text-left tabular-nums">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8] border-b border-[#EFEDE7] dark:border-[#232A37]">
+                      <th className="pb-1 pr-2">Embarcação</th>
+                      <th className="pb-1 pr-2">Desl.</th>
+                      <th className="pb-1 pr-2">Trip./Pass.</th>
+                      <th className="pb-1 pr-2">CA/PV</th>
+                      <th className="pb-1 pr-2">Limiar</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.airAndWaterVehicles.map((v) => (
+                      <tr key={v.name}>
+                        <td className="py-1 pr-2 font-medium whitespace-nowrap">{v.name}</td>
+                        <td className="py-1 pr-2 font-mono whitespace-nowrap">{v.speed}</td>
+                        <td className="py-1 pr-2 font-mono whitespace-nowrap">
+                          {v.crew} / {v.passengers}
+                        </td>
+                        <td className="py-1 pr-2 font-mono whitespace-nowrap">
+                          {v.ac} / {v.hp}
+                        </td>
+                        <td className="py-1 pr-2 font-mono text-center">{v.damageThreshold}</td>
+                        <td className="py-1 font-mono text-right whitespace-nowrap">{v.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TableCard>
+
+            <TableCard title="Estilo de Vida & Serviços">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs tabular-nums">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Estilo de Vida</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.lifestyleExpenses.map((r) => (
+                      <tr key={r.name}>
+                        <td className="py-1 font-medium">{r.name}</td>
+                        <td className="py-1 font-mono text-right">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Viagem / Trabalhadores</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.travelAndHirelingServices.map((r) => (
+                      <tr key={r.service}>
+                        <td className="py-1 pr-2">{r.service}</td>
+                        <td className="py-1 font-mono text-right whitespace-nowrap">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </TableCard>
+
+            <TableCard title="Serviços de Conjuração & Pergaminhos">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs tabular-nums">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Serviço</th>
+                      <th className="pb-1">Local</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.spellcastingServices.map((r) => (
+                      <tr key={r.circle}>
+                        <td className="py-1 font-mono font-medium">{r.circle}</td>
+                        <td className="py-1 text-[11px] text-[#57534E] dark:text-[#94A3B8]">{r.availability}</td>
+                        <td className="py-1 font-mono text-right whitespace-nowrap">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="text-[10px] uppercase text-[#57534E] dark:text-[#94A3B8]">
+                      <th className="pb-1">Pergaminho</th>
+                      <th className="pb-1">Tempo</th>
+                      <th className="pb-1 text-right">Custo</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+                    {COMPENDIUM.scrollCraftingCosts.map((r) => (
+                      <tr key={r.circle}>
+                        <td className="py-1 font-mono font-medium">{r.circle}</td>
+                        <td className="py-1 font-mono">{r.time}</td>
+                        <td className="py-1 font-mono text-right whitespace-nowrap">{r.cost}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </TableCard>
           </div>

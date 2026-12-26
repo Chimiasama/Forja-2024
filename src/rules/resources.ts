@@ -134,7 +134,7 @@ export function computeCharacterResources(
           recover: 'longo',
           recoverLabel: 'Descanso Longo',
           actionKind: 'restore_pact',
-          actionLabel: `Recuperar ${recoverAmt} espaço(s)`,
+          actionLabel: `Recuperar ${recoverAmt} ${recoverAmt === 1 ? 'espaço' : 'espaços'}`,
           note: 'Rito de 1 min: recupera metade dos espaços de pacto (arred. p/ cima).',
         });
       } else {
@@ -340,8 +340,8 @@ export function computeCharacterResources(
         recover: 'longo',
         recoverLabel: 'Descanso Longo',
         actionKind: 'arcane_recovery',
-        actionLabel: `Até ${maxRec} círculo(s)`,
-        note: `No Descanso Curto: recupere espaços somando até ${maxRec} círculo(s) (nenhum de 6º+).`,
+        actionLabel: `Até ${maxRec} ${maxRec === 1 ? 'círculo' : 'círculos'}`,
+        note: `No Descanso Curto: recupere espaços somando até ${maxRec} ${maxRec === 1 ? 'círculo' : 'círculos'} (nenhum de 6º+).`,
       });
       break;
     }
@@ -721,7 +721,7 @@ export function applyRestToResources(
   }
 
   if (restType === 'curto' && computed.activeFeats.some((f) => f.id === 'musico')) {
-    summaryNotes.push(`Músico: pode conceder Inspiração Heroica a até ${computed.proficiencyBonus} aliado(s)`);
+    summaryNotes.push(`Músico: pode conceder Inspiração Heroica a até ${computed.proficiencyBonus} ${computed.proficiencyBonus === 1 ? 'aliado' : 'aliados'}`);
   }
 
   return {

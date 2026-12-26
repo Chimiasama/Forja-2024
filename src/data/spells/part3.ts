@@ -856,7 +856,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     id: 'protecao-contra-a-morte',
-    name: 'Proteção contra a Morte',
+    name: 'Proteção Contra a Morte',
     level: 4,
     school: 'Abjuração',
     castingTime: 'Ação',
@@ -874,7 +874,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     id: 'protecao-contra-energia',
-    name: 'Proteção contra Energia',
+    name: 'Proteção Contra Energia',
     level: 3,
     school: 'Abjuração',
     castingTime: 'Ação',
@@ -928,7 +928,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     id: 'protecao-contra-veneno',
-    name: 'Proteção contra Veneno',
+    name: 'Proteção Contra Veneno',
     level: 2,
     school: 'Abjuração',
     castingTime: 'Ação',
@@ -1369,6 +1369,24 @@ export const SPELLS_PART_3: Spell[] = [
       'Encerra todas as maldições em uma criatura ou objeto tocado (itens mágicos amaldiçoados apenas quebram a sintonização).',
   },
   {
+    id: 'repouso-tranquilo',
+    name: 'Repouso Tranquilo',
+    level: 2,
+    school: 'Necromancia',
+    castingTime: 'Ação ou Ritual',
+    range: 'Toque',
+    components: { v: true, s: true, m: '2 Peças de Cobre, que a magia consome' },
+    duration: '10 dias',
+    concentration: false,
+    ritual: true,
+    classIds: ['clerigo', 'mago', 'paladino'],
+    source: SRC,
+    sourceStatus: 'doc',
+    summary: 'Protege cadáver da decomposição, impede virar Morto-Vivo e pausa limite de ressurreição por 10 dias.',
+    description:
+      'Você toca um cadáver ou outros restos mortais. Pela duração da magia, o alvo é protegido da decomposição e não pode se tornar um Morto-Vivo. A magia também estende efetivamente o limite de tempo para ressuscitar o alvo dos mortos, uma vez que os dias passados sob a influência desta magia não contam contra o limite de tempo de magias como Reviver os Mortos.',
+  },
+  {
     id: 'reparar',
     name: 'Reparar',
     level: 0,
@@ -1457,7 +1475,7 @@ export const SPELLS_PART_3: Spell[] = [
     sourceStatus: 'doc',
     summary: 'Revive criatura morta há até 100 anos com PV máximos e membros restaurados.',
     description:
-      'Revive criatura morta há até um século (exceto velhice/Morto-Vivo), restaurando todos os PV e membros ausentes (−4 em Testes de D20, reduzindo 1 por Descanso Longo).',
+      'Revive criatura morta há até um século (exceto velhice/Morto-Vivo), restaurando todos os PV e membros ausentes (−4 em Testes de D20, reduzindo 1 por Descanso Longo). Morto há 365+ dias: conjurador não pode conjurar magias e tem Desvantagem em Testes de D20 até completar um Descanso Longo.',
   },
   {
     id: 'ressurreicao-verdadeira',
@@ -1712,7 +1730,7 @@ export const SPELLS_PART_3: Spell[] = [
     sourceStatus: 'doc',
     summary: 'Força invisível (CA 10, 1 PV, FOR 2) realiza tarefas simples.',
     description:
-      'Cria servo invisível comandado com Ação Bônus (até 18 m) para limpar, buscar, dobrar, servir e interagir com objetos simples. Não ataca.',
+      'Cria servo invisível comandado com Ação Bônus (move até 4,5 m e interage com um objeto; encerra se ficar a mais de 18 m de você) para limpar, buscar, dobrar, servir e interagir com objetos simples. Não ataca.',
   },
   {
     id: 'sexto-sentido',

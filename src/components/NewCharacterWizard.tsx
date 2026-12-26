@@ -1,11 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Dices,
   Lock,
+  Search,
+  Shield,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -14,7 +19,18 @@ import {
   AbilityKey,
   Character,
   SkillKey,
+  Spell,
 } from '../types/dnd2024';
+import { loadSpells } from '../data/spellsLoader';
+import { matchesSearch } from '../utils/search';
+import {
+  WEAPON_FAMILY_ORDER,
+  ensureArmorInInventory,
+  ensureShieldInInventory,
+  getWeaponComplexity,
+  getWeaponFamily,
+  groupByKey,
+} from '../utils/equipmentGroups';
 import { COMPENDIUM } from '../data';
 import {
   ABILITY_LABELS,
@@ -49,8 +65,8 @@ type WizardStepId =
 const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = [
   { id: 'atributos', label: 'Atributos', shortLabel: 'Atributos' },
   { id: 'classe', label: 'Classe', shortLabel: 'Classe' },
-  { id: 'antecedente', label: 'Antecedente (Biografia)', shortLabel: 'Antecedente' },
-  { id: 'especie', label: 'Espécie (Raça)', shortLabel: 'Espécie' },
+  { id: 'antecedente', label: 'Antecedente', shortLabel: 'Antecedente' },
+  { id: 'especie', label: 'Espécie', shortLabel: 'Espécie' },
   { id: 'pericias', label: 'Perícias e Ferramentas', shortLabel: 'Perícias' },
   { id: 'equipamentos', label: 'Equipamentos', shortLabel: 'Equip.' },
   { id: 'magias', label: 'Magias', shortLabel: 'Magias' },
@@ -76,6 +92,53 @@ export function NewCharacterWizard({
   const [classDetailOpen, setClassDetailOpen] = useState(false);
   const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
   const [rolledTrinket, setRolledTrinket] = useState<{ roll: number; text: string } | null>(null);
+  const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
+  const [weaponSearch, setWeaponSearch] = useState('');
+  const [weaponFilter, setWeaponFilter] = useState<string>('all');
+  const [collapsedWeaponGroups, setCollapsedWeaponGroups] = useState<Record<string, boolean>>({
+    'Machados': true,
+    'Haste e Lanças': true,
+    'Contundentes': true,
+    'À Distância e Armas de Fogo': true,
+    'Outras Armas': true,
+  });
+
+  const stepperRef = useRef<HTMLDivElement>(null);
+  const stepButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateStepperScrollHints = () => {
+    const el = stepperRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 8);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  useEffect(() => {
+    const btn = stepButtonRefs.current[stepIdx];
+    btn?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const t = window.setTimeout(updateStepperScrollHints, 220);
+    return () => window.clearTimeout(t);
+  }, [stepIdx]);
+
+  useEffect(() => {
+    updateStepperScrollHints();
+    window.addEventListener('resize', updateStepperScrollHints);
+    return () => window.removeEventListener('resize', updateStepperScrollHints);
+  }, []);
+
+  useEffect(() => {
+    if (stepIdx !== 6 && !spellPreviewOpen) return;
+    if (spellsCatalog) return;
+    let active = true;
+    void loadSpells().then((list) => {
+      if (active) setSpellsCatalog(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [stepIdx, spellPreviewOpen, spellsCatalog]);
 
   const applySanitizedUpdate = (updater: (c: Character) => Character) => {
     onUpdateCharacter((prev) => {
@@ -456,7 +519,7 @@ export function NewCharacterWizard({
   };
 
   const futureSpellItems: ChoiceOptionItem[] = useMemo(() => {
-    return COMPENDIUM.spells
+    return (spellsCatalog ?? [])
       .filter((s) => s.level > 1 && (!cls || s.classIds.includes(cls.id)))
       .sort((a, b) => a.level - b.level)
       .map((s) => ({
@@ -467,7 +530,28 @@ export function NewCharacterWizard({
         description: s.description,
         extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
       }));
-  }, [cls]);
+  }, [cls, spellsCatalog]);
+
+  const groupedWeapons = useMemo(() => {
+    const q = weaponSearch.trim();
+    const list = COMPENDIUM.weapons.filter((w) => {
+      if (weaponFilter === 'Simples' && getWeaponComplexity(w) !== 'Simples') return false;
+      if (weaponFilter === 'Marcial' && getWeaponComplexity(w) !== 'Marcial') return false;
+      if (
+        weaponFilter !== 'all' &&
+        weaponFilter !== 'Simples' &&
+        weaponFilter !== 'Marcial' &&
+        getWeaponFamily(w) !== weaponFilter
+      ) {
+        return false;
+      }
+      if (q && !matchesSearch(q, w.name, w.category, w.damageType, w.mastery, w.properties)) {
+        return false;
+      }
+      return true;
+    });
+    return groupByKey(list, getWeaponFamily, WEAPON_FAMILY_ORDER);
+  }, [weaponSearch, weaponFilter]);
 
   const futureSubclassItems: ChoiceOptionItem[] = useMemo(() => {
     return (cls?.subclasses ?? []).map((sc) => ({
@@ -511,45 +595,70 @@ export function NewCharacterWizard({
           </div>
         </div>
 
-        {/* Step Navigation Bar */}
-        <div className="px-3 py-2 bg-[#FAF9F6] dark:bg-[#12161D] flex items-center gap-1 overflow-x-auto slim-scroll">
-          {WIZARD_STEPS.map((st, idx) => {
-            const isCurrent = idx === stepIdx;
-            const isPast = idx < stepIdx;
-            const hasPendingSkills =
-              st.id === 'pericias' &&
-              computed.issues.some(
-                (i) =>
-                  i.severity === 'pendente' &&
-                  (i.id === 'class-skills' ||
-                    i.id === 'species-skills' ||
-                    i.id.startsWith('feat-grant-'))
+        {/* Step Navigation Bar com centralização automática e indicadores laterais */}
+        <div className="relative bg-[#FAF9F6] dark:bg-[#12161D]">
+          {canScrollLeft && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 bottom-0 w-9 bg-gradient-to-r from-[#FAF9F6] dark:from-[#12161D] to-transparent z-10 flex items-center pl-1"
+            >
+              <ChevronLeft className="w-4 h-4 text-[#78716C] dark:text-[#94A3B8]" />
+            </div>
+          )}
+          <div
+            ref={stepperRef}
+            onScroll={updateStepperScrollHints}
+            className="px-3 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth"
+          >
+            {WIZARD_STEPS.map((st, idx) => {
+              const isCurrent = idx === stepIdx;
+              const isPast = idx < stepIdx;
+              const hasPendingSkills =
+                st.id === 'pericias' &&
+                computed.issues.some(
+                  (i) =>
+                    i.severity === 'pendente' &&
+                    (i.id === 'class-skills' ||
+                      i.id === 'species-skills' ||
+                      i.id.startsWith('feat-grant-'))
+                );
+              return (
+                <button
+                  key={st.id}
+                  ref={(el) => {
+                    stepButtonRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  onClick={() => setStepIdx(idx)}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                      : hasPendingSkills
+                        ? 'text-[#B45309] dark:text-[#FCD34D] bg-[#FEF3C7]/40 dark:bg-[#2E2514]/50 hover:bg-[#FEF3C7]/70'
+                        : isPast
+                          ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                          : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                  }`}
+                >
+                  <span className="font-mono text-[10px]">
+                    {isPast && !hasPendingSkills ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                  </span>
+                  {st.shortLabel}
+                  {hasPendingSkills && (
+                    <span className="text-[10px] font-mono">!</span>
+                  )}
+                </button>
               );
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => setStepIdx(idx)}
-                className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer ${
-                  isCurrent
-                    ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
-                    : hasPendingSkills
-                      ? 'text-[#B45309] dark:text-[#FCD34D] bg-[#FEF3C7]/40 dark:bg-[#2E2514]/50 hover:bg-[#FEF3C7]/70'
-                      : isPast
-                        ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
-                        : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
-                }`}
-              >
-                <span className="font-mono text-[10px]">
-                  {isPast && !hasPendingSkills ? <Check className="w-3.5 h-3.5" /> : idx + 1}
-                </span>
-                {st.shortLabel}
-                {hasPendingSkills && (
-                  <span className="text-[10px] font-mono">!</span>
-                )}
-              </button>
-            );
-          })}
+            })}
+          </div>
+          {canScrollRight && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-0 w-9 bg-gradient-to-l from-[#FAF9F6] dark:from-[#12161D] to-transparent z-10 flex items-center justify-end pr-1"
+            >
+              <ChevronRight className="w-4 h-4 text-[#78716C] dark:text-[#94A3B8]" />
+            </div>
+          )}
         </div>
       </section>
 
@@ -620,6 +729,7 @@ export function NewCharacterWizard({
                 {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
                   <button
                     type="button"
+                    title="Aplica a Matriz Padrão (15, 14, 13, 12, 10, 8) sugerida para a classe selecionada no Passo 2."
                     onClick={() =>
                       onUpdateCharacter((prev) => ({
                         ...prev,
@@ -629,7 +739,7 @@ export function NewCharacterWizard({
                     }
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:bg-[#FAF5F5] dark:hover:bg-[#2A191B] cursor-pointer"
                   >
-                    Sugerida ({cls.name})
+                    Preset Matriz Padrão ({cls.name})
                   </button>
                 )}
               </div>
@@ -716,7 +826,7 @@ export function NewCharacterWizard({
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:bg-[#E5E2DA] dark:disabled:bg-[#11151C] disabled:text-[#78716C] dark:disabled:text-[#64748B] disabled:cursor-not-allowed"
                           >
                             −
                           </button>
@@ -735,7 +845,7 @@ export function NewCharacterWizard({
                                 },
                               }))
                             }
-                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                            className="w-8 h-8 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-sm font-mono hover:border-[#9B2C2C] cursor-pointer disabled:opacity-40 disabled:bg-[#E5E2DA] dark:disabled:bg-[#11151C] disabled:text-[#78716C] dark:disabled:text-[#64748B] disabled:cursor-not-allowed"
                           >
                             +
                           </button>
@@ -1624,7 +1734,7 @@ export function NewCharacterWizard({
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                    Equipamento Inicial de {cls.name} (Opção A ou B — Livro do Jogador)
+                    Equipamento inicial de {cls.name} (Opção A ou B)
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1693,11 +1803,11 @@ export function NewCharacterWizard({
               </div>
             )}
 
-            {/* Pacote Inicial Oficial do Antecedente (Opção A / Opção B: 50 PO — Cap. 4 pp. 177–185) */}
+            {/* Pacote Inicial do Antecedente (Opção A / Opção B: 50 PO) */}
             {background && (
               <div className="space-y-2.5">
                 <span className="block text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                  Equipamento Inicial de {background.name} (Opção A ou B — Cap. 4)
+                  Equipamento inicial de {background.name} (Opção A ou B)
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(['A', 'B'] as const).map((mode) => {
@@ -1765,7 +1875,7 @@ export function NewCharacterWizard({
               </div>
             )}
 
-            {/* Armadura & Escudo */}
+            {/* Armadura & Escudo (sincronizados com o inventário do personagem) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <label className="block space-y-1.5">
                 <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
@@ -1773,15 +1883,19 @@ export function NewCharacterWizard({
                 </span>
                 <select
                   value={character.equippedArmorId ?? ''}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const nextArmorId = e.target.value || undefined;
                     onUpdateCharacter((p) => ({
                       ...p,
-                      equippedArmorId: e.target.value || undefined,
-                    }))
-                  }
+                      equippedArmorId: nextArmorId,
+                      inventoryItems: nextArmorId
+                        ? ensureArmorInInventory(p, nextArmorId)
+                        : p.inventoryItems,
+                    }));
+                  }}
                   className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
                 >
-                  <option value="">Nenhuma armadura (CA 10 + DES)</option>
+                  <option value="">Sem armadura (Defesa base / sem armadura)</option>
                   {COMPENDIUM.armors.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.category}, CA {a.baseAc}, {formatKg(a.weightKg)})
@@ -1790,52 +1904,170 @@ export function NewCharacterWizard({
                 </select>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] cursor-pointer text-xs">
-                <input
-                  type="checkbox"
-                  checked={character.hasShield}
-                  onChange={(e) =>
-                    onUpdateCharacter((p) => ({ ...p, hasShield: e.target.checked }))
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Escudo (+2 CA · 3 kg)
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={character.hasShield}
+                  onClick={() =>
+                    onUpdateCharacter((p) => {
+                      const nextShield = !p.hasShield;
+                      return {
+                        ...p,
+                        hasShield: nextShield,
+                        inventoryItems: nextShield
+                          ? ensureShieldInInventory(p)
+                          : p.inventoryItems,
+                      };
+                    })
                   }
-                  className="w-4 h-4 accent-[#9B2C2C]"
-                />
-                <span>Empunhar Escudo (+2 CA · 3 kg)</span>
-              </label>
+                  className={`w-full inline-flex items-center justify-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-semibold transition-colors ${
+                    character.hasShield
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-transparent text-white'
+                      : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
+                  }`}
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  {character.hasShield ? 'Com escudo' : 'Sem escudo'}
+                </button>
+              </div>
             </div>
 
-            {/* Armas iniciais */}
-            <div className="space-y-2">
-              <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                Armas iniciais ({character.equippedWeaponIds.length} selecionadas)
-              </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {COMPENDIUM.weapons.map((w) => {
-                  const selected = character.equippedWeaponIds.includes(w.id);
-                  return (
-                    <button
-                      key={w.id}
-                      type="button"
-                      onClick={() => toggleWeapon(w.id)}
-                      className={`px-3 py-2 rounded-lg border text-left text-xs cursor-pointer transition-colors ${
-                        selected
-                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
-                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                          {w.name}
-                        </span>
-                        <span className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
-                          {w.damageDice}
-                        </span>
+            {/* Armas iniciais (busca + filtros + seções colapsáveis) */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Armas iniciais ({character.equippedWeaponIds.length} selecionadas)
+                </span>
+                <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Filtre por família ou busque pelo nome
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="relative flex-1 max-w-xs">
+                  <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={weaponSearch}
+                    onChange={(e) => setWeaponSearch(e.target.value)}
+                    placeholder="Buscar arma, dano ou maestria..."
+                    className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                  />
+                </div>
+                <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-0.5">
+                  {(['all', 'Simples', 'Marcial', ...WEAPON_FAMILY_ORDER.slice(0, 5)] as string[]).map(
+                    (f) => {
+                      const active = weaponFilter === f;
+                      const label =
+                        f === 'all'
+                          ? 'Todas'
+                          : f === 'À Distância e Armas de Fogo'
+                            ? 'À Distância'
+                            : f;
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setWeaponFilter(f)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer border transition-colors ${
+                            active
+                              ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8]'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {groupedWeapons.length === 0 ? (
+                  <p className="text-xs text-[#57534E] dark:text-[#94A3B8] py-4 text-center border border-dashed border-[#DCD7CD] dark:border-[#2B3342] rounded-lg">
+                    Nenhuma arma encontrada para este filtro.
+                  </p>
+                ) : (
+                  groupedWeapons.map(({ key: family, items: familyWeapons }) => {
+                    const hasSelectedInFamily = familyWeapons.some((w) =>
+                      character.equippedWeaponIds.includes(w.id)
+                    );
+                    const isOpen =
+                      weaponSearch.trim().length > 0 ||
+                      weaponFilter !== 'all' ||
+                      hasSelectedInFamily ||
+                      !collapsedWeaponGroups[family];
+                    return (
+                      <div
+                        key={family}
+                        className="border border-[#E5E2DA] dark:border-[#262D3B] rounded-xl overflow-hidden"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedWeaponGroups((prev) => ({
+                              ...prev,
+                              [family]: !prev[family],
+                            }))
+                          }
+                          className="w-full px-3.5 py-2 bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between text-xs font-semibold text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1C212C] cursor-pointer"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            {isOpen ? (
+                              <ChevronDown className="w-3.5 h-3.5 text-[#57534E]" />
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-[#57534E]" />
+                            )}
+                            {family}{' '}
+                            <span className="font-mono text-[11px] font-normal text-[#78716C] dark:text-[#94A3B8]">
+                              ({familyWeapons.length})
+                            </span>
+                          </span>
+                          {hasSelectedInFamily && (
+                            <span className="font-mono text-[10px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                              {familyWeapons.filter((w) => character.equippedWeaponIds.includes(w.id)).length} selec.
+                            </span>
+                          )}
+                        </button>
+                        {isOpen && (
+                          <div className="p-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            {familyWeapons.map((w) => {
+                              const selected = character.equippedWeaponIds.includes(w.id);
+                              return (
+                                <button
+                                  key={w.id}
+                                  type="button"
+                                  onClick={() => toggleWeapon(w.id)}
+                                  className={`px-3 py-2 rounded-lg border text-left text-xs cursor-pointer transition-colors ${
+                                    selected
+                                      ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                      : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                                  }`}
+                                >
+                                  <div className="flex items-baseline justify-between gap-2">
+                                    <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                                      {w.name}
+                                    </span>
+                                    <span className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
+                                      {w.damageDice}
+                                    </span>
+                                  </div>
+                                  <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
+                                    {getWeaponComplexity(w)} · {w.damageType} · {w.mastery} · {formatKg(w.weightKg)}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
-                      <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
-                        {w.damageType} · {w.mastery} · {formatKg(w.weightKg)}
-                      </span>
-                    </button>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </div>
 
@@ -1953,7 +2185,7 @@ export function NewCharacterWizard({
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {COMPENDIUM.spells
+                    {(spellsCatalog ?? [])
                       .filter((s) => s.level === 0 && s.classIds.includes(character.classId))
                       .map((sp) => {
                         const selected = character.selectedCantripIds.includes(sp.id);
@@ -1996,7 +2228,7 @@ export function NewCharacterWizard({
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {COMPENDIUM.spells
+                    {(spellsCatalog ?? [])
                       .filter((s) => s.level === 1 && s.classIds.includes(character.classId))
                       .map((sp) => {
                         const selected = character.preparedSpellIds.includes(sp.id);

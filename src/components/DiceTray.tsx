@@ -14,22 +14,28 @@ const DICE_TYPES = [4, 6, 8, 10, 12, 20, 100];
 export function DiceTray({ logs, onAddRoll, onClearLogs }: DiceTrayProps) {
   const [open, setOpen] = useState(false);
   const [modifier, setModifier] = useState(0);
-  const latest = logs[0];
+  const visibleLogs = logs.slice(0, 10);
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 no-print flex flex-col items-end gap-3">
+    <div className="fixed bottom-[4.5rem] right-3 lg:bottom-5 lg:right-5 z-40 no-print flex flex-col items-end gap-2.5">
       {open && (
-        <div className="w-[320px] max-w-[calc(100vw-2.5rem)] bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl overflow-hidden">
+        <div className="w-[300px] max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-[#E2DED5] dark:border-[#262D3B] flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-              Rolador de dados
-            </h3>
+            <div>
+              <h3 className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Rolador de dados
+              </h3>
+              <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                Histórico da sessão (últimas {visibleLogs.length}/10)
+              </p>
+            </div>
             <div className="flex items-center gap-1">
-              {logs.length > 0 && (
+              {visibleLogs.length > 0 && (
                 <button
                   type="button"
                   onClick={onClearLogs}
                   aria-label="Limpar histórico"
+                  title="Limpar histórico"
                   className="p-1.5 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -39,6 +45,7 @@ export function DiceTray({ logs, onAddRoll, onClearLogs }: DiceTrayProps) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Fechar rolador"
+                title="Fechar rolador"
                 className="p-1.5 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -70,13 +77,13 @@ export function DiceTray({ logs, onAddRoll, onClearLogs }: DiceTrayProps) {
             </label>
           </div>
 
-          <div className="max-h-64 overflow-y-auto slim-scroll divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
-            {logs.length === 0 ? (
+          <div className="max-h-60 overflow-y-auto slim-scroll divide-y divide-[#EFEDE7] dark:divide-[#1F2632]">
+            {visibleLogs.length === 0 ? (
               <p className="p-6 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
-                Clique em qualquer dado ou teste da ficha para rolar.
+                Toque em qualquer atributo, perícia ou ataque da ficha para rolar.
               </p>
             ) : (
-              logs.map((entry) => (
+              visibleLogs.map((entry) => (
                 <div key={entry.id} className="px-4 py-2.5 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-[#1C1917] dark:text-[#F1F5F9] truncate">
@@ -99,12 +106,11 @@ export function DiceTray({ logs, onAddRoll, onClearLogs }: DiceTrayProps) {
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-[#1C1917] dark:bg-[#B8322E] text-white text-sm font-medium shadow-lg hover:bg-[#33302D] dark:hover:bg-[#9E2824] transition-colors cursor-pointer"
+        aria-label={open ? 'Fechar rolador de dados' : 'Abrir rolador de dados'}
+        title="Rolar dados"
+        className="w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#1C1917]/95 dark:bg-[#B8322E]/95 text-white shadow-md hover:bg-[#33302D] dark:hover:bg-[#9E2824] transition-colors flex items-center justify-center cursor-pointer"
       >
-        <Dices className="w-4 h-4" />
-        <span className="whitespace-nowrap">
-          {latest ? `Último: ${latest.total}` : 'Rolar dados'}
-        </span>
+        <Dices className="w-4 h-4 lg:w-[18px] lg:h-[18px]" />
       </button>
     </div>
   );

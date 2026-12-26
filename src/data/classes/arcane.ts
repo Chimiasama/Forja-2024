@@ -179,7 +179,7 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Patrono Arquifada',
         summary: 'Mestre dos Passos Feéricos com teleportes, ilusões e defesas sedutoras.',
         features: [
-          { id: 'bru-arq-3', level: 3, name: 'Passos Feéricos e Magias', description: 'Conjura Passo Nebuloso grátis (CAR vezes/dia) com efeito extra (Provocante ou Revigorante). Prepara Acalmar Emoções, Fogo das Fadas, Força Espectral, Sono, Crescimento de Plantas, etc.' },
+          { id: 'bru-arq-3', level: 3, name: 'Passos Feéricos e Magias', description: 'Conjura Passo Nebuloso grátis (CAR vezes/dia) com efeito extra (Provocante ou Revigorante). Magias sempre preparadas — nv 3: Acalmar Emoções, Fogo das Fadas, Força Espectral, Passo Nebuloso, Sono; nv 5: Crescimento de Plantas, Piscar; nv 7: Dominar Fera, Invisibilidade Maior; nv 9: Dominar Pessoa, Similaridade.' },
           { id: 'bru-arq-6', level: 6, name: 'Fuga em Névoa', description: 'Conjura Passo Nebuloso como Reação ao sofrer dano; libera Passo Desvanecedor e Terrível.' },
           { id: 'bru-arq-10', level: 10, name: 'Defesas Sedutoras', description: 'Imune a Enfeitiçado; Reação reduz ataque pela metade e reflete dano Psíquico.' },
           { id: 'bru-arq-14', level: 14, name: 'Magia Sedutora', description: 'Após Ilusão/Encantamento de ação, conjura Passo Nebuloso grátis na mesma ação.' },
@@ -190,7 +190,7 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Patrono Celestial',
         summary: 'Canaliza luz sagrada para cura (Luz Medicinal), dano radiante e resiliência celestial.',
         features: [
-          { id: 'bru-cel-3', level: 3, name: 'Luz Medicinal e Magias', description: 'Reserva de (1+nível) d6s de cura como Ação Bônus (18 m). Prepara Auxílio, Chama Sagrada, Curar Ferimentos, Luz, Raio Guia, Restauração Menor, Revivificar, etc.' },
+          { id: 'bru-cel-3', level: 3, name: 'Luz Medicinal e Magias', description: 'Reserva de (1+nível) d6s de cura como Ação Bônus (18 m). Magias sempre preparadas — nv 3: Auxílio, Chama Sagrada, Curar Ferimentos, Luz, Raio Guia, Restauração Menor; nv 5: Luz do Dia, Revivificar; nv 7: Defensor da Fé, Muralha de Fogo; nv 9: Convocar Celestial, Restauração Maior.' },
           { id: 'bru-cel-6', level: 6, name: 'Alma Radiante', description: 'Resistência a Radiante; 1x/turno soma CAR em dano Ígneo ou Radiante de magia.' },
           { id: 'bru-cel-10', level: 10, name: 'Resiliência Celestial', description: 'Dá PV Temp. (nível+CAR p/ si, metade p/ 5 aliados) em Astúcia Mágica e descansos.' },
           { id: 'bru-cel-14', level: 14, name: 'Vingança Calcinante', description: '1x/dia, aliado caindo a 0 PV recupera metade do máximo e cega/causa 2d8+CAR Radiante.' },
@@ -201,7 +201,7 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Patrono O Grande Antigo',
         summary: 'Poderes telepáticos, dano psíquico e aberrações do Reino Distante.',
         features: [
-          { id: 'bru-ga-3', level: 3, name: 'Mente Desperta, Magias Psíquicas e Pacto', description: 'Telepatia como Ação Bônus; muda dano para Psíquico e conjura Ilusão/Encantamento sem V/S. Prepara Detectar Pensamentos, Sussurros Dissonantes, Invocar Aberração, etc.' },
+          { id: 'bru-ga-3', level: 3, name: 'Mente Desperta, Magias Psíquicas e Pacto', description: 'Telepatia como Ação Bônus; muda dano para Psíquico e conjura Ilusão/Encantamento sem V/S. Magias sempre preparadas — nv 3: Detectar Pensamentos, Força Espectral, Gargalhada Nefasta de Tasha, Sussurros Dissonantes; nv 5: Clarividência, Fome de Hadar; nv 7: Confusão, Invocar Aberração; nv 9: Modificar Memória, Telecinese.' },
           { id: 'bru-ga-6', level: 6, name: 'Combatente Clarividente', description: 'Alvo da telepatia (SG SAB) tem Desvantagem contra você e você Vantagem contra ele.' },
           { id: 'bru-ga-10', level: 10, name: 'Danação Mística e Escudo Mental', description: 'Danação impõe Desvantagem nas SG do atributo escolhido. Resistência e reflexão de dano Psíquico.' },
           { id: 'bru-ga-14', level: 14, name: 'Criar Servo', description: 'Invocar Aberração sem Concentração (1 min), com PV Temp. e dano extra em alvo amaldiçoado.' },
@@ -212,7 +212,7 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Patrono Ínfero',
         summary: 'Pacto diabólico/demoníaco com PV temporários ao abater, sorte sombria e chamas infernais.',
         features: [
-          { id: 'bru-inf-3', level: 3, name: 'Bênção do Tenebroso e Magias', description: 'Ao reduzir inimigo a 0 PV ganha nível + CAR PV Temp. Prepara Comando, Mãos Flamejantes, Raio Ardente, Bola de Fogo, Muralha de Fogo, etc.' },
+          { id: 'bru-inf-3', level: 3, name: 'Bênção do Tenebroso e Magias', description: 'Ao reduzir inimigo a 0 PV ganha nível + CAR PV Temp. Magias sempre preparadas — nv 3: Comando, Mãos Flamejantes, Raio Ardente, Sugestão; nv 5: Bola de Fogo, Nuvem Fétida; nv 7: Escudo Ardente, Muralha de Fogo; nv 9: Missão, Praga de Insetos.' },
           { id: 'bru-inf-6', level: 6, name: 'A Sorte do Próprio Tenebroso', description: 'Soma +1d10 em teste de atributo ou SG (CAR vezes/dia).' },
           { id: 'bru-inf-10', level: 10, name: 'Resistência Ínfera', description: 'Após descanso, escolhe Resistência a qualquer tipo de dano (exceto Energético).' },
           { id: 'bru-inf-14', level: 14, name: 'Lançar no Inferno', description: 'Ao acertar ataque, bane alvo aos Planos Inferiores (SG CAR ou 8d10 Psíquico e Incapacitado).' },
@@ -309,7 +309,7 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Feitiçaria Mecânica',
         summary: 'Canaliza a ordem absoluta de Mecânos, anulando vantagem/desvantagem e erguendo escudos.',
         features: [
-          { id: 'fei-me-3', level: 3, name: 'Magias Mecânicas e Restaurar Equilíbrio', description: 'Reação cancela Vantagem/Desvantagem a 18 m (CAR vezes/dia). Prepara Alarme, Auxílio, Restauração Menor, Dissipar Magia, Muralha de Energia, etc.' },
+          { id: 'fei-me-3', level: 3, name: 'Magias Mecânicas e Restaurar Equilíbrio', description: 'Reação cancela Vantagem/Desvantagem a 18 m (CAR vezes/dia). Magias sempre preparadas — nv 3: Alarme, Auxílio, Proteção Contra o Bem e o Mal, Restauração Menor; nv 5: Dissipar Magia, Proteção Contra Energia; nv 7: Invocar Constructo, Movimentação Livre; nv 9: Muralha de Energia, Restauração Maior.' },
           { id: 'fei-me-6', level: 6, name: 'Bastião da Lei', description: 'Gasta 1–5 PF para criar escudo de igual número de d8s que reduzem dano sofrido.' },
           { id: 'fei-me-14', level: 14, name: 'Transe da Ordem', description: 'Ação Bônus (1 min): sem Vantagem contra você e d20 ≤ 9 vira 10.' },
           { id: 'fei-me-18', level: 18, name: 'Cavalgada Mecânica', description: 'Cubo 9 m: cura até 100 PV, dissipa magias até 6º círculo e repara objetos.' },
@@ -405,9 +405,10 @@ export const ARCANE_CLASSES: CharacterClass[] = [
         name: 'Adivinhador',
         summary: 'Prevê o futuro com dados de Prodígio e recupera espaços ao adivinhar.',
         features: [
-          { id: 'adi-3-pro', level: 3, name: 'Prodígio e Versado em Adivinhação', description: 'Rola 2d20 (3d20 no nv 14) após Descanso Longo para substituir qualquer Teste de D20 à vista. +2 magias grátis.' },
+          { id: 'adi-3-pro', level: 3, name: 'Prodígio e Versado em Adivinhação', description: 'Rola 2d20 após Descanso Longo para substituir qualquer Teste de D20 à vista. +2 magias de Adivinhação grátis (+1 por novo círculo).' },
           { id: 'adi-6-pa', level: 6, name: 'Perito em Adivinhação', description: 'Ao conjurar Adivinhação de 2º+ círculo, recupera espaço de círculo inferior (até 5º).' },
           { id: 'adi-10-to', level: 10, name: 'O Terceiro Olho', description: 'Ação Bônus: ler qualquer idioma, Ver o Invisível grátis ou Visão no Escuro 36 m.' },
+          { id: 'adi-14-pm', level: 14, name: 'Prodígio Maior', description: 'Jogue três d20s para sua característica Prodígio em vez de dois.' },
         ],
       },
       {

@@ -794,7 +794,7 @@ export const SPELLS_PART_2: Spell[] = [
     school: 'Adivinhação',
     castingTime: 'Ação',
     range: 'Pessoal',
-    components: { v: false, s: true, m: 'arma com proficiência no valor de 1+ PC' },
+    components: { v: false, s: true, m: 'arma com proficiência no valor de 1+ PP' },
     duration: 'Instantânea',
     concentration: false,
     ritual: false,
@@ -804,7 +804,7 @@ export const SPELLS_PART_2: Spell[] = [
     summary: 'Ataca com arma usando atributo de conjuração (dano Radiante ou normal).',
     description:
       'Realize um ataque com a arma usada no componente usando seu atributo de conjuração para ataque e dano, podendo causar dano Radiante ou o tipo normal da arma.',
-    higherLevels: 'Aprimoramento de Truque: +1d6 Radiante/normal (nível 5), +2d6 (nível 11) e +3d6 (nível 17).',
+    higherLevels: 'Aprimoramento de Truque: +1d6 Radiante adicional (nível 5), +2d6 (nível 11) e +3d6 (nível 17).',
   },
   {
     id: 'golpe-constritor',
@@ -827,7 +827,8 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     id: 'golpe-de-arco',
-    name: 'Golpe de Arco',
+    name: 'Golpe de Aço',
+    aliases: ['Golpe de Arço', 'Golpe de Arco'],
     level: 5,
     school: 'Invocação',
     castingTime: 'Ação',
@@ -1249,7 +1250,7 @@ export const SPELLS_PART_2: Spell[] = [
     summary: 'Emanação de 4,5 m (Terreno Difícil) soma +2d8 elemental nos seus ataques.',
     description:
       'Emanação de 4,5 m cria Terreno Difícil para inimigos e faz qualquer ataque seu causar +2d8 Ácido, Elétrico, Gélido ou Ígneo (à escolha por ataque) em alvos dentro da área.',
-    higherLevels: 'O dano extra aumenta em 1d8 para cada círculo acima do 4º.',
+    higherLevels: 'O dano aumenta em 2d8 para cada círculo de espaço de magia acima de 4.',
   },
   {
     id: 'invocar-elemental',
@@ -1267,8 +1268,8 @@ export const SPELLS_PART_2: Spell[] = [
     sourceStatus: 'doc',
     summary: 'Espírito elemental Grande prende (Contido) e causa 8d8 elemental.',
     description:
-      'Escolha água (Gélido), ar (Elétrico), fogo (Ígneo) ou terra (Trovejante). Quando criatura entra ou começa o turno a até 1,5 m (SG Destreza), pode ser Contida sofrendo 8d8 de dano do elemento (e 4d8 por turno).',
-    higherLevels: 'O dano aumenta em 1d8 para cada círculo acima do 5º.',
+      'Escolha água (Gélido), ar (Elétrico), fogo (Ígneo) ou terra (Trovejante). Quando criatura entra no espaço do espírito ou inicia o turno a até 1,5 m (SG Destreza), pode ser Contida sofrendo 8d8 de dano do elemento (e 4d8 por turno).',
+    higherLevels: 'O dano aumenta em 2d8 para cada círculo de espaço de magia acima de 5.',
   },
   {
     id: 'invocar-feirico',
@@ -1287,7 +1288,7 @@ export const SPELLS_PART_2: Spell[] = [
     summary: 'Espírito feérico causa 3d12 + modif. Psíquico e Amedronta (móvel 9 m).',
     description:
       'Ao surgir e como Ação Bônus (teleportando até 9 m), realiza ataque mágico corpo a corpo causando 3d12 + modificador de conjuração de dano Psíquico e deixando o alvo Amedrontado até o início do próximo turno.',
-    higherLevels: 'O dano aumenta em 1d12 para cada círculo acima do 6º.',
+    higherLevels: 'O dano aumenta em 2d12 para cada círculo de espaço de magia acima de 6.',
   },
   {
     id: 'invocar-fera',
@@ -1427,7 +1428,7 @@ export const SPELLS_PART_2: Spell[] = [
     school: 'Adivinhação',
     castingTime: '10 minutos',
     range: 'Pessoal',
-    components: { v: true, s: true, m: 'incenso 250+ PO (consumido) e tiras de marfim 50+ PO' },
+    components: { v: true, s: true, m: 'incenso 250+ PO (consumido) e quatro tiras de marfim 50+ PO cada' },
     duration: 'Instantânea',
     concentration: false,
     ritual: false,

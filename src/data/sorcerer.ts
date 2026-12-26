@@ -160,7 +160,7 @@ export const FEITICEIRO_SUBCLASS_SPELLS: Record<string, { level: number; spells:
   ],
   'feiticaria-mecanica': [
     { level: 3, spells: ['Alarme', 'Auxílio', 'Proteção Contra o Bem e o Mal', 'Restauração Menor'] },
-    { level: 5, spells: ['Dissipar Magia', 'Proteção contra Energia'] },
+    { level: 5, spells: ['Dissipar Magia', 'Proteção Contra Energia'] },
     { level: 7, spells: ['Invocar Constructo', 'Movimentação Livre'] },
     { level: 9, spells: ['Muralha de Energia', 'Restauração Maior'] },
   ],

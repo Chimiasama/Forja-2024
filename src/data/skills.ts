@@ -23,7 +23,7 @@ export const SKILLS: SkillDefinition[] = [
 
 export const COMMON_LANGUAGES: { roll: string; name: string; origin: string }[] = [
   { roll: '—', name: 'Comum', origin: 'Sigil' },
-  { roll: '1', name: 'Língua de Sinais Comum', origin: 'Sigil' },
+  { roll: '1', name: 'Linguagem de Sinais Comum', origin: 'Sigil' },
   { roll: '2', name: 'Dracônico', origin: 'Dragões' },
   { roll: '3–4', name: 'Anão', origin: 'Anões' },
   { roll: '5–6', name: 'Élfico', origin: 'Elfos' },
@@ -128,7 +128,7 @@ export const CONDITIONS: ConditionDefinition[] = [
     name: 'Enfeitiçado',
     summary: 'Não pode atacar quem o enfeitiçou; fonte tem Vantagem em testes sociais contra você.',
     bullets: [
-      'Não Pode Atacar Quem o Enfeitiçou: Você não pode atacar quem o enfeitiçou nem o ter como alvo de ataques ou efeitos mágicos prejudiciais.',
+      'Não Pode Atacar Quem o Enfeitiçou: Você não pode atacar quem o enfeitiçou nem o ter como alvo de ataques que utilizem atributos ou efeitos mágicos.',
       'Vantagem Social: Quem o enfeitiçou tem Vantagem em qualquer teste de atributo para interações sociais com você.',
     ],
   },

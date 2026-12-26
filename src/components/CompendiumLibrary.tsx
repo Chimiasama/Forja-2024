@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Dices, Search } from 'lucide-react';
-import { CharacterClass } from '../types/dnd2024';
+import { Character, CharacterClass } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import {
   ABILITY_LABELS,
   getProficiencyBonus,
   getSpellSlotsForClass,
 } from '../rules/calculator';
+import { matchesSearch } from '../utils/search';
+import { CreaturesBrowser } from './CreaturesBrowser';
 
-type LibraryTab = 'classes' | 'especies' | 'antecedentes';
+type LibraryTab = 'classes' | 'especies' | 'antecedentes' | 'criaturas';
 
 interface ClassFullDetailProps {
   cls: CharacterClass;
@@ -49,11 +51,6 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
             {cls.name}
           </h2>
-          {cls.source && (
-            <span className="font-mono text-[11px] text-[#78716C] dark:text-[#94A3B8]">
-              {cls.source}
-            </span>
-          )}
         </div>
         <p className="text-sm text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">
           {cls.summary}
@@ -485,9 +482,10 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
 
 interface CompendiumLibraryProps {
   initialClassId?: string;
+  character?: Character;
 }
 
-export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
+export function CompendiumLibrary({ initialClassId, character }: CompendiumLibraryProps) {
   const [tab, setTab] = useState<LibraryTab>('classes');
   const [selectedClassId, setSelectedClassId] = useState<string>(
     initialClassId && COMPENDIUM.classes.some((c) => c.id === initialClassId)
@@ -498,16 +496,19 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
 
   const activeClass =
     COMPENDIUM.classes.find((c) => c.id === selectedClassId) ?? COMPENDIUM.classes[0];
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
 
   const filteredSpecies = useMemo(
     () =>
       COMPENDIUM.species.filter(
         (s) =>
           !q ||
-          s.name.toLowerCase().includes(q) ||
-          s.summary.toLowerCase().includes(q) ||
-          s.traits.some((t) => t.name.toLowerCase().includes(q) || t.description.toLowerCase().includes(q))
+          matchesSearch(
+            q,
+            s.name,
+            s.summary,
+            ...s.traits.flatMap((t) => [t.name, t.description])
+          )
       ),
     [q]
   );
@@ -515,7 +516,7 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
   const filteredBackgrounds = useMemo(
     () =>
       COMPENDIUM.backgrounds.filter(
-        (b) => !q || b.name.toLowerCase().includes(q) || b.summary.toLowerCase().includes(q)
+        (b) => !q || matchesSearch(q, b.name, b.summary, b.toolProficiency)
       ),
     [q]
   );
@@ -528,16 +529,17 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
             Compêndio D&amp;D 2024
           </h1>
           <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            Consulta integral de {COMPENDIUM.classes.length} classes (com tabelas 1–20), {COMPENDIUM.species.length} espécies e {COMPENDIUM.backgrounds.length} antecedentes
+            {COMPENDIUM.classes.length} classes (níveis 1–20), {COMPENDIUM.species.length} espécies, {COMPENDIUM.backgrounds.length} antecedentes e {COMPENDIUM.creatures.length} criaturas
           </p>
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#EFEDE7] dark:bg-[#161A22] border border-transparent dark:border-[#262D3B] w-fit">
+        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#EFEDE7] dark:bg-[#161A22] border border-transparent dark:border-[#262D3B] w-fit">
           {(
             [
               ['classes', `Classes (${COMPENDIUM.classes.length})`],
               ['especies', `Espécies (${COMPENDIUM.species.length})`],
               ['antecedentes', `Antecedentes (${COMPENDIUM.backgrounds.length})`],
+              ['criaturas', `Criaturas (${COMPENDIUM.creatures.length})`],
             ] as [LibraryTab, string][]
           ).map(([id, label]) => (
             <button
@@ -560,8 +562,30 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
       </header>
 
       {tab === 'classes' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <aside className="lg:col-span-3 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+          {/* Seletor compacto de classe no celular */}
+          <div className="lg:hidden bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 flex items-center gap-3">
+            <label
+              htmlFor="mobile-class-select"
+              className="text-xs font-medium text-[#57534E] dark:text-[#94A3B8] whitespace-nowrap shrink-0"
+            >
+              Classe:
+            </label>
+            <select
+              id="mobile-class-select"
+              value={selectedClassId}
+              onChange={(e) => setSelectedClassId(e.target.value)}
+              className="flex-1 min-w-0 px-3 py-2 text-sm font-medium rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-white"
+            >
+              {COMPENDIUM.classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} (d{c.hitDie})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <aside className="hidden lg:block lg:col-span-3 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
             <div className="px-3.5 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] text-[11px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] bg-[#FAF9F6] dark:bg-[#12161D]">
               Selecione uma classe
             </div>
@@ -587,7 +611,7 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
             </div>
           </aside>
 
-          <section className="lg:col-span-9 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6">
+          <section className="lg:col-span-9 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
             {activeClass && <ClassFullDetail cls={activeClass} />}
           </section>
         </div>
@@ -626,11 +650,16 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
                 </p>
                 <p className="text-sm text-[#1C1917] dark:text-[#CBD5E1]">{sp.summary}</p>
                 {sp.lore && sp.lore.length > 0 && (
-                  <div className="text-xs text-[#57534E] dark:text-[#94A3B8] space-y-1 italic">
-                    {sp.lore.map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                  </div>
+                  <details className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                    <summary className="cursor-pointer font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline select-none">
+                      Ler história e descrição
+                    </summary>
+                    <div className="space-y-1 italic mt-1.5">
+                      {sp.lore.map((p, i) => (
+                        <p key={i}>{p}</p>
+                      ))}
+                    </div>
+                  </details>
                 )}
                 <div className="space-y-1.5 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
                   {sp.traits.map((t) => (
@@ -721,6 +750,8 @@ export function CompendiumLibrary({ initialClassId }: CompendiumLibraryProps) {
           </div>
         </div>
       )}
+
+      {tab === 'criaturas' && <CreaturesBrowser character={character} />}
     </div>
   );
 }

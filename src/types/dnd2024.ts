@@ -61,6 +61,7 @@ export type SourceStatus = 'exemplo' | 'doc';
 export interface CompendiumMeta {
   id: string;
   name: string;
+  aliases?: string[];
   source?: string;
   sourceStatus?: SourceStatus;
 }
@@ -343,6 +344,53 @@ export interface GearCatalogItem extends CompendiumMeta {
   defaultQuantity?: number;
 }
 
+export interface CreatureAbilityStat {
+  score: number;
+  mod: number;
+  save: number;
+}
+
+export interface CreatureEntryItem {
+  name: string;
+  description: string;
+}
+
+export type CreatureTag = 'wildshape' | 'familiar' | 'pact_familiar' | 'mount' | 'undead';
+
+export interface CreatureStatBlock extends CompendiumMeta {
+  size: 'Minúsculo' | 'Pequeno' | 'Médio' | 'Grande' | 'Enorme' | 'Colossal';
+  creatureType: string;
+  alignment: string;
+  ac: number;
+  initiativeMod: number;
+  initiativeScore: number;
+  hp: number;
+  hpFormula: string;
+  speed: string;
+  hasFly?: boolean;
+  hasSwim?: boolean;
+  hasClimb?: boolean;
+  hasBurrow?: boolean;
+  abilities: Record<AbilityKey, CreatureAbilityStat>;
+  skills?: string;
+  vulnerabilities?: string;
+  resistances?: string;
+  immunities?: string;
+  equipment?: string;
+  senses: string;
+  languages: string;
+  cr: '0' | '1/8' | '1/4' | '1/2' | '1' | '4';
+  crNumeric: number;
+  xp: number;
+  pb: number;
+  page: number;
+  tags: CreatureTag[];
+  traits?: CreatureEntryItem[];
+  actions: CreatureEntryItem[];
+  bonusActions?: CreatureEntryItem[];
+  reactions?: CreatureEntryItem[];
+}
+
 export interface EncumbranceSettings {
   useVariantEncumbrance: boolean;
   countCoinWeight: boolean;
@@ -397,6 +445,8 @@ export interface Character {
 
   classId: string;
   subclassId?: string;
+  multiclass?: MulticlassEntry[];
+  levelClassOrder?: string[]; // classe escolhida em cada nível (1..level)
   startingEquipmentOptionId?: string;
   backgroundEquipmentOption?: 'A' | 'B';
   featureChoices: Record<string, string[]>;
@@ -426,12 +476,14 @@ export interface Character {
 
   selectedCantripIds: string[];
   preparedSpellIds: string[];
+  favoriteSpellIds?: string[];
 
   // Estado vivo da ficha
   currentHp: number;
   tempHp: number;
   spentHitDice: number;
   usedSpellSlots: Record<number, number>; // círculo -> gastos
+  usedPactSpellSlots?: Record<number, number>; // Magia de Pacto (Bruxo) separada em multiclasse
   extraSpellSlots?: Record<number, number>; // espaços temporários (ex.: Criando Espaços de Feiticeiro)
   innateSorceryActive?: boolean;
   innateSorceryUsesUsed?: number;
@@ -440,9 +492,48 @@ export interface Character {
   resourceUses?: Record<string, number>; // id do recurso -> quantidade gasta
   activeToggles?: Record<string, boolean>; // ex.: furia, marca-cacador, revelacao-celestial, forma-grande
   heroicInspiration: boolean;
+  concentratingSpell?: string; // ''/undefined = sem concentração; string = nome ou 'Concentrando'
   exhaustionLevel: number; // 0-6 (regra 2024: -2 por nível em Testes de D20)
   conditions: string[];
   deathSaves: DeathSaves;
+
+  // Etapa 6: ajustes manuais com justificativa, diário de XP/ouro e histórico de subida de nível
+  manualAdjustments?: ManualAdjustment[];
+  journal?: JournalEntry[];
+  levelUpHistory?: LevelUpSnapshot[];
+}
+
+export type ManualAdjustmentStat =
+  | 'ca'
+  | 'hpMax'
+  | 'initiative'
+  | 'attackBonus'
+  | 'saveDc'
+  | 'speedFeet';
+
+export interface ManualAdjustment {
+  id: string;
+  stat: ManualAdjustmentStat;
+  value: number;
+  source: string;
+  reason: string;
+  createdAt: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  date: string;
+  type: 'xp' | 'gp' | 'nota';
+  delta?: number;
+  description: string;
+}
+
+export interface LevelUpSnapshot {
+  savedAt: string;
+  fromLevel: number;
+  toLevel: number;
+  summary: string;
+  snapshot: Omit<Character, 'levelUpHistory'>;
 }
 
 export interface ValidationIssue {
@@ -466,6 +557,12 @@ export interface ComputedWeaponAttack {
   rageBonusApplied?: number;
 }
 
+export interface MulticlassEntry {
+  classId: string;
+  level: number;
+  subclassId?: string;
+}
+
 export interface ComputedCharacter {
   proficiencyBonus: number;
   abilities: Record<AbilityKey, number>;
@@ -473,6 +570,16 @@ export interface ComputedCharacter {
   abilityBreakdown: Record<AbilityKey, { base: number; background: number; feats: number; cap: number }>;
   maxHp: number;
   hitDie: number;
+  hitDicePool: { sides: number; count: number }[];
+  isMulticlass: boolean;
+  classLevels: {
+    classId: string;
+    className: string;
+    level: number;
+    hitDie: number;
+    subclassId?: string;
+    subclassName?: string;
+  }[];
   armorClass: number;
   armorClassFormula: string;
   armorStrengthPenaltyFeet: number;
@@ -527,6 +634,8 @@ export interface ComputedCharacter {
     slots: Record<number, number>;
     baseSlots: Record<number, number>;
     extraSlots: Record<number, number>;
+    pactSlots?: Record<number, number>;
+    combinedCasterLevel?: number;
     hasSpellcasting: boolean;
     innateSorceryActive: boolean;
   };

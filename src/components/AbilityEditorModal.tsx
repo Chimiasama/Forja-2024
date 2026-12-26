@@ -411,7 +411,7 @@ export function AbilityEditorModal({
                                 },
                               }))
                             }
-                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-35"
+                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-40 disabled:bg-[#E5E2DA] dark:disabled:bg-[#11151C] disabled:text-[#78716C] dark:disabled:text-[#64748B] disabled:cursor-not-allowed"
                           >
                             −
                           </button>
@@ -430,7 +430,7 @@ export function AbilityEditorModal({
                                 },
                               }))
                             }
-                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-35"
+                            className="w-7 h-7 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] text-sm cursor-pointer disabled:opacity-40 disabled:bg-[#E5E2DA] dark:disabled:bg-[#11151C] disabled:text-[#78716C] dark:disabled:text-[#64748B] disabled:cursor-not-allowed"
                           >
                             +
                           </button>
