@@ -31,7 +31,9 @@ export default defineConfig(() => {
             'Criador de personagens, ficha viva offline e gerador de PDF/Grimório para D&D 2024.',
           theme_color: '#0F1115',
           background_color: '#0F1115',
-          display: 'standalone',
+          display: 'fullscreen',
+          display_override: ['fullscreen', 'standalone'],
+          orientation: 'any',
           start_url: './',
           scope: './',
           icons: [

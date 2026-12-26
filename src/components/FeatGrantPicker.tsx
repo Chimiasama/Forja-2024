@@ -163,25 +163,59 @@ export function FeatGrantPicker({
         )}
       </div>
 
-      {/* Escolha de atributo do talento (ex.: Resiliente ou +1 em Geral) */}
+      {/* Escolha de atributo do talento (ex.: Resiliente ou +1 em Geral) com referência ao vivo */}
       {showAbilityChoice && feat.abilityBonusOptions && feat.abilityBonusOptions.length > 0 && (
-        <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
-            Atributo aumentado (+{feat.abilityBonusAmount ?? 1}
-            {feat.id === 'resiliente' ? ' e proficiência na salvaguarda' : ''})
-          </span>
-          <select
-            value={selection.chosenAbility ?? feat.abilityBonusOptions[0]}
-            onChange={(e) => onChange({ chosenAbility: e.target.value as AbilityKey })}
-            className="w-full sm:w-64 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
-          >
-            {feat.abilityBonusOptions.map((ab) => (
-              <option key={ab} value={ab}>
-                {ABILITY_LABELS[ab].full}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="space-y-2">
+          <label className="block space-y-1">
+            <span className="text-[11px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
+              Atributo aumentado (+{feat.abilityBonusAmount ?? 1}
+              {feat.id === 'resiliente' ? ' e proficiência na salvaguarda' : ''})
+            </span>
+            <select
+              value={selection.chosenAbility ?? feat.abilityBonusOptions[0]}
+              onChange={(e) => onChange({ chosenAbility: e.target.value as AbilityKey })}
+              className="w-full sm:w-72 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
+            >
+              {feat.abilityBonusOptions.map((ab) => {
+                const amt = feat.abilityBonusAmount ?? 1;
+                const current = computed.abilities[ab];
+                const isSelected = (selection.chosenAbility ?? feat.abilityBonusOptions![0]) === ab;
+                const baseBeforeThis = isSelected ? Math.max(1, current - amt) : current;
+                const nextVal = Math.min(20, baseBeforeThis + amt);
+                const nextMod = Math.floor((nextVal - 10) / 2);
+                return (
+                  <option key={ab} value={ab}>
+                    {ABILITY_LABELS[ab].full} ({baseBeforeThis} → {nextVal},{' '}
+                    {nextMod >= 0 ? `+${nextMod}` : nextMod})
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {feat.abilityBonusOptions.map((ab) => {
+              const amt = feat.abilityBonusAmount ?? 1;
+              const current = computed.abilities[ab];
+              const isSelected = (selection.chosenAbility ?? feat.abilityBonusOptions![0]) === ab;
+              const mod = Math.floor((current - 10) / 2);
+              return (
+                <button
+                  key={ab}
+                  type="button"
+                  onClick={() => onChange({ chosenAbility: ab })}
+                  className={`px-2 py-1 rounded-md border font-mono text-[10px] tabular-nums cursor-pointer transition-colors ${
+                    isSelected
+                      ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#FAF5F5] dark:bg-[#2A191B] text-[#7F1D1D] dark:text-[#FCA5A5] font-bold'
+                      : 'border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22] text-[#57534E] dark:text-[#94A3B8] hover:border-[#C9C3B6]'
+                  }`}
+                >
+                  {ABILITY_LABELS[ab].short} {current} ({mod >= 0 ? `+${mod}` : mod})
+                  {isSelected ? ` · +${amt}` : ''}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       )}
 
       {/* Resumo rápido de escolhas ativas com botão remover (X) */}

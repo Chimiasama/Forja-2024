@@ -69,6 +69,7 @@ import { EquipmentTab } from './EquipmentTab';
 import { FeatGrantPicker } from './FeatGrantPicker';
 import { LevelUpModal } from './LevelUpModal';
 import { PdfExportModal } from './PdfExportModal';
+import { DiceTray } from './DiceTray';
 import { CombatModeOverlay } from './CombatModeOverlay';
 import { JournalAndAdjustments } from './JournalAndAdjustments';
 
@@ -123,6 +124,10 @@ interface PlannerWorkspaceProps {
   onToggleTheme: () => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
   onRoll: (entry: RollLogEntry) => void;
+  rollLogs: RollLogEntry[];
+  onClearRolls: () => void;
+  diceTrayOpen?: boolean;
+  onDiceTrayOpenChange?: (open: boolean) => void;
   onExportJson?: () => void;
 }
 
@@ -143,6 +148,10 @@ export function PlannerWorkspace({
   onToggleTheme,
   onUpdateCharacter,
   onRoll,
+  rollLogs,
+  onClearRolls,
+  diceTrayOpen,
+  onDiceTrayOpenChange,
   onExportJson,
 }: PlannerWorkspaceProps) {
   const [tab, setTab] = useState<SheetTab>('atributos');
@@ -987,15 +996,23 @@ export function PlannerWorkspace({
             .filter((d) => allowedSkillKeys.has(d.key))
             .map((def) => {
               const sk = def.key;
-              const fromBg = background?.skillProficiencies.includes(sk);
+              const alreadySelectedHere = character.classSkillChoices.includes(sk);
+              const otherSources = (computed.skillSources[sk] ?? []).filter(
+                (s) => !s.startsWith('Classe (')
+              );
+              const ownedElsewhere = !alreadySelectedHere && otherSources.length > 0;
               return {
                 id: sk,
                 title: def.label,
                 subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}`,
-                metaRight: fromBg ? 'Já do antec.' : formatModifier(computed.skills[sk].modifier),
+                metaRight: ownedElsewhere
+                  ? `Já em ${otherSources[0].split(' (')[0]}`
+                  : formatModifier(computed.skills[sk].modifier),
                 description: `Concede proficiência (+${computed.proficiencyBonus}) em testes de ${def.label}.`,
-                eligible: !fromBg,
-                ineligibleReason: fromBg ? 'Concedida pelo antecedente' : undefined,
+                eligible: !ownedElsewhere,
+                ineligibleReason: ownedElsewhere
+                  ? `Já concedida por: ${otherSources.join(', ')}`
+                  : undefined,
               };
             }),
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, classSkillChoices: ids as SkillKey[] })),
@@ -1011,13 +1028,27 @@ export function PlannerWorkspace({
           items: (species?.extraSkillOptions
             ? COMPENDIUM.skills.filter((d) => species.extraSkillOptions!.includes(d.key))
             : COMPENDIUM.skills
-          ).map((def) => ({
-            id: def.key,
-            title: def.label,
-            subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}`,
-            metaRight: formatModifier(computed.skills[def.key].modifier),
-            description: `Concede proficiência (+${computed.proficiencyBonus}) em testes de ${def.label}.`,
-          })),
+          ).map((def) => {
+            const sk = def.key;
+            const alreadySelectedHere = character.speciesSkillChoices.includes(sk);
+            const otherSources = (computed.skillSources[sk] ?? []).filter(
+              (s) => !s.startsWith('Espécie (')
+            );
+            const ownedElsewhere = !alreadySelectedHere && otherSources.length > 0;
+            return {
+              id: sk,
+              title: def.label,
+              subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}`,
+              metaRight: ownedElsewhere
+                ? `Já em ${otherSources[0].split(' (')[0]}`
+                : formatModifier(computed.skills[sk].modifier),
+              description: `Concede proficiência (+${computed.proficiencyBonus}) em testes de ${def.label}.`,
+              eligible: !ownedElsewhere,
+              ineligibleReason: ownedElsewhere
+                ? `Já concedida por: ${otherSources.join(', ')}`
+                : undefined,
+            };
+          }),
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, speciesSkillChoices: ids as SkillKey[] })),
         };
 
@@ -1182,12 +1213,15 @@ export function PlannerWorkspace({
           });
 
         if (allowAsi) {
+          const scoreSummary = ABILITY_ORDER.map(
+            (ab) => `${ABILITY_LABELS[ab].short} ${computed.abilities[ab]} (${formatModifier(computed.abilityModifiers[ab])})`
+          ).join(' · ');
           featItems.unshift({
             id: '__asi__',
             title: 'Aumento no Valor de Atributo (+2 / +1+1)',
             subtitle: 'Melhoria direta (máximo 20)',
             metaRight: '+2 pts',
-            description: 'Distribua +2 em um atributo ou +1 em dois atributos à sua escolha (edite os atributos escolhidos logo no slot após confirmar).',
+            description: `Atributos atuais: ${scoreSummary}. Distribua +2 em um atributo ou +1 em dois atributos após confirmar.`,
             eligible: true,
           });
         }
@@ -1431,6 +1465,13 @@ export function PlannerWorkspace({
             >
               Descanso longo
             </button>
+            <DiceTray
+              logs={rollLogs}
+              onAddRoll={onRoll}
+              onClearLogs={onClearRolls}
+              open={diceTrayOpen}
+              onOpenChange={onDiceTrayOpenChange}
+            />
             <button
               type="button"
               onClick={() => setPdfModalOpen(true)}
@@ -2289,8 +2330,9 @@ export function PlannerWorkspace({
                         }}
                         className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] text-center transition-colors cursor-pointer"
                       >
-                        <span className="block text-[10px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
-                          {ABILITY_LABELS[k].short}
+                        <span className="flex items-center justify-center gap-1 text-[10px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
+                          <span>{ABILITY_LABELS[k].short}</span>
+                          <Dices className="w-2.5 h-2.5 opacity-50" aria-hidden="true" />
                         </span>
                         <span className="block font-mono text-xl font-bold text-[#7F1D1D] dark:text-[#F87171] my-0.5">
                           {formatModifier(mod)}
@@ -2346,8 +2388,9 @@ export function PlannerWorkspace({
                               </span>
                               {ABILITY_LABELS[k].full}
                             </span>
-                            <span className="font-mono font-semibold tabular-nums">
-                              {formatModifier(save.modifier)}
+                            <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums">
+                              <span>{formatModifier(save.modifier)}</span>
+                              <Dices className="w-3 h-3 text-[#78716C]/50 dark:text-[#64748B]/60" aria-hidden="true" />
                             </span>
                           </button>
                         );
@@ -2560,8 +2603,9 @@ export function PlannerWorkspace({
                                 </span>
                               )}
                             </span>
-                            <span className="font-mono font-semibold tabular-nums shrink-0 ml-2">
-                              {formatModifier(sk.modifier)}
+                            <span className="inline-flex items-center gap-1.5 font-mono font-semibold tabular-nums shrink-0 ml-2">
+                              <span>{formatModifier(sk.modifier)}</span>
+                              <Dices className="w-3 h-3 text-[#78716C]/50 dark:text-[#64748B]/60" aria-hidden="true" />
                             </span>
                           </button>
                         );

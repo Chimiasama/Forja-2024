@@ -1916,7 +1916,7 @@ export function createBlankCharacter(): Character {
     backgroundAbilities: { mode: '2-1', plusTwo: 'str', plusOne: 'con' },
     classId: 'guerreiro',
     featureChoices: {},
-    abilityMethod: 'point_buy',
+    abilityMethod: 'standard_array',
     baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
     hpMode: 'average',
     manualHpRolls: {},

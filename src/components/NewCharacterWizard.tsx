@@ -22,6 +22,7 @@ import {
   Spell,
 } from '../types/dnd2024';
 import { loadSpells } from '../data/spellsLoader';
+import { getClassPortrait } from '../utils/classPortraits';
 import { matchesSearch } from '../utils/search';
 import {
   WEAPON_FAMILY_ORDER,
@@ -451,22 +452,30 @@ export function NewCharacterWizard({
 
   const toggleClassSkill = (sk: SkillKey) => {
     const max = cls?.skillChoiceCount ?? 2;
+    const classSourceLabel = cls ? `Classe (${cls.name})` : '';
+    const ownedElsewhere = (computed.skillSources[sk] ?? []).some(
+      (s) => s !== classSourceLabel && !s.startsWith('Classe (')
+    );
     onUpdateCharacter((prev) => {
       if (prev.classSkillChoices.includes(sk)) {
         return { ...prev, classSkillChoices: prev.classSkillChoices.filter((x) => x !== sk) };
       }
-      if (prev.classSkillChoices.length >= max) return prev;
+      if (ownedElsewhere || prev.classSkillChoices.length >= max) return prev;
       return { ...prev, classSkillChoices: [...prev.classSkillChoices, sk] };
     });
   };
 
   const toggleSpeciesSkill = (sk: SkillKey) => {
     const max = species?.extraSkillChoiceCount ?? 1;
+    const speciesSourceLabel = species ? `Espécie (${species.name})` : '';
+    const ownedElsewhere = (computed.skillSources[sk] ?? []).some(
+      (s) => s !== speciesSourceLabel && !s.startsWith('Espécie (')
+    );
     onUpdateCharacter((prev) => {
       if (prev.speciesSkillChoices.includes(sk)) {
         return { ...prev, speciesSkillChoices: prev.speciesSkillChoices.filter((x) => x !== sk) };
       }
-      if (prev.speciesSkillChoices.length >= max) return prev;
+      if (ownedElsewhere || prev.speciesSkillChoices.length >= max) return prev;
       return { ...prev, speciesSkillChoices: [...prev.speciesSkillChoices, sk] };
     });
   };
@@ -955,32 +964,47 @@ export function NewCharacterWizard({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {COMPENDIUM.classes.map((c) => {
                 const selected = c.id === character.classId;
+                const portrait = getClassPortrait(c.id);
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectClass(c.id)}
-                    className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+                    className={`p-3 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-3 ${
                       selected
-                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B] shadow-sm'
                         : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
                     }`}
                   >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                        {c.name}
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171]">
-                        d{c.hitDie}
-                      </span>
+                    {portrait ? (
+                      <img
+                        src={portrait}
+                        alt={c.name}
+                        loading="lazy"
+                        className="w-16 h-20 rounded-lg object-cover object-top shrink-0 ring-1 ring-black/15 dark:ring-white/10"
+                      />
+                    ) : (
+                      <div className="w-16 h-20 rounded-lg bg-[#1C212C] text-[#CBD5E1] flex items-center justify-center font-display text-2xl font-bold shrink-0 ring-1 ring-black/15 dark:ring-white/10">
+                        {c.name.slice(0, 1)}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-display text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                          {c.name}
+                        </span>
+                        <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171] shrink-0">
+                          d{c.hitDie}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate">
+                        {c.primaryAbilities.map((a) => ABILITY_LABELS[a].short).join(' / ')}
+                        {c.spellcasting ? ` · Magia (${ABILITY_LABELS[c.spellcasting.ability].short})` : ' · Marcial'}
+                      </p>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
+                        {c.summary}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                      Principal: {c.primaryAbilities.map((a) => ABILITY_LABELS[a].short).join(' / ')}
-                      {c.spellcasting ? ` · Magia (${ABILITY_LABELS[c.spellcasting.ability].short})` : ' · Marcial'}
-                    </p>
-                    <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
-                      {c.summary}
-                    </p>
                   </button>
                 );
               })}
@@ -1149,6 +1173,55 @@ export function NewCharacterWizard({
                   </div>
                 </div>
 
+                {/* Referência rápida de atributos com prévia dos bônus do antecedente */}
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                  {ABILITY_ORDER.map((ab) => {
+                    const baseVal = character.baseAbilities[ab];
+                    const bonus =
+                      character.backgroundAbilities.mode === '1-1-1'
+                        ? background.allowedAbilities.includes(ab)
+                          ? 1
+                          : 0
+                        : character.backgroundAbilities.plusTwo === ab
+                          ? 2
+                          : character.backgroundAbilities.plusOne === ab
+                            ? 1
+                            : 0;
+                    const nextVal = baseVal + bonus;
+                    const mod = Math.floor((nextVal - 10) / 2);
+                    return (
+                      <div
+                        key={ab}
+                        className={`px-2 py-1.5 rounded-lg border text-center tabular-nums ${
+                          bonus > 0
+                            ? 'border-[#7F1D1D]/50 dark:border-[#DC4C46]/60 bg-[#FAF5F5] dark:bg-[#2A191B]'
+                            : 'border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22]'
+                        }`}
+                      >
+                        <div className="text-[10px] font-bold uppercase text-[#57534E] dark:text-[#94A3B8]">
+                          {ABILITY_LABELS[ab].short}
+                        </div>
+                        <div className="font-mono text-xs font-bold text-[#1C1917] dark:text-white">
+                          {bonus > 0 ? (
+                            <>
+                              <span className="text-[#78716C] dark:text-[#64748B] font-normal">
+                                {baseVal}→
+                              </span>
+                              <span className="text-[#7F1D1D] dark:text-[#FCA5A5]">{nextVal}</span>
+                            </>
+                          ) : (
+                            baseVal
+                          )}
+                        </div>
+                        <div className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          {mod >= 0 ? `+${mod}` : mod}
+                          {bonus > 0 ? ` (+${bonus})` : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
                 {character.backgroundAbilities.mode === '2-1' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label className="block space-y-1">
@@ -1171,11 +1244,16 @@ export function NewCharacterWizard({
                         }}
                         className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
                       >
-                        {background.allowedAbilities.map((ab) => (
-                          <option key={ab} value={ab}>
-                            {ABILITY_LABELS[ab].full}
-                          </option>
-                        ))}
+                        {background.allowedAbilities.map((ab) => {
+                          const baseVal = character.baseAbilities[ab];
+                          const nextVal = baseVal + 2;
+                          const mod = Math.floor((nextVal - 10) / 2);
+                          return (
+                            <option key={ab} value={ab}>
+                              {ABILITY_LABELS[ab].full} ({baseVal} → {nextVal}, {mod >= 0 ? `+${mod}` : mod})
+                            </option>
+                          );
+                        })}
                       </select>
                     </label>
                     <label className="block space-y-1">
@@ -1196,11 +1274,16 @@ export function NewCharacterWizard({
                       >
                         {background.allowedAbilities
                           .filter((ab) => ab !== character.backgroundAbilities.plusTwo)
-                          .map((ab) => (
-                            <option key={ab} value={ab}>
-                              {ABILITY_LABELS[ab].full}
-                            </option>
-                          ))}
+                          .map((ab) => {
+                            const baseVal = character.baseAbilities[ab];
+                            const nextVal = baseVal + 1;
+                            const mod = Math.floor((nextVal - 10) / 2);
+                            return (
+                              <option key={ab} value={ab}>
+                                {ABILITY_LABELS[ab].full} ({baseVal} → {nextVal}, {mod >= 0 ? `+${mod}` : mod})
+                              </option>
+                            );
+                          })}
                       </select>
                     </label>
                   </div>
@@ -1496,23 +1579,35 @@ export function NewCharacterWizard({
                   {cls.skillOptions.map((sk) => {
                     const def = COMPENDIUM.skills.find((d) => d.key === sk);
                     const checked = character.classSkillChoices.includes(sk);
-                    const fromBg = Boolean(background?.skillProficiencies.includes(sk));
+                    const otherSources = (computed.skillSources[sk] ?? []).filter(
+                      (s) => !s.startsWith('Classe (')
+                    );
+                    const ownedElsewhere = !checked && otherSources.length > 0;
                     return (
                       <button
                         key={sk}
                         type="button"
-                        disabled={fromBg && !checked}
-                        title={fromBg ? 'Já concedida pelo Antecedente' : undefined}
+                        disabled={ownedElsewhere}
+                        title={
+                          ownedElsewhere
+                            ? `Já concedida por: ${otherSources.join(', ')}`
+                            : undefined
+                        }
                         onClick={() => toggleClassSkill(sk)}
                         className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:cursor-not-allowed ${
                           checked
                             ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
-                            : fromBg
+                            : ownedElsewhere
                               ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through'
                               : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632]'
                         }`}
                       >
                         {def?.label ?? sk}
+                        {ownedElsewhere && (
+                          <span className="ml-1 text-[9px] no-underline font-normal opacity-80">
+                            ({otherSources[0].split(' (')[0]})
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -1543,16 +1638,20 @@ export function NewCharacterWizard({
                     : COMPENDIUM.skills
                   ).map((def) => {
                     const checked = character.speciesSkillChoices.includes(def.key);
-                    const otherOwned =
-                      !checked &&
-                      (computed.skillSources[def.key] ?? []).some(
-                        (s) => s !== `Espécie (${species.name})`
-                      );
+                    const otherSources = (computed.skillSources[def.key] ?? []).filter(
+                      (s) => !s.startsWith('Espécie (')
+                    );
+                    const otherOwned = !checked && otherSources.length > 0;
                     return (
                       <button
                         key={def.key}
                         type="button"
                         disabled={otherOwned}
+                        title={
+                          otherOwned
+                            ? `Já concedida por: ${otherSources.join(', ')}`
+                            : undefined
+                        }
                         onClick={() => toggleSpeciesSkill(def.key)}
                         className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer disabled:cursor-not-allowed ${
                           checked
@@ -1563,6 +1662,11 @@ export function NewCharacterWizard({
                         }`}
                       >
                         {def.label}
+                        {otherOwned && (
+                          <span className="ml-1 text-[9px] no-underline font-normal opacity-80">
+                            ({otherSources[0].split(' (')[0]})
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -2396,8 +2500,8 @@ export function NewCharacterWizard({
         )}
       </section>
 
-      {/* Footer Nav */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Footer Nav fixo na base da tela para avançar sem precisar rolar */}
+      <div className="sticky bottom-0 z-20 -mx-3.5 sm:-mx-4 lg:-mx-6 px-3.5 sm:px-4 lg:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-t border-[#E2DED5] dark:border-[#232A37] flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => (stepIdx === 0 ? onCancel() : setStepIdx((i) => i - 1))}
@@ -2410,8 +2514,11 @@ export function NewCharacterWizard({
         {stepIdx < WIZARD_STEPS.length - 1 ? (
           <button
             type="button"
-            onClick={() => setStepIdx((i) => i + 1)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+            onClick={() => {
+              setStepIdx((i) => i + 1);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer"
           >
             Próximo: {WIZARD_STEPS[stepIdx + 1].shortLabel}
             <ArrowRight className="w-4 h-4" />
@@ -2420,7 +2527,7 @@ export function NewCharacterWizard({
           <button
             type="button"
             onClick={handleFinish}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer"
           >
             <Check className="w-4 h-4" />
             Concluir e abrir ficha (Nível 1)

@@ -1609,11 +1609,15 @@ function renderBlankNotesPage(
   }
 }
 
+export function preloadPdfEngine(): void {
+  void import('jspdf');
+}
+
 export async function generateCharacterPdf(
   character: Character,
   computed: ComputedCharacter,
   options: PdfExportOptions
-): Promise<{ filename: string; pageCount: number }> {
+): Promise<{ filename: string; pageCount: number; blob: Blob }> {
   const { jsPDF: JsPdfCtor } = await import('jspdf');
   const doc = new JsPdfCtor({
     orientation: 'portrait',
@@ -1708,8 +1712,13 @@ export async function generateCharacterPdf(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'personagem';
   const filename = `${slug}-nv${character.level}-${options.template}.pdf`;
-  void saveFileOffline(doc.output('blob'), filename);
-  return { filename, pageCount };
+  const blob = doc.output('blob');
+  try {
+    await saveFileOffline(blob, filename);
+  } catch {
+    // O modal mantém o blob disponível para download manual, abertura ou compartilhamento
+  }
+  return { filename, pageCount, blob };
 }
 
 /**

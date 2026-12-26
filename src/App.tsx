@@ -1,5 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
-import { Maximize2, Minimize2, Search } from 'lucide-react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Maximize2, Minimize2, Moon, Palette, Search, Sun } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
 import { createBlankCharacter, createSeedCharacters } from './rules/calculator';
 import {
@@ -15,7 +15,6 @@ import {
   saveLastBackupTimestamp,
 } from './utils/idb';
 import { RosterView } from './components/RosterView';
-import { DiceTray } from './components/DiceTray';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import heroWatermark from './assets/images/hero_grimoire_desk_1798228274371.jpg';
@@ -42,6 +41,16 @@ const CompendiumLibrary = lazy(() =>
 type ViewId = 'roster' | 'wizard' | 'planner' | 'compendium' | 'spells' | 'feats' | 'rules';
 
 const THEME_KEY = 'forja2024_theme_v1';
+const PALETTE_KEY = 'forja2024_palette_v1';
+
+type ThemePalette = 'forja' | 'pergaminho' | 'arcano' | 'elfico';
+
+const PALETTES: { id: ThemePalette; label: string; desc: string; swatch: string }[] = [
+  { id: 'forja', label: 'Forja Carmesim', desc: 'Obsidiana & dragão', swatch: '#B8322E' },
+  { id: 'pergaminho', label: 'Pergaminho', desc: 'Ouro & livro antigo', swatch: '#B45309' },
+  { id: 'arcano', label: 'Grimório Arcano', desc: 'Noite & índigo astral', swatch: '#6366F1' },
+  { id: 'elfico', label: 'Floresta Élfica', desc: 'Musgo & esmeralda', swatch: '#16A34A' },
+];
 
 const NAV_ITEMS: { id: ViewId; label: string }[] = [
   { id: 'roster', label: 'Início' },
@@ -84,8 +93,23 @@ export default function App() {
     }
     return 'dark';
   });
+  const [palette, setPalette] = useState<ThemePalette>(() => {
+    try {
+      const saved = localStorage.getItem(PALETTE_KEY);
+      if (saved === 'forja' || saved === 'pergaminho' || saved === 'arcano' || saved === 'elfico') {
+        return saved;
+      }
+    } catch {
+      // default forja
+    }
+    return 'forja';
+  });
+  const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
+  const paletteMenuRef = useRef<HTMLDivElement>(null);
 
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [rollToast, setRollToast] = useState<RollLogEntry | null>(null);
+  const [diceTrayOpen, setDiceTrayOpen] = useState(false);
 
   // Carrega elenco do IndexedDB (migrando do localStorage legado sem perda se necessário)
   useEffect(() => {
@@ -111,8 +135,15 @@ export default function App() {
   }, [deletedToast]);
 
   useEffect(() => {
+    if (!rollToast) return;
+    const timer = window.setTimeout(() => setRollToast(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [rollToast]);
+
+  useEffect(() => {
+    const docAny = document as Document & { webkitFullscreenElement?: Element | null };
     const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      setIsFullscreen(Boolean(document.fullscreenElement || docAny.webkitFullscreenElement));
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -121,18 +152,35 @@ export default function App() {
       }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
+    document.addEventListener('webkitfullscreenchange', handleFsChange);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
+      document.removeEventListener('webkitfullscreenchange', handleFsChange);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
   const handleToggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen?.().catch(() => {});
+    const docAny = document as Document & {
+      webkitFullscreenElement?: Element | null;
+      webkitExitFullscreen?: () => Promise<void>;
+    };
+    const elAny = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void>;
+    };
+    if (document.fullscreenElement || docAny.webkitFullscreenElement) {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        docAny.webkitExitFullscreen?.()?.catch?.(() => {});
+      }
+    } else if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      });
     } else {
-      document.documentElement.requestFullscreen?.().catch(() => {});
+      elAny.webkitRequestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
     }
   };
 
@@ -144,6 +192,26 @@ export default function App() {
       // ignore
     }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    try {
+      localStorage.setItem(PALETTE_KEY, palette);
+    } catch {
+      // ignore
+    }
+  }, [palette]);
+
+  useEffect(() => {
+    if (!paletteMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (paletteMenuRef.current && !paletteMenuRef.current.contains(e.target as Node)) {
+        setPaletteMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [paletteMenuOpen]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -250,10 +318,11 @@ export default function App() {
 
   const handleAddRoll = (entry: RollLogEntry) => {
     setRollLogs((prev) => [entry, ...prev].slice(0, 10));
+    setRollToast(entry);
   };
 
   return (
-    <div className="min-h-screen relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
+    <div className="min-h-dvh relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
       {/* Marca d'água sutil de fundo (antiga ilustração do banner inicial) */}
       <div
         aria-hidden="true"
@@ -268,15 +337,20 @@ export default function App() {
 
       {/* Conteúdo principal acima da marca d'água */}
       <div className="relative z-10 flex-1 flex flex-col">
-        {/* Top Bar limpo */}
-        <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] no-print">
+        {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
+        <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
           <div className="w-full px-4 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-4">
             <button
               type="button"
               onClick={() => setView('roster')}
-              className="font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+              className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Forja 2024
+              <img
+                src="./pwa-192x192.png"
+                alt=""
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-sm ring-1 ring-black/10 dark:ring-white/10"
+              />
+              <span>Forja 2024</span>
             </button>
 
             <nav
@@ -312,6 +386,66 @@ export default function App() {
               >
                 <Search className="w-4 h-4" />
               </button>
+              <div ref={paletteMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPaletteMenuOpen((o) => !o)}
+                  title="Tema visual D&D"
+                  aria-label="Escolher tema visual"
+                  aria-expanded={paletteMenuOpen}
+                  className="p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+                >
+                  <Palette className="w-4 h-4" />
+                </button>
+                {paletteMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl p-2 z-50 space-y-1">
+                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                      Tema D&amp;D
+                    </div>
+                    {PALETTES.map((p) => {
+                      const active = palette === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setPalette(p.id);
+                            setPaletteMenuOpen(false);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#EFEDE7] dark:bg-[#232A37] font-semibold text-[#1C1917] dark:text-white'
+                              : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] text-[#57534E] dark:text-[#CBD5E1]'
+                          }`}
+                        >
+                          <span
+                            className="w-4 h-4 rounded-full shrink-0 ring-2 ring-black/10 dark:ring-white/15"
+                            style={{ backgroundColor: p.swatch }}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-xs leading-tight">{p.label}</span>
+                            <span className="block text-[10px] opacity-75">{p.desc}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                    <div className="pt-1 mt-1 border-t border-[#E5E2DA] dark:border-[#262D3B]">
+                      <button
+                        type="button"
+                        onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                        className="w-full px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                      >
+                        {theme === 'dark' ? (
+                          <Sun className="w-3.5 h-3.5" />
+                        ) : (
+                          <Moon className="w-3.5 h-3.5" />
+                        )}
+                        {theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
               <PWAInstallButton />
               <button
                 type="button"
@@ -369,6 +503,10 @@ export default function App() {
                   onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
                   onUpdateCharacter={handleUpdateActive}
                   onRoll={handleAddRoll}
+                  rollLogs={rollLogs}
+                  onClearRolls={() => setRollLogs([])}
+                  diceTrayOpen={diceTrayOpen}
+                  onDiceTrayOpenChange={setDiceTrayOpen}
                   onExportJson={() => handleExportSingleJson(activeCharacter.id)}
                 />
               )}
@@ -482,12 +620,42 @@ export default function App() {
 
       <OfflineIndicator />
 
-      {view === 'planner' && (
-        <DiceTray
-          logs={rollLogs}
-          onAddRoll={handleAddRoll}
-          onClearLogs={() => setRollLogs([])}
-        />
+      {rollToast && view === 'planner' && !diceTrayOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[4.75rem] lg:bottom-5 left-1/2 -translate-x-1/2 z-40 no-print w-[calc(100vw-1.5rem)] max-w-sm"
+        >
+          <div className="bg-[#1C1917]/95 dark:bg-[#161A22]/95 text-white border border-[#3B3632] dark:border-[#394356] rounded-xl px-3.5 py-2.5 shadow-2xl backdrop-blur-sm flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setRollToast(null);
+                setDiceTrayOpen(true);
+              }}
+              className="min-w-0 flex-1 text-left cursor-pointer"
+              title="Toque para abrir o histórico de rolagens"
+            >
+              <p className="text-xs font-semibold truncate text-white">{rollToast.label}</p>
+              <p className="font-mono text-[11px] text-white/70 truncate">
+                {rollToast.detail ?? `${rollToast.formula} [${rollToast.rolls.join(', ')}]`}
+              </p>
+            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-mono text-2xl font-bold text-[#FCA5A5] tabular-nums">
+                {rollToast.total}
+              </span>
+              <button
+                type="button"
+                onClick={() => setRollToast(null)}
+                aria-label="Fechar resultado"
+                className="text-white/60 hover:text-white cursor-pointer px-1 text-sm"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

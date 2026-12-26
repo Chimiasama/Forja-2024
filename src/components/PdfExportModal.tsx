@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, Download, FileText, Printer, X } from 'lucide-react';
+import { BookOpen, Check, Download, ExternalLink, FileText, Printer, Share2, X } from 'lucide-react';
 import { Character, ComputedCharacter } from '../types/dnd2024';
 import {
   PDF_TEMPLATES,
@@ -7,6 +7,7 @@ import {
   PdfTemplateId,
   buildGrimoireGroups,
   generateCharacterPdf,
+  preloadPdfEngine,
 } from '../utils/pdfSheetGenerator';
 
 interface PdfExportModalProps {
@@ -31,9 +32,24 @@ export function PdfExportModal({
   const [includeLineageSpells, setIncludeLineageSpells] = useState(true);
   const [includeBlankNotesPage, setIncludeBlankNotesPage] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [readyPdf, setReadyPdf] = useState<{
+    filename: string;
+    pageCount: number;
+    blob: Blob;
+    url: string;
+  } | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setErrorMsg(null);
+      setReadyPdf((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return null;
+      });
+      return;
+    }
+    preloadPdfEngine();
     setIncludeGrimoire(computed.spellcasting.hasSpellcasting);
   }, [open, computed.spellcasting.hasSpellcasting]);
 
@@ -110,6 +126,7 @@ export function PdfExportModal({
 
   const handleDownload = async () => {
     setGenerating(true);
+    setErrorMsg(null);
     try {
       const result = await generateCharacterPdf(character, computed, {
         template,
@@ -119,12 +136,51 @@ export function PdfExportModal({
         includeBlankNotesPage,
         includeLineageSpellsInGrimoire: includeLineageSpells,
       });
-      onExported?.(`PDF salvo: ${result.filename} (${result.pageCount} pág.)`);
-      onClose();
+      const blobUrl = URL.createObjectURL(result.blob);
+      setReadyPdf((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return {
+          filename: result.filename,
+          pageCount: result.pageCount,
+          blob: result.blob,
+          url: blobUrl,
+        };
+      });
+      onExported?.(`PDF pronto: ${result.filename} (${result.pageCount} pág.)`);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erro desconhecido ao gerar o PDF.';
+      setErrorMsg(`Não foi possível gerar o PDF: ${message}`);
     } finally {
       setGenerating(false);
     }
   };
+
+  const handleSharePdf = async () => {
+    if (!readyPdf) return;
+    try {
+      const file = new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' });
+      if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: readyPdf.filename,
+        });
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name !== 'AbortError') {
+        setErrorMsg('Não foi possível abrir o menu de compartilhamento. Use "Baixar PDF" ou "Abrir".');
+      }
+    }
+  };
+
+  const canShareFiles =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    Boolean(
+      readyPdf &&
+        navigator.canShare({
+          files: [new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' })],
+        })
+    );
 
   return (
     <div
@@ -326,6 +382,62 @@ export function PdfExportModal({
               ))}
             </ul>
           </div>
+          {errorMsg && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-lg border border-red-300 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-xs text-red-800 dark:text-red-200"
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          {readyPdf && (
+            <div className="p-4 rounded-lg border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/35 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                    <Check className="w-4 h-4" />
+                    PDF pronto ({readyPdf.pageCount} pág.)
+                  </p>
+                  <p className="text-[11px] font-mono text-emerald-800/90 dark:text-emerald-300/90 break-all">
+                    {readyPdf.filename}
+                  </p>
+                </div>
+              </div>
+              <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+                Se o download automático não iniciou no celular, use um dos botões abaixo:
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={readyPdf.url}
+                  download={readyPdf.filename}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Baixar PDF
+                </a>
+                {canShareFiles && (
+                  <button
+                    type="button"
+                    onClick={handleSharePdf}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    Compartilhar / Salvar
+                  </button>
+                )}
+                <a
+                  href={readyPdf.url}
+                  target="_blank"
+                  rel="noopener"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] text-emerald-900 dark:text-emerald-200 text-xs font-semibold"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Abrir PDF
+                </a>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Rodapé */}
@@ -345,7 +457,7 @@ export function PdfExportModal({
               onClick={onClose}
               className="px-3.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
             >
-              Cancelar
+              {readyPdf ? 'Fechar' : 'Cancelar'}
             </button>
             <button
               type="button"
@@ -354,7 +466,7 @@ export function PdfExportModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              {generating ? 'Gerando PDF...' : 'Baixar PDF'}
+              {generating ? 'Gerando PDF...' : readyPdf ? 'Gerar novamente' : 'Gerar / Baixar PDF'}
             </button>
           </div>
         </div>
