@@ -17,7 +17,10 @@ import {
   getConditionRollModifiers,
 } from '../../rules/calculator';
 import { getEffectiveClassEntries } from '../../rules/multiclass';
-import { getAutoGrantedClassAndSubclassSpells } from '../../rules/autoSpells';
+import {
+  LAND_TERRAINS,
+  getAutoGrantedClassAndSubclassSpells,
+} from '../../rules/autoSpells';
 
 export interface SheetSpellsTabProps {
   character: Character;
@@ -634,9 +637,35 @@ export function SheetSpellsTab({
       {/* Magias de Linhagem (ex.: Elfo / Gnomo / Tiferino) */}
       {computed.lineageSpells.length > 0 && (
         <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37]">
-          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-            Magias de Linhagem ({lineage?.name ?? species?.name}) · {ABILITY_LABELS[computed.lineageSpells[0].ability].short} (CD {computed.lineageSpells[0].saveDc})
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Magias de Linhagem ({lineage?.name ?? species?.name}) · {ABILITY_LABELS[computed.lineageSpells[0].ability].short} (CD {computed.lineageSpells[0].saveDc})
+            </h3>
+            {lineage?.allowsSpellcastingAbilityChoice && (
+              <div className="inline-flex items-center gap-1 text-[10px]">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Atributo:</span>
+                {(['int', 'wis', 'cha'] as const).map((ab) => {
+                  const active = (character.lineageSpellcastingAbility ?? 'int') === ab;
+                  return (
+                    <button
+                      key={ab}
+                      type="button"
+                      onClick={() =>
+                        onUpdateCharacter((p) => ({ ...p, lineageSpellcastingAbility: ab }))
+                      }
+                      className={`px-1.5 py-0.5 rounded border font-mono font-semibold cursor-pointer ${
+                        active
+                          ? 'border-[#7F1D1D] bg-[#7F1D1D] text-white'
+                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#7F1D1D]'
+                      }`}
+                    >
+                      {ABILITY_LABELS[ab].short}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
           <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330] text-xs">
             {computed.lineageSpells.map((ls) => (
               <div
@@ -657,6 +686,104 @@ export function SheetSpellsTab({
           </div>
         </div>
       )}
+
+      {/* Escolha diária (Descanso Longo): Druida — Círculo da Terra */}
+      {subclass?.id === 'circulo-da-terra' && character.level >= 3 && (() => {
+        const currentTerrain = character.landTerrain ?? 'arido';
+        const activeMeta = LAND_TERRAINS.find((t) => t.id === currentTerrain) ?? LAND_TERRAINS[0];
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Terreno do Círculo da Terra (Descanso Longo)
+              </span>
+              <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                Resistência nv. 10: {activeMeta.resistance}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {LAND_TERRAINS.map((t) => {
+                const isActive = t.id === currentTerrain;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() =>
+                      onUpdateCharacter((p) => ({ ...p, landTerrain: t.id }))
+                    }
+                    className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                      isActive
+                        ? 'border-[#166534] bg-[#166534] text-white'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#166534]'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              As magias de <strong>{activeMeta.label}</strong> já aparecem automaticamente na lista de Preparadas acima e no PDF/Cartas.
+            </p>
+          </div>
+        );
+      })()}
+
+      {/* Escolha ativa na mesa: Druida — Círculo das Estrelas (Forma Estrelada) */}
+      {subclass?.id === 'circulo-das-estrelas' && character.level >= 3 && (() => {
+        const currentForm = character.activeStarForm ?? 'arqueiro';
+        const forms: { id: 'arqueiro' | 'calice' | 'dragao'; label: string; note: string }[] = [
+          {
+            id: 'arqueiro',
+            label: 'Arqueiro',
+            note: 'Ação Bônus: ataque mágico à distância (18 m), 1d8 + SAB Radiante.',
+          },
+          {
+            id: 'calice',
+            label: 'Cálice',
+            note: 'Ao curar com espaço de magia, cura +1d8 + SAB em outra criatura (ou si) a até 9 m.',
+          },
+          {
+            id: 'dragao',
+            label: 'Dragão',
+            note: 'Trate resultados 9 ou menos no d20 como 10 em testes de INT/SAB e SG CON (Concentração).',
+          },
+        ];
+        const activeMeta = forms.find((f) => f.id === currentForm) ?? forms[0];
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Forma Estrelada (Círculo das Estrelas)
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {forms.map((f) => {
+                const isActive = f.id === currentForm;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() =>
+                      onUpdateCharacter((p) => ({ ...p, activeStarForm: f.id }))
+                    }
+                    className={`px-2.5 py-1 rounded-md border text-[11px] font-semibold cursor-pointer ${
+                      isActive
+                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#1D4ED8]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              {activeMeta.note}
+            </p>
+          </div>
+        );
+      })()}
 
       {/* Referência Feiticeiro: Feitiçaria Inata, PF, Metamagia, Criando Espaços, Magias de Subclasse e Tabelas */}
       {cls?.id === 'feiticeiro' && (() => {

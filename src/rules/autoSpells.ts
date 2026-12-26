@@ -8,6 +8,60 @@ export interface AutoSpellGrant {
   sourceLabel: string;
 }
 
+export type LandTerrainId = 'arido' | 'polar' | 'temperado' | 'tropical';
+
+export const LAND_TERRAINS: {
+  id: LandTerrainId;
+  label: string;
+  resistance: string;
+  byLevel: { level: number; spells: string[] }[];
+}[] = [
+  {
+    id: 'arido',
+    label: 'Árido',
+    resistance: 'Ígneo',
+    byLevel: [
+      { level: 3, spells: ['Mãos Flamejantes', 'Raio de Fogo', 'Turvar'] },
+      { level: 5, spells: ['Bola de Fogo'] },
+      { level: 7, spells: ['Malogro'] },
+      { level: 9, spells: ['Muralha de Pedra'] },
+    ],
+  },
+  {
+    id: 'polar',
+    label: 'Polar',
+    resistance: 'Gélido',
+    byLevel: [
+      { level: 3, spells: ['Névoa Obscurecente', 'Paralisar Pessoa', 'Raio de Gelo'] },
+      { level: 5, spells: ['Nevasca'] },
+      { level: 7, spells: ['Tempestade Glacial'] },
+      { level: 9, spells: ['Cone de Frio'] },
+    ],
+  },
+  {
+    id: 'temperado',
+    label: 'Temperado',
+    resistance: 'Elétrico',
+    byLevel: [
+      { level: 3, spells: ['Passo Nebuloso', 'Sono', 'Toque Chocante'] },
+      { level: 5, spells: ['Relâmpago'] },
+      { level: 7, spells: ['Movimentação Livre'] },
+      { level: 9, spells: ['Passo Arbóreo'] },
+    ],
+  },
+  {
+    id: 'tropical',
+    label: 'Tropical',
+    resistance: 'Venenoso',
+    byLevel: [
+      { level: 3, spells: ['Bolha Ácida', 'Raio Nauseante', 'Teia'] },
+      { level: 5, spells: ['Nuvem Fétida'] },
+      { level: 7, spells: ['Polimorfia'] },
+      { level: 9, spells: ['Praga de Insetos'] },
+    ],
+  },
+];
+
 /**
  * Tabelas oficiais de magias sempre preparadas por subclasse (D&D 2024 PT-BR).
  * Não consomem o limite de magias preparadas da classe.
@@ -250,6 +304,23 @@ export function getAutoGrantedClassAndSubclassSpells(
         name: 'Convocar Montaria',
         sourceLabel: 'Paladino Fiel',
       });
+    }
+
+    // Druida: Círculo da Terra — escolha diária após Descanso Longo (pré-definido em Árido)
+    if (entry.subclassId === 'circulo-da-terra') {
+      const terrainId = character.landTerrain ?? 'arido';
+      const terrain = LAND_TERRAINS.find((t) => t.id === terrainId) ?? LAND_TERRAINS[0];
+      for (const row of terrain.byLevel) {
+        if (entry.level >= row.level) {
+          for (const spellName of row.spells) {
+            grants.push({
+              level: row.level,
+              name: spellName,
+              sourceLabel: `Círculo da Terra · ${terrain.label}`,
+            });
+          }
+        }
+      }
     }
 
     // Subclasses com tabela de magias sempre preparadas

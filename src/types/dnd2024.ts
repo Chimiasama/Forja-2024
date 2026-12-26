@@ -490,6 +490,8 @@ export interface Character {
   innateSorceryUsesUsed?: number;
   spentSorceryPoints?: number;
   sorcerousRestorationUsed?: boolean;
+  landTerrain?: 'arido' | 'polar' | 'temperado' | 'tropical'; // Círculo da Terra (padrão: 'arido')
+  activeStarForm?: 'arqueiro' | 'calice' | 'dragao'; // Círculo das Estrelas (padrão: 'arqueiro')
   resourceUses?: Record<string, number>; // id do recurso -> quantidade gasta
   activeToggles?: Record<string, boolean>; // ex.: furia, marca-cacador, revelacao-celestial, forma-grande
   heroicInspiration: boolean;
