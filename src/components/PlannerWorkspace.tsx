@@ -78,6 +78,7 @@ import { SheetFeatsTab } from './planner/SheetFeatsTab';
 import { SheetAttributesTab } from './planner/SheetAttributesTab';
 import { SheetCombatTab } from './planner/SheetCombatTab';
 import { SheetSpellsTab } from './planner/SheetSpellsTab';
+import { SheetHeaderRibbon } from './planner/SheetHeaderRibbon';
 
 type SheetTab = 'atributos' | 'combate' | 'magias' | 'equipamento' | 'talentos' | 'notas';
 
@@ -175,11 +176,9 @@ export function PlannerWorkspace({
   const [rollMode, setRollMode] = useState<'normal' | 'vantagem' | 'desvantagem'>('normal');
   const [restNotice, setRestNotice] = useState<string | null>(null);
   const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
-  const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
   const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const optionsMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -190,17 +189,6 @@ export function PlannerWorkspace({
       active = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!optionsMenuOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
-        setOptionsMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [optionsMenuOpen]);
 
   useEffect(() => {
     if (!initialIssueId) return;
@@ -1390,376 +1378,41 @@ export function PlannerWorkspace({
   return (
     <div className="space-y-4 print-sheet pb-28 lg:pb-24">
       {/* FAIXA DE ESTATÍSTICAS SEMPRE VISÍVEL (Pathbuilder 2e Header Ribbon) */}
-      <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {/* Identidade + Nível */}
-          <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-            <div className="flex items-center gap-2 min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md">
-              <input
-                ref={nameInputRef}
-                type="text"
-                value={character.name}
-                onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
-                placeholder="Nome do personagem..."
-                aria-label="Nome do personagem"
-                className="font-display text-xl sm:text-3xl leading-snug font-bold bg-transparent text-[#1C1917] dark:text-[#F8FAFC] border-b border-transparent hover:border-[#D6D1C7] dark:hover:border-[#333C4F] focus:border-[#9B2C2C] focus:outline-none min-w-0 flex-1"
-              />
-              <div className="no-print shrink-0">
-                <NameGeneratorButton
-                  compact
-                  defaultSpeciesId={character.speciesId}
-                  onSelectName={(name) => onUpdateCharacter((p) => ({ ...p, name }))}
-                />
-              </div>
-            </div>
-
-            <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print">
-              <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">
-                Nível
-              </span>
-              <button
-                type="button"
-                disabled={character.level <= 1}
-                onClick={() => setConfirmLevelDownOpen(true)}
-                title="Reduzir nível (exige confirmação)"
-                aria-label="Reduzir nível"
-                className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] disabled:opacity-40 cursor-pointer"
-              >
-                −
-              </button>
-              <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] w-6 text-center tabular-nums">
-                {character.level}
-              </span>
-              <button
-                type="button"
-                disabled={character.level >= 20}
-                onClick={handleLevelUp}
-                title="Subir para o próximo nível (guiado / multiclasse)"
-                className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
-              >
-                <TrendingUp className="w-3 h-3" />
-                Subir
-              </button>
-            </div>
-
-            <span className="text-xs text-[#57534E] dark:text-[#94A3B8] truncate">
-              {species?.name ?? '—'} · {classSummaryText} · {background?.name ?? '—'} · DV: {hitDicePoolText}
-            </span>
-          </div>
-
-          {/* Ações Rápidas */}
-          <div className="flex flex-wrap items-center gap-1.5 no-print">
-            <button
-              type="button"
-              onClick={() => setCombatModeOpen(true)}
-              title="Abrir Modo Combate em tela cheia (PV, CA, ataques, condições e espaços)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#7F1D1D]/40 dark:border-[#B8322E]/60 bg-[#7F1D1D]/5 dark:bg-[#B8322E]/15 text-xs font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D]/10 dark:hover:bg-[#B8322E]/25 cursor-pointer whitespace-nowrap"
-            >
-              <Swords className="w-3.5 h-3.5" />
-              Combate
-            </button>
-            <button
-              type="button"
-              onClick={handleShortRest}
-              className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-            >
-              Descanso curto
-            </button>
-            <button
-              type="button"
-              onClick={handleLongRest}
-              className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-            >
-              Descanso longo
-            </button>
-            <DiceTray
-              logs={rollLogs}
-              onAddRoll={onRoll}
-              onClearLogs={onClearRolls}
-              open={diceTrayOpen}
-              onOpenChange={onDiceTrayOpenChange}
-            />
-            <button
-              type="button"
-              onClick={() => setPdfModalOpen(true)}
-              aria-label="Exportar ficha em PDF"
-              title="Exportar ficha em PDF (múltiplos modelos e Grimório)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
-            >
-              <FileDown className="w-3.5 h-3.5" />
-              PDF
-            </button>
-            <div ref={optionsMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setOptionsMenuOpen((o) => !o)}
-                aria-label="Mais opções"
-                aria-expanded={optionsMenuOpen}
-                title="Mais opções (tema e JSON)"
-                className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-              {optionsMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleTheme();
-                      setOptionsMenuOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                  >
-                    {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                    {theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
-                  </button>
-                  {(character.levelUpHistory?.length ?? 0) > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleUndoLevelUp();
-                        setOptionsMenuOpen(false);
-                      }}
-                      className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                    >
-                      <Undo2 className="w-3.5 h-3.5" />
-                      Desfazer subida (Nv. {character.levelUpHistory![0].fromLevel})
-                    </button>
-                  )}
-                  {onExportJson && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onExportJson();
-                        setOptionsMenuOpen(false);
-                      }}
-                      className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                    >
-                      <FileJson className="w-3.5 h-3.5" />
-                      Exportar JSON
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* KPIs de Combate Sempre Visíveis */}
-        <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-3 items-center tabular-nums">
-          <button
-            type="button"
-            onClick={() => {
-              setQuickTempInput(character.tempHp > 0 ? String(character.tempHp) : '');
-              setHpModalOpen(true);
-            }}
-            title="Toque para aplicar Dano, Cura, PV Temporário ou Exaustão"
-            className="col-span-2 sm:col-span-2 text-left rounded-lg px-2 py-1 -mx-2 -my-1 hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] transition-colors cursor-pointer group"
-          >
-            <span className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] group-hover:text-[#7F1D1D] dark:group-hover:text-[#F87171]">
-              <span>Pontos de Vida</span>
-              <span className="text-[9px] font-mono lowercase opacity-70">ajustar</span>
-            </span>
-            <div className="flex items-baseline gap-1.5 flex-wrap">
-              <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-                {character.currentHp}
-              </span>
-              <span className="font-mono text-sm text-[#57534E] dark:text-[#94A3B8]">
-                / {computed.maxHp}
-              </span>
-              {character.tempHp > 0 && (
-                <span className="font-mono text-xs text-[#15803D] dark:text-[#4ADE80]">
-                  +{character.tempHp} tmp
-                </span>
-              )}
-              {character.exhaustionLevel > 0 && (
-                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#991B1B]/15 text-[#991B1B] dark:bg-[#DC4C46]/25 dark:text-[#FCA5A5]">
-                  Exaustão {character.exhaustionLevel} (−{character.exhaustionLevel * 2})
-                </span>
-              )}
-            </div>
-          </button>
-
-          <div>
-            <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-              CA
-            </span>
-            <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-              {computed.armorClass}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              const cond = getConditionRollModifiers(computed, 'initiative');
-              rollD20WithRules('Iniciativa', computed.initiative, {
-                advReasons: cond.advReasons,
-                disReasons: cond.disReasons,
-                autoFailReason: cond.autoFailReason,
-              });
-            }}
-            className="text-left group cursor-pointer"
-          >
-            <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] group-hover:text-[#9B2C2C] dark:group-hover:text-[#F87171]">
-              Iniciativa
-            </span>
-            <span className="font-mono text-xl font-bold text-[#7F1D1D] dark:text-[#F87171]">
-              {formatModifier(computed.initiative)}
-            </span>
-          </button>
-
-          <div>
-            <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-              Desloc.
-            </span>
-            <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-              {Math.round(computed.effectiveSpeedFeet * 0.3 * 10) / 10}m
-            </span>
-          </div>
-
-          <div>
-            <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-              Prof.
-            </span>
-            <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-              {formatModifier(computed.proficiencyBonus)}
-            </span>
-          </div>
-
-          <div>
-            <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-              Percep. Pas.
-            </span>
-            <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-              {computed.passivePerception}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={character.heroicInspiration}
-                onChange={(e) =>
-                  onUpdateCharacter((p) => ({ ...p, heroicInspiration: e.target.checked }))
-                }
-                className="w-4 h-4 accent-[#9B2C2C]"
-              />
-              <span className="text-[11px] font-medium text-[#1C1917] dark:text-[#CBD5E1] leading-tight">
-                Inspiração
-              </span>
-            </label>
-            <label
-              className="flex items-center gap-2 cursor-pointer"
-              title={
-                character.concentratingSpell
-                  ? `Concentrando em: ${character.concentratingSpell}`
-                  : 'Marcar Concentração ativa'
-              }
-            >
-              <input
-                type="checkbox"
-                checked={Boolean(character.concentratingSpell)}
-                onChange={(e) =>
-                  onUpdateCharacter((p) => ({
-                    ...p,
-                    concentratingSpell: e.target.checked ? 'Magia ativa' : undefined,
-                  }))
-                }
-                className="w-4 h-4 accent-[#B45309]"
-              />
-              <span
-                className={`text-[11px] leading-tight truncate max-w-[110px] ${
-                  character.concentratingSpell
-                    ? 'font-bold text-[#B45309] dark:text-[#FBBF24]'
-                    : 'font-medium text-[#1C1917] dark:text-[#CBD5E1]'
-                }`}
-              >
-                {character.concentratingSpell && character.concentratingSpell !== 'Magia ativa'
-                  ? `Conc.: ${character.concentratingSpell}`
-                  : 'Conc.'}
-              </span>
-            </label>
-          </div>
-        </div>
-
-        {computed.conditionEffects.alerts.length > 0 && (
-          <div className="px-3 py-2 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1518] border border-[#FECACA] dark:border-[#5C2428] text-xs space-y-1">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-bold text-[#991B1B] dark:text-[#FCA5A5]">
-                Condições ativas ({computed.conditionEffects.activeIds.length}):{' '}
-                {computed.conditionEffects.activeIds
-                  .map((id) => COMPENDIUM.conditions.find((c) => c.id === id)?.name ?? id)
-                  .join(', ')}
-              </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateCharacter((p) => ({ ...p, conditions: [], exhaustionLevel: 0 }))
-                }
-                className="text-[11px] underline text-[#991B1B] dark:text-[#FCA5A5] cursor-pointer"
-              >
-                Limpar todas
-              </button>
-            </div>
-            <p className="text-[11px] text-[#7F1D1D] dark:text-[#FECACA]">
-              {computed.conditionEffects.alerts.join(' · ')}
-            </p>
-          </div>
-        )}
-
-        {computed.darkvisionFeet > 0 && (
-          <div className="text-[11px] text-[#57534E] dark:text-[#94A3B8] font-mono tabular-nums">
-            Visão no Escuro: {Math.round(computed.darkvisionFeet * 0.3 * 10) / 10} m ({computed.darkvisionFeet} pés)
-            {species?.id === 'elfo' ? ' · Transe (4 h)' : ''}
-          </div>
-        )}
-
-        {prereqWarnings.length > 0 && (
-          <div className="px-3.5 py-2.5 rounded-lg border border-[#B45309]/40 bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D] flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="font-semibold">
-                Avisos de pré-requisito ({prereqWarnings.length}):
-              </p>
-              {prereqWarnings.map((w) => (
-                <p key={w.id}>{w.message}</p>
-              ))}
-            </div>
-          </div>
-        )}
-        {cleanupNotice && cleanupNotice.length > 0 && (
-          <div className="px-3.5 py-2.5 rounded-lg border border-[#B45309]/40 bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D] flex items-start justify-between gap-3">
-            <div className="space-y-0.5">
-              <p className="font-semibold">Escolhas dependentes atualizadas automaticamente:</p>
-              {cleanupNotice.map((line, i) => (
-                <p key={i}>{line}</p>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setCleanupNotice(null)}
-              aria-label="Fechar aviso"
-              className="p-0.5 hover:opacity-75 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
-        {restNotice && (
-          <div className="no-print px-3 py-1.5 rounded-lg bg-[#FAF5F5] dark:bg-[#2A191B] text-xs text-[#7F1D1D] dark:text-[#FCA5A5] flex items-center justify-between">
-            <span>{restNotice}</span>
-            <button
-              type="button"
-              onClick={() => setRestNotice(null)}
-              className="underline cursor-pointer"
-            >
-              OK
-            </button>
-          </div>
-        )}
-      </section>
+      <SheetHeaderRibbon
+        character={character}
+        computed={computed}
+        species={species}
+        background={background}
+        classSummaryText={classSummaryText}
+        hitDicePoolText={hitDicePoolText}
+        theme={theme}
+        rollLogs={rollLogs}
+        diceTrayOpen={diceTrayOpen}
+        onDiceTrayOpenChange={onDiceTrayOpenChange}
+        prereqWarnings={prereqWarnings}
+        cleanupNotice={cleanupNotice}
+        restNotice={restNotice}
+        nameInputRef={nameInputRef}
+        onUpdateCharacter={onUpdateCharacter}
+        onRoll={onRoll}
+        onClearRolls={onClearRolls}
+        rollD20WithRules={rollD20WithRules}
+        onToggleTheme={onToggleTheme}
+        onExportJson={onExportJson}
+        onOpenLevelDown={() => setConfirmLevelDownOpen(true)}
+        onLevelUp={handleLevelUp}
+        onUndoLevelUp={handleUndoLevelUp}
+        onOpenCombatMode={() => setCombatModeOpen(true)}
+        onShortRest={handleShortRest}
+        onLongRest={handleLongRest}
+        onOpenPdfModal={() => setPdfModalOpen(true)}
+        onOpenHpModal={() => {
+          setQuickTempInput(character.tempHp > 0 ? String(character.tempHp) : '');
+          setHpModalOpen(true);
+        }}
+        onDismissCleanupNotice={() => setCleanupNotice(null)}
+        onDismissRestNotice={() => setRestNotice(null)}
+      />
 
       {/* WORKSPACE DUPLO (Planejador 1–20 à esquerda | Ficha em Abas à direita) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
