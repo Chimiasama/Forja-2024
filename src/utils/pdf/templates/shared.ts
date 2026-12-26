@@ -30,11 +30,32 @@ export function drawTopBanner(
   doc.setFillColor(...p.accent);
   doc.rect(MARGIN, MARGIN, 2.2, h, 'F');
 
+  // Retrato do personagem (opcional)
+  let textLeft = MARGIN + 5;
+  if (character.portraitDataUrl && character.portraitDataUrl.startsWith('data:image/')) {
+    try {
+      const fmt = character.portraitDataUrl.startsWith('data:image/png')
+        ? 'PNG'
+        : character.portraitDataUrl.startsWith('data:image/webp')
+          ? 'WEBP'
+          : 'JPEG';
+      const imgH = h - 3;
+      const imgW = imgH * 0.75; // 3:4
+      doc.addImage(character.portraitDataUrl, fmt, MARGIN + 3.6, MARGIN + 1.5, imgW, imgH);
+      doc.setDrawColor(...p.border);
+      doc.setLineWidth(0.25);
+      doc.rect(MARGIN + 3.6, MARGIN + 1.5, imgW, imgH, 'S');
+      textLeft = MARGIN + 3.6 + imgW + 3;
+    } catch {
+      // ignora silenciosamente se o formato não for suportado pelo jsPDF
+    }
+  }
+
   // Nome
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(...p.ink);
-  doc.text(pdfSafe(character.name || 'Sem Nome'), MARGIN + 5, MARGIN + 8.5);
+  doc.text(pdfSafe(character.name || 'Sem Nome'), textLeft, MARGIN + 8.5);
 
   // Subtítulo (Classe / Nível)
   doc.setFont('helvetica', 'normal');
@@ -42,7 +63,7 @@ export function drawTopBanner(
   doc.setTextColor(...p.muted);
   doc.text(
     pdfSafe(`${meta.classSummary} · Nível ${character.level} · ${character.xp.toLocaleString('pt-BR')} XP`),
-    MARGIN + 5,
+    textLeft,
     MARGIN + 13.5
   );
 
@@ -54,7 +75,7 @@ export function drawTopBanner(
     `Alinhamento: ${character.alignment || '—'}`,
     `Jogador: ${character.playerName || '—'}`,
   ];
-  doc.text(pdfSafe(infoParts.join('   |   ')), MARGIN + 5, MARGIN + 19.2);
+  doc.text(pdfSafe(infoParts.join('   |   ')), textLeft, MARGIN + 19.2);
 
   // Tag do canto direito
   if (badge) {

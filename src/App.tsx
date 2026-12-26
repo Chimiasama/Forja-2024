@@ -3,11 +3,18 @@ import { Moon, Palette, Search, Sun } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
 import { createBlankCharacter, createSeedCharacters } from './rules/calculator';
 import {
+  AppBackupSettings,
   buildCharacterBackup,
   buildRosterBackup,
   downloadJsonBackup,
   slugifyFilename,
 } from './utils/storage';
+import {
+  AccessibilitySettings,
+  applyAccessibilitySettings,
+  loadAccessibilitySettings,
+  saveAccessibilitySettings,
+} from './utils/accessibility';
 import {
   loadRosterFromStorage,
   saveActiveCharacterId,
@@ -106,6 +113,15 @@ export default function App() {
   });
   const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
   const paletteMenuRef = useRef<HTMLDivElement>(null);
+  const [a11y, setA11y] = useState<AccessibilitySettings>(() => {
+    const initial = loadAccessibilitySettings();
+    applyAccessibilitySettings(initial);
+    return initial;
+  });
+
+  useEffect(() => {
+    saveAccessibilitySettings(a11y);
+  }, [a11y]);
 
   const [rollToast, setRollToast] = useState<RollLogEntry | null>(null);
   const [diceTrayOpen, setDiceTrayOpen] = useState(false);
@@ -278,7 +294,11 @@ export default function App() {
     setDeletedToast(null);
   };
 
-  const handleImportCharacters = (imported: Character[], kind: 'character' | 'roster') => {
+  const handleImportCharacters = (
+    imported: Character[],
+    kind: 'character' | 'roster',
+    settings?: AppBackupSettings
+  ) => {
     const withFreshIds = imported.map((c) => ({
       ...c,
       id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -287,6 +307,30 @@ export default function App() {
     if (kind === 'roster') {
       setCharacters((prev) => [...withFreshIds, ...prev]);
       setActiveId(withFreshIds[0]?.id ?? '');
+      if (settings?.theme === 'light' || settings?.theme === 'dark') {
+        setTheme(settings.theme);
+      }
+      if (
+        settings?.palette === 'forja' ||
+        settings?.palette === 'pergaminho' ||
+        settings?.palette === 'arcano' ||
+        settings?.palette === 'elfico'
+      ) {
+        setPalette(settings.palette);
+      }
+      if (settings?.accessibility) {
+        setA11y({
+          textScale:
+            settings.accessibility.textScale === 'large' ||
+            settings.accessibility.textScale === 'xlarge'
+              ? settings.accessibility.textScale
+              : 'normal',
+          highContrast: Boolean(settings.accessibility.highContrast),
+          reduceMotion: Boolean(settings.accessibility.reduceMotion),
+          easyRead: Boolean(settings.accessibility.easyRead),
+          colorBlindSafe: Boolean(settings.accessibility.colorBlindSafe),
+        });
+      }
     } else if (withFreshIds[0]) {
       setCharacters((prev) => [withFreshIds[0], ...prev]);
       setActiveId(withFreshIds[0].id);
@@ -303,7 +347,12 @@ export default function App() {
   };
 
   const handleExportFullBackup = () => {
-    const payload = buildRosterBackup(characters);
+    const payload = buildRosterBackup(characters, {
+      theme,
+      palette,
+      activeCharacterId: activeId,
+      accessibility: a11y,
+    });
     const dateTag = payload.exportedAt.slice(0, 10);
     setLastBackupAt(payload.exportedAt);
     void saveLastBackupTimestamp(payload.exportedAt);
@@ -436,6 +485,70 @@ export default function App() {
                         )}
                         {theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
                       </button>
+                    </div>
+                    <div className="pt-2 mt-1 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1.5 px-1.5 pb-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                        Acessibilidade
+                      </div>
+                      <div className="grid grid-cols-3 gap-1 text-[11px]">
+                        {(
+                          [
+                            ['normal', 'A'],
+                            ['large', 'A+'],
+                            ['xlarge', 'A++'],
+                          ] as const
+                        ).map(([scale, label]) => (
+                          <button
+                            key={scale}
+                            type="button"
+                            onClick={() => setA11y((prev) => ({ ...prev, textScale: scale }))}
+                            aria-pressed={a11y.textScale === scale}
+                            className={`py-1 rounded-md font-bold cursor-pointer border ${
+                              a11y.textScale === scale
+                                ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-[#7F1D1D] dark:border-[#DC4C46]'
+                                : 'border-[#E5E2DA] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer py-0.5">
+                        <span>Alto contraste</span>
+                        <input
+                          type="checkbox"
+                          checked={a11y.highContrast}
+                          onChange={(e) => setA11y((prev) => ({ ...prev, highContrast: e.target.checked }))}
+                          className="accent-[#7F1D1D] dark:accent-[#DC4C46]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer py-0.5">
+                        <span>Leitura fácil</span>
+                        <input
+                          type="checkbox"
+                          checked={a11y.easyRead}
+                          onChange={(e) => setA11y((prev) => ({ ...prev, easyRead: e.target.checked }))}
+                          className="accent-[#7F1D1D] dark:accent-[#DC4C46]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer py-0.5">
+                        <span>Reduzir movimento</span>
+                        <input
+                          type="checkbox"
+                          checked={a11y.reduceMotion}
+                          onChange={(e) => setA11y((prev) => ({ ...prev, reduceMotion: e.target.checked }))}
+                          className="accent-[#7F1D1D] dark:accent-[#DC4C46]"
+                        />
+                      </label>
+                      <label className="flex items-center justify-between gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer py-0.5">
+                        <span>Realce foco/cores</span>
+                        <input
+                          type="checkbox"
+                          checked={a11y.colorBlindSafe}
+                          onChange={(e) => setA11y((prev) => ({ ...prev, colorBlindSafe: e.target.checked }))}
+                          className="accent-[#7F1D1D] dark:accent-[#DC4C46]"
+                        />
+                      </label>
                     </div>
                   </div>
                 )}

@@ -201,6 +201,57 @@ html[data-palette='elfico'] {
   display: none;
 }
 
+/* ===== MODO ACESSIBILIDADE ===== */
+html[data-a11y-scale='large'] {
+  font-size: 112.5%;
+}
+html[data-a11y-scale='xlarge'] {
+  font-size: 125%;
+}
+
+html[data-a11y-motion] *,
+html[data-a11y-motion] *::before,
+html[data-a11y-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-a11y-read] body {
+  letter-spacing: 0.02em;
+  word-spacing: 0.05em;
+  line-height: 1.6;
+}
+html[data-a11y-read] .font-display {
+  font-family: var(--font-sans) !important;
+  letter-spacing: 0.01em;
+}
+
+html[data-a11y-contrast] body {
+  color: #000000 !important;
+  background-color: #FFFFFF !important;
+}
+html.dark[data-a11y-contrast] body {
+  color: #FFFFFF !important;
+  background-color: #000000 !important;
+}
+html[data-a11y-contrast] :is(button, input, select, textarea, article, section, aside) {
+  border-color: rgba(0, 0, 0, 0.55) !important;
+}
+html.dark[data-a11y-contrast] :is(button, input, select, textarea, article, section, aside) {
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}
+
+html[data-a11y-cb] :focus-visible {
+  outline: 3px solid #2563EB !important;
+  outline-offset: 2px !important;
+}
+html[data-a11y-cb] button:not([aria-pressed='false']),
+html[data-a11y-cb] a {
+  text-decoration-thickness: 2px;
+}
+
 @media print {
   body {
     background: #FFFFFF !important;

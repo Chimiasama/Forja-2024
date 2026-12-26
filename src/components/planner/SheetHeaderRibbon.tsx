@@ -4,6 +4,7 @@ import {
   BookOpen,
   FileDown,
   FileJson,
+  ImagePlus,
   Moon,
   MoreVertical,
   Sun,
@@ -25,6 +26,8 @@ import { formatModifier, getConditionRollModifiers } from '../../rules/calculato
 import { NameGeneratorButton } from '../NameGeneratorButton';
 import { DiceTray } from '../DiceTray';
 import { QuickRulesDrawer } from '../QuickRulesDrawer';
+import { ImageLightbox } from '../ImageLightbox';
+import { PortraitCropModal } from '../PortraitCropModal';
 
 export interface SheetHeaderRibbonProps {
   character: Character;
@@ -102,6 +105,8 @@ export function SheetHeaderRibbon({
 }: SheetHeaderRibbonProps) {
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
   const [quickRulesOpen, setQuickRulesOpen] = useState(false);
+  const [portraitCropOpen, setPortraitCropOpen] = useState(false);
+  const [portraitLightboxOpen, setPortraitLightboxOpen] = useState(false);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -120,6 +125,32 @@ export function SheetHeaderRibbon({
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* Identidade + Nível */}
         <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+          {character.portraitDataUrl ? (
+            <button
+              type="button"
+              onClick={() => setPortraitLightboxOpen(true)}
+              title="Ver retrato (ou ajustar/trocar)"
+              aria-label="Ver retrato do personagem"
+              className="w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg overflow-hidden shrink-0 ring-1 ring-black/15 dark:ring-white/15 hover:ring-[#7F1D1D] dark:hover:ring-[#DC4C46] transition-all cursor-zoom-in"
+            >
+              <img
+                src={character.portraitDataUrl}
+                alt={`Retrato de ${character.name || 'personagem'}`}
+                className="w-full h-full object-cover"
+              />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPortraitCropOpen(true)}
+              title="Adicionar retrato do personagem"
+              aria-label="Adicionar retrato do personagem"
+              className="no-print w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg border border-dashed border-[#C9C3B6] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-[#78716C] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#F87171] flex flex-col items-center justify-center gap-0.5 shrink-0 transition-colors cursor-pointer"
+            >
+              <ImagePlus className="w-4 h-4" />
+              <span className="text-[9px] font-medium">Foto</span>
+            </button>
+          )}
           <div className="flex items-center gap-2 min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md">
             <input
               ref={nameInputRef}
@@ -492,6 +523,22 @@ export function SheetHeaderRibbon({
         </div>
       )}
       <QuickRulesDrawer open={quickRulesOpen} onClose={() => setQuickRulesOpen(false)} />
+      <ImageLightbox
+        open={portraitLightboxOpen}
+        src={character.portraitDataUrl}
+        title={character.name || 'Personagem'}
+        subtitle={`${species?.name ?? '—'} · ${classSummaryText}`}
+        onClose={() => setPortraitLightboxOpen(false)}
+        onEdit={() => setPortraitCropOpen(true)}
+      />
+      <PortraitCropModal
+        open={portraitCropOpen}
+        initialSrc={character.portraitDataUrl}
+        characterName={character.name}
+        onClose={() => setPortraitCropOpen(false)}
+        onSave={(dataUrl) => onUpdateCharacter((p) => ({ ...p, portraitDataUrl: dataUrl }))}
+        onRemove={() => onUpdateCharacter((p) => ({ ...p, portraitDataUrl: undefined }))}
+      />
     </section>
   );
 }

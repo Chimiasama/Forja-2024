@@ -1,7 +1,15 @@
 import { Character } from '../types/dnd2024';
 import { normalizeCharacter } from '../rules/calculator';
+import { AccessibilitySettings } from './accessibility';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
+
+export interface AppBackupSettings {
+  theme?: 'light' | 'dark';
+  palette?: string;
+  activeCharacterId?: string;
+  accessibility?: AccessibilitySettings;
+}
 
 export interface SingleCharacterBackup {
   app: 'forja2024';
@@ -17,6 +25,7 @@ export interface RosterBackup {
   schemaVersion: number;
   exportedAt: string;
   characters: Character[];
+  settings?: AppBackupSettings;
 }
 
 export type BackupPayload = SingleCharacterBackup | RosterBackup;
@@ -71,14 +80,18 @@ export function buildCharacterBackup(character: Character): SingleCharacterBacku
   };
 }
 
-/** Cria o envelope JSON versionado para backup completo do roster. */
-export function buildRosterBackup(characters: Character[]): RosterBackup {
+/** Cria o envelope JSON versionado para backup completo do roster e preferências do app. */
+export function buildRosterBackup(
+  characters: Character[],
+  settings?: AppBackupSettings
+): RosterBackup {
   return {
     app: 'forja2024',
     kind: 'roster',
     schemaVersion: CURRENT_SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     characters,
+    ...(settings ? { settings } : {}),
   };
 }
 
@@ -87,6 +100,7 @@ export interface ParsedImportResult {
   schemaVersion: number;
   exportedAt?: string;
   characters: Character[];
+  settings?: AppBackupSettings;
 }
 
 export type BackupValidationResult =
@@ -157,9 +171,13 @@ export function validateAndParseBackup(rawJson: unknown): BackupValidationResult
         error: 'As fichas do backup estão corrompidas ou incompletas (classe ou atributos ausentes).',
       };
     }
+    const settings =
+      obj.settings && typeof obj.settings === 'object'
+        ? (obj.settings as AppBackupSettings)
+        : undefined;
     return {
       ok: true,
-      result: { kind: 'roster', schemaVersion: version, exportedAt, characters: chars },
+      result: { kind: 'roster', schemaVersion: version, exportedAt, characters: chars, settings },
     };
   }
 

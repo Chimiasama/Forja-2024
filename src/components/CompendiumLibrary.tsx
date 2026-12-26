@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Dices, Search } from 'lucide-react';
+import { Dices, Search, ZoomIn } from 'lucide-react';
 import { Character, CharacterClass } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import {
@@ -10,6 +10,7 @@ import {
 import { matchesSearch } from '../utils/search';
 import { getClassPortrait } from '../utils/classPortraits';
 import { CreaturesBrowser } from './CreaturesBrowser';
+import { ImageLightbox } from './ImageLightbox';
 
 type LibraryTab = 'classes' | 'especies' | 'antecedentes' | 'criaturas';
 
@@ -20,6 +21,7 @@ interface ClassFullDetailProps {
 export function ClassFullDetail({ cls }: ClassFullDetailProps) {
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
+  const [portraitOpen, setPortraitOpen] = useState(false);
 
   const hasMastery = cls.progression.some((r) => (r.weaponMasteries ?? 0) > 0);
   const hasCantrips = cls.progression.some((r) => (r.cantripsKnown ?? 0) > 0);
@@ -44,17 +46,37 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
     [maxSlotCircle]
   );
 
+  const portrait = getClassPortrait(cls.id);
+
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
       <header className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-4 flex items-start gap-4">
-        {getClassPortrait(cls.id) && (
-          <img
-            src={getClassPortrait(cls.id)}
-            alt={`Retrato de ${cls.name}`}
-            className="w-20 h-26 sm:w-24 sm:h-32 rounded-xl object-cover object-top shrink-0 shadow-md ring-1 ring-black/15 dark:ring-white/10"
-          />
+        {portrait && (
+          <button
+            type="button"
+            onClick={() => setPortraitOpen(true)}
+            title={`Ampliar ilustração de ${cls.name}`}
+            aria-label={`Ampliar ilustração de ${cls.name}`}
+            className="relative group shrink-0 rounded-xl overflow-hidden shadow-md ring-1 ring-black/15 dark:ring-white/10 cursor-zoom-in"
+          >
+            <img
+              src={portrait}
+              alt={`Retrato de ${cls.name}`}
+              className="w-20 h-26 sm:w-24 sm:h-32 object-cover object-top transition-transform duration-200 group-hover:scale-105"
+            />
+            <span className="absolute bottom-1 right-1 p-1 rounded-md bg-black/60 text-white opacity-80 group-hover:opacity-100">
+              <ZoomIn className="w-3 h-3" />
+            </span>
+          </button>
         )}
+        <ImageLightbox
+          open={portraitOpen}
+          src={portrait}
+          title={cls.name}
+          subtitle={`Dado de Vida d${cls.hitDie} · ${cls.primaryAbilities.map((a) => ABILITY_LABELS[a].full).join(' / ')}`}
+          onClose={() => setPortraitOpen(false)}
+        />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">

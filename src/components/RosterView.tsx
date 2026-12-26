@@ -12,7 +12,9 @@ import {
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
-import { CURRENT_SCHEMA_VERSION, validateAndParseBackup } from '../utils/storage';
+import { AppBackupSettings, CURRENT_SCHEMA_VERSION, validateAndParseBackup } from '../utils/storage';
+import { getClassPortrait } from '../utils/classPortraits';
+import { ImageLightbox } from './ImageLightbox';
 
 interface RosterViewProps {
   characters: Character[];
@@ -26,7 +28,11 @@ interface RosterViewProps {
   onDeleteCharacter: (id: string) => void;
   onExportCharacterJson: (id: string) => void;
   onExportFullBackup: () => void;
-  onImportBackup: (characters: Character[], kind: 'character' | 'roster') => void;
+  onImportBackup: (
+    characters: Character[],
+    kind: 'character' | 'roster',
+    settings?: AppBackupSettings
+  ) => void;
 }
 
 function formatBackupDate(iso?: string | null): string {
@@ -59,6 +65,7 @@ export function RosterView({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [lightbox, setLightbox] = useState<{ src: string; title: string; subtitle?: string } | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -77,7 +84,7 @@ export function RosterView({
           return;
         }
         const parsed = validation.result;
-        onImportBackup(parsed.characters, parsed.kind);
+        onImportBackup(parsed.characters, parsed.kind, parsed.settings);
         const dateSuffix = parsed.exportedAt
           ? ` · exportado em ${formatBackupDate(parsed.exportedAt)}`
           : '';
@@ -167,14 +174,40 @@ export function RosterView({
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight truncate">
-                          {char.name.trim() || 'Personagem sem nome'}
-                        </h2>
-                        <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
-                          {species?.name ?? '—'} · {cls?.name ?? '—'}
-                          {subclass ? ` (${subclass.name})` : ''} · Nível {char.level}
-                        </p>
+                      <div className="flex items-start gap-3 min-w-0">
+                        {(() => {
+                          const avatarSrc = char.portraitDataUrl || getClassPortrait(char.classId);
+                          if (!avatarSrc) return null;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightbox({
+                                  src: avatarSrc,
+                                  title: char.name.trim() || 'Personagem sem nome',
+                                  subtitle: `${species?.name ?? '—'} · ${cls?.name ?? '—'} · Nível ${char.level}`,
+                                })
+                              }
+                              aria-label={`Ver retrato de ${char.name.trim() || 'personagem'}`}
+                              className="w-12 h-16 rounded-lg overflow-hidden shrink-0 ring-1 ring-black/15 dark:ring-white/15 cursor-zoom-in"
+                            >
+                              <img
+                                src={avatarSrc}
+                                alt={char.name.trim() || 'Retrato'}
+                                className="w-full h-full object-cover object-top"
+                              />
+                            </button>
+                          );
+                        })()}
+                        <div className="min-w-0">
+                          <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight truncate">
+                            {char.name.trim() || 'Personagem sem nome'}
+                          </h2>
+                          <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
+                            {species?.name ?? '—'} · {cls?.name ?? '—'}
+                            {subclass ? ` (${subclass.name})` : ''} · Nível {char.level}
+                          </p>
+                        </div>
                       </div>
                       {isActive && (
                         <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] shrink-0">
@@ -363,6 +396,13 @@ export function RosterView({
           </p>
         )}
       </section>
+      <ImageLightbox
+        open={Boolean(lightbox)}
+        src={lightbox?.src}
+        title={lightbox?.title}
+        subtitle={lightbox?.subtitle}
+        onClose={() => setLightbox(null)}
+      />
     </div>
   );
 }

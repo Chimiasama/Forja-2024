@@ -434,6 +434,7 @@ export interface Character {
   xp: number;
   notes: string;
   backstory: string;
+  portraitDataUrl?: string;
 
   speciesId: string;
   lineageId?: string;

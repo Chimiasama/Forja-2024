@@ -1,8 +1,10 @@
-import { BookOpen, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, Lock, ZoomIn } from 'lucide-react';
 import { Character, CharacterClass, ClassProgressionRow } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { ABILITY_LABELS } from '../../rules/calculator';
 import { getClassPortrait } from '../../utils/classPortraits';
+import { ImageLightbox } from '../ImageLightbox';
 
 interface WizardClassStepProps {
   character: Character;
@@ -25,6 +27,8 @@ export function WizardClassStep({
   onJumpToSkills,
   onUpdateCharacter,
 }: WizardClassStepProps) {
+  const [lightboxClass, setLightboxClass] = useState<{ src: string; name: string; summary: string } | null>(null);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -69,12 +73,34 @@ export function WizardClassStep({
               }`}
             >
               {portrait ? (
-                <img
-                  src={portrait}
-                  alt={c.name}
-                  loading="lazy"
-                  className="w-16 h-20 rounded-lg object-cover object-top shrink-0 ring-1 ring-black/15 dark:ring-white/10"
-                />
+                <div className="relative shrink-0 group">
+                  <img
+                    src={portrait}
+                    alt={c.name}
+                    loading="lazy"
+                    className="w-16 h-20 rounded-lg object-cover object-top ring-1 ring-black/15 dark:ring-white/10"
+                  />
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Ampliar ilustração de ${c.name}`}
+                    title={`Ampliar ilustração de ${c.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxClass({ src: portrait, name: c.name, summary: c.summary });
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setLightboxClass({ src: portrait, name: c.name, summary: c.summary });
+                      }
+                    }}
+                    className="absolute bottom-1 right-1 p-1 rounded-md bg-black/65 text-white hover:bg-black/85 cursor-zoom-in"
+                  >
+                    <ZoomIn className="w-3 h-3" />
+                  </span>
+                </div>
               ) : (
                 <div className="w-16 h-20 rounded-lg bg-[#1C212C] text-[#CBD5E1] flex items-center justify-center font-display text-2xl font-bold shrink-0 ring-1 ring-black/15 dark:ring-white/10">
                   {c.name.slice(0, 1)}
@@ -174,6 +200,13 @@ export function WizardClassStep({
           )}
         </div>
       )}
+      <ImageLightbox
+        open={Boolean(lightboxClass)}
+        src={lightboxClass?.src}
+        title={lightboxClass?.name}
+        subtitle={lightboxClass?.summary}
+        onClose={() => setLightboxClass(null)}
+      />
     </div>
   );
 }
