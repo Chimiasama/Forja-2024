@@ -81,7 +81,7 @@ export function WizardAbilitiesStep({
           {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
             <button
               type="button"
-              title="Aplica a Matriz Padrão (15, 14, 13, 12, 10, 8) sugerida para a classe selecionada no Passo 2."
+              title="Aplica a Matriz Padrão (15, 14, 13, 12, 10, 8) sugerida pelo livro para a classe selecionada no Passo 1."
               onClick={() =>
                 onUpdateCharacter((prev) => ({
                   ...prev,
@@ -89,13 +89,27 @@ export function WizardAbilitiesStep({
                   baseAbilities: { ...COMPENDIUM.standardArrayByClass[cls.id] },
                 }))
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:bg-[#FAF5F5] dark:hover:bg-[#2A191B] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#7F1D1D]/40 dark:border-[#DC4C46]/50 bg-[#FAF5F5] dark:bg-[#2A191B] text-xs font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#F3E6E6] dark:hover:bg-[#3A2225] cursor-pointer"
             >
-              Preset Matriz Padrão ({cls.name})
+              Aplicar sugerido ({cls.name})
             </button>
           )}
         </div>
       </div>
+
+      {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
+        <div className="text-xs px-4 py-2.5 rounded-lg bg-[#FAF5F5]/70 dark:bg-[#24181A] border border-[#E6CFCF] dark:border-[#4A2A2D] text-[#57534E] dark:text-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="text-[#7F1D1D] dark:text-[#FCA5A5]">
+              Sugestão do livro para {cls.name}:
+            </strong>{' '}
+            {ABILITY_ORDER.map((k) => `${ABILITY_LABELS[k].short} ${COMPENDIUM.standardArrayByClass[cls.id][k]}`).join(' · ')}
+          </span>
+          <span className="text-[11px] opacity-80">
+            Primário: {cls.primaryAbilities.map((a) => ABILITY_LABELS[a].full).join(' / ')}
+          </span>
+        </div>
+      )}
 
       {character.abilityMethod === 'standard_array' && (
         <p className="text-xs px-4 py-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[#57534E] dark:text-[#CBD5E1]">
@@ -144,6 +158,8 @@ export function WizardAbilitiesStep({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {ABILITY_ORDER.map((k) => {
           const bd = computed.abilityBreakdown[k];
+          const suggested = cls ? COMPENDIUM.standardArrayByClass[cls.id]?.[k] : undefined;
+          const isPrimary = cls ? cls.primaryAbilities.includes(k) : false;
           const nextCost =
             bd.base < 15
               ? (POINT_BUY_COSTS[bd.base + 1] ?? 99) - (POINT_BUY_COSTS[bd.base] ?? 0)
@@ -152,12 +168,30 @@ export function WizardAbilitiesStep({
           return (
             <div
               key={k}
-              className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-col justify-between gap-3 tabular-nums"
+              className={`p-4 rounded-xl border flex flex-col justify-between gap-3 tabular-nums ${
+                isPrimary
+                  ? 'border-[#7F1D1D]/50 dark:border-[#DC4C46]/60 bg-[#FAF5F5]/60 dark:bg-[#221719]'
+                  : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+              }`}
             >
-              <div className="flex items-baseline justify-between">
-                <span className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                  {ABILITY_LABELS[k].full}
-                </span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                      {ABILITY_LABELS[k].full}
+                    </span>
+                    {isPrimary && (
+                      <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#7F1D1D]/15 dark:bg-[#DC4C46]/25 text-[#7F1D1D] dark:text-[#FCA5A5]">
+                        Primário
+                      </span>
+                    )}
+                  </div>
+                  {suggested !== undefined && (
+                    <span className="block text-[10px] font-mono text-[#78716C] dark:text-[#94A3B8] mt-0.5">
+                      Sugerido ({cls?.name}): <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{suggested}</strong>
+                    </span>
+                  )}
+                </div>
                 <span className="font-mono text-lg font-bold text-[#7F1D1D] dark:text-[#F87171]">
                   {formatModifier(computed.abilityModifiers[k])}
                 </span>

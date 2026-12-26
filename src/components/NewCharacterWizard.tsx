@@ -71,8 +71,8 @@ type WizardStepId =
   | 'resumo';
 
 const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = [
-  { id: 'atributos', label: 'Atributos', shortLabel: 'Atributos' },
   { id: 'classe', label: 'Classe', shortLabel: 'Classe' },
+  { id: 'atributos', label: 'Atributos', shortLabel: 'Atributos' },
   { id: 'antecedente', label: 'Antecedente', shortLabel: 'Antecedente' },
   { id: 'especie', label: 'Espécie', shortLabel: 'Espécie' },
   { id: 'pericias', label: 'Perícias e Ferramentas', shortLabel: 'Perícias' },
@@ -355,11 +355,17 @@ export function NewCharacterWizard({
               ? ['maca']
               : ['espada-longa', 'arco-longo'];
 
+      const suggestedArray =
+        prev.abilityMethod === 'standard_array' && COMPENDIUM.standardArrayByClass[nextCls.id]
+          ? { ...COMPENDIUM.standardArrayByClass[nextCls.id] }
+          : prev.baseAbilities;
+
       return {
         ...prev,
         level: 1,
         classId: nextCls.id,
         subclassId: undefined,
+        baseAbilities: suggestedArray,
         classSkillChoices: prev.classSkillChoices
           .filter((sk) => nextCls.skillOptions.includes(sk))
           .slice(0, nextCls.skillChoiceCount),
