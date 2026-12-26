@@ -1,6 +1,7 @@
 import { RefObject, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   FileDown,
   FileJson,
   Moon,
@@ -23,6 +24,7 @@ import { COMPENDIUM } from '../../data';
 import { formatModifier, getConditionRollModifiers } from '../../rules/calculator';
 import { NameGeneratorButton } from '../NameGeneratorButton';
 import { DiceTray } from '../DiceTray';
+import { QuickRulesDrawer } from '../QuickRulesDrawer';
 
 export interface SheetHeaderRibbonProps {
   character: Character;
@@ -99,6 +101,7 @@ export function SheetHeaderRibbon({
   onDismissRestNotice,
 }: SheetHeaderRibbonProps) {
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+  const [quickRulesOpen, setQuickRulesOpen] = useState(false);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -180,6 +183,15 @@ export function SheetHeaderRibbon({
           >
             <Swords className="w-3.5 h-3.5" />
             Combate
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickRulesOpen(true)}
+            title="Consulta rápida de condições, ações, maestrias e glossário"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+            Regras
           </button>
           <button
             type="button"
@@ -479,6 +491,7 @@ export function SheetHeaderRibbon({
           </button>
         </div>
       )}
+      <QuickRulesDrawer open={quickRulesOpen} onClose={() => setQuickRulesOpen(false)} />
     </section>
   );
 }

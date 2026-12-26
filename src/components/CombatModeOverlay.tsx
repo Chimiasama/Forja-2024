@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, Plus, Shield, Swords, X } from 'lucide-react';
+import { BookOpen, Dices, Plus, Shield, Swords, X } from 'lucide-react';
 import { Character, ComputedCharacter } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import {
@@ -8,6 +8,7 @@ import {
   getConditionRollModifiers,
 } from '../rules/calculator';
 import { CharacterResource } from '../rules/resources';
+import { QuickRulesDrawer } from './QuickRulesDrawer';
 
 interface CombatModeOverlayProps {
   open: boolean;
@@ -50,6 +51,7 @@ export function CombatModeOverlay({
   const [hpInput, setHpInput] = useState('5');
   const [concDmg, setConcDmg] = useState('10');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   if (!open) return null;
 
@@ -116,14 +118,24 @@ export function CombatModeOverlay({
               {character.name || 'Personagem'} · Nível {character.level}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <X className="w-4 h-4" />
-            Sair
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setRulesOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer whitespace-nowrap"
+            >
+              <BookOpen className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171]" />
+              Regras
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] cursor-pointer whitespace-nowrap"
+            >
+              <X className="w-4 h-4" />
+              Sair
+            </button>
+          </div>
         </header>
 
         {/* KPIs grandes */}
@@ -560,6 +572,7 @@ export function CombatModeOverlay({
           </section>
         )}
       </div>
+      <QuickRulesDrawer open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>
   );
 }

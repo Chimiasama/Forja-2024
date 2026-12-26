@@ -34,6 +34,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
   const [onlyPrepared, setOnlyPrepared] = useState(false);
   const [onlyConc, setOnlyConc] = useState(false);
   const [onlyRitual, setOnlyRitual] = useState(false);
+  const [castingTimeFilter, setCastingTimeFilter] = useState<string>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
@@ -57,10 +58,11 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
     if (levelFilter !== 'all') count += 1;
     if (schoolFilter !== 'all') count += 1;
     if (classFilter !== 'all') count += 1;
+    if (castingTimeFilter !== 'all') count += 1;
     if (onlyConc) count += 1;
     if (onlyRitual) count += 1;
     return count;
-  }, [levelFilter, schoolFilter, classFilter, onlyConc, onlyRitual]);
+  }, [levelFilter, schoolFilter, classFilter, castingTimeFilter, onlyConc, onlyRitual]);
 
   const filtered = useMemo(() => {
     if (!spells) return [];
@@ -79,6 +81,18 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
         if (levelFilter !== 'all' && s.level !== Number(levelFilter)) return false;
         if (schoolFilter !== 'all' && s.school !== schoolFilter) return false;
         if (classFilter !== 'all' && !s.classIds.includes(classFilter)) return false;
+        if (castingTimeFilter !== 'all') {
+          const ct = s.castingTime.toLowerCase();
+          if (castingTimeFilter === 'bonus' && !ct.includes('bônus') && !ct.includes('bonus')) return false;
+          if (castingTimeFilter === 'reacao' && !ct.includes('reação') && !ct.includes('reacao')) return false;
+          if (
+            castingTimeFilter === 'acao' &&
+            (!ct.includes('ação') && !ct.includes('acao') || ct.includes('bônus') || ct.includes('bonus') || ct.includes('reação') || ct.includes('reacao'))
+          ) {
+            return false;
+          }
+          if (castingTimeFilter === 'longa' && !ct.includes('min') && !ct.includes('hora')) return false;
+        }
         if (onlyConc && !s.concentration) return false;
         if (onlyRitual && !s.ritual) return false;
         return true;
@@ -97,6 +111,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
     levelFilter,
     schoolFilter,
     classFilter,
+    castingTimeFilter,
     onlyConc,
     onlyRitual,
   ]);
@@ -330,7 +345,19 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                 </option>
               ))}
             </select>
-            <div className="flex items-center justify-between gap-3 text-xs px-1">
+            <select
+              value={castingTimeFilter}
+              onChange={(e) => setCastingTimeFilter(e.target.value)}
+              aria-label="Filtrar por tempo de conjuração"
+              className="px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
+            >
+              <option value="all">Qualquer tempo</option>
+              <option value="acao">Ação</option>
+              <option value="bonus">Ação Bônus</option>
+              <option value="reacao">Reação</option>
+              <option value="longa">1 min ou mais</option>
+            </select>
+            <div className="flex items-center justify-between gap-3 text-xs px-1 sm:col-span-2 md:col-span-4">
               <div className="flex items-center gap-3">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
@@ -358,12 +385,13 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                     setLevelFilter('all');
                     setSchoolFilter('all');
                     setClassFilter('all');
+                    setCastingTimeFilter('all');
                     setOnlyConc(false);
                     setOnlyRitual(false);
                   }}
                   className="text-[11px] text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
                 >
-                  Limpar
+                  Limpar filtros
                 </button>
               )}
             </div>
