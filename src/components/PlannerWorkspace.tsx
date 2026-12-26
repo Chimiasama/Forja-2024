@@ -8,6 +8,7 @@ import {
   Printer,
   Sun,
   TrendingUp,
+  X,
 } from 'lucide-react';
 import { AbilityKey, Character, FeatCategory, RollLogEntry, SkillKey } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -15,13 +16,16 @@ import {
   ABILITY_LABELS,
   ABILITY_ORDER,
   WEAPON_MASTERY_DESCRIPTIONS,
+  buildFeatSelectionForSlot,
   computeCharacter,
   formatModifier,
   isFeatEligible,
   resolveEffectiveRollMode,
   rollDamageExpression,
   rollDice,
+  sanitizeCharacterAfterChange,
 } from '../rules/calculator';
+import { getFeatGrantProgress, getFeatGrantSpec } from '../rules/proficiencies';
 import {
   CharacterResource,
   applyRestToResources,
@@ -31,6 +35,7 @@ import {
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
 import { EquipmentTab } from './EquipmentTab';
+import { FeatGrantPicker } from './FeatGrantPicker';
 
 type SheetTab = 'atributos' | 'combate' | 'magias' | 'equipamento' | 'talentos' | 'notas';
 
@@ -60,6 +65,10 @@ type ActivePicker =
       allowedCategories: FeatCategory[];
       readOnly?: boolean;
       lockLevel?: number;
+    }
+  | {
+      kind: 'feat_grants';
+      slotId: string;
     }
   | {
       kind: 'feature_choice';
@@ -101,12 +110,24 @@ export function PlannerWorkspace({
   const [rollMode, setRollMode] = useState<'normal' | 'vantagem' | 'desvantagem'>('normal');
   const [hpDelta, setHpDelta] = useState<string>('1');
   const [restNotice, setRestNotice] = useState<string | null>(null);
+  const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
   const [showSurgeTable, setShowSurgeTable] = useState(false);
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
   const [inspectedCondId, setInspectedCondId] = useState<string | null>(null);
   const [concDamage, setConcDamage] = useState<string>('10');
   const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
+
+  const applySanitizedUpdate = (updater: (c: Character) => Character) => {
+    onUpdateCharacter((prev) => {
+      const nextRaw = updater(prev);
+      const { character: clean, removedSummary } = sanitizeCharacterAfterChange(prev, nextRaw);
+      if (removedSummary.length > 0) {
+        setCleanupNotice(removedSummary);
+      }
+      return clean;
+    });
+  };
 
   const computed = useMemo(() => computeCharacter(character), [character]);
   const liveResources = useMemo(
@@ -540,15 +561,36 @@ export function PlannerWorkspace({
           onConfirm: ([id]) => {
             const sp = COMPENDIUM.species.find((s) => s.id === id);
             if (!sp) return;
-            onUpdateCharacter((p) => ({
-              ...p,
-              speciesId: sp.id,
-              lineageId: sp.lineages?.[0]?.id,
-              chosenSize: sp.sizes.includes(p.chosenSize) ? p.chosenSize : sp.sizes[0],
-              speciesSkillChoices: sp.extraSkillChoiceCount
-                ? p.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount)
-                : [],
-            }));
+            applySanitizedUpdate((p) => {
+              const prevSpFeat = p.featSelections.find((f) => f.slotId === 'species-origin-1');
+              const nextFeats = p.featSelections.filter((f) => !f.slotId.startsWith('species-origin-'));
+              if (sp.extraOriginFeatCount) {
+                const defaultOrigin = COMPENDIUM.feats.find((f) => f.category === 'Origem');
+                const nextFeatId = prevSpFeat?.featId || defaultOrigin?.id || '';
+                if (nextFeatId) {
+                  nextFeats.push(
+                    buildFeatSelectionForSlot(
+                      'species-origin-1',
+                      `Espécie (${sp.name})`,
+                      1,
+                      ['Origem'],
+                      nextFeatId,
+                      prevSpFeat
+                    )
+                  );
+                }
+              }
+              return {
+                ...p,
+                speciesId: sp.id,
+                lineageId: sp.lineages?.[0]?.id,
+                chosenSize: sp.sizes.includes(p.chosenSize) ? p.chosenSize : sp.sizes[0],
+                speciesSkillChoices: sp.extraSkillChoiceCount
+                  ? p.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount)
+                  : [],
+                featSelections: nextFeats,
+              };
+            });
           },
         };
 
@@ -621,25 +663,29 @@ export function PlannerWorkspace({
           onConfirm: ([id]) => {
             const bg = COMPENDIUM.backgrounds.find((b) => b.id === id);
             if (!bg) return;
-            onUpdateCharacter((p) => ({
-              ...p,
-              backgroundId: bg.id,
-              backgroundAbilities: {
-                mode: '2-1',
-                plusTwo: bg.allowedAbilities[0],
-                plusOne: bg.allowedAbilities[1],
-              },
-              featSelections: [
-                ...p.featSelections.filter((f) => f.slotId !== 'bg-origin'),
-                {
-                  slotId: 'bg-origin',
-                  sourceLabel: `Antecedente (${bg.name})`,
-                  levelAcquired: 1,
-                  allowedCategories: ['Origem'],
-                  featId: bg.originFeatId,
+            applySanitizedUpdate((p) => {
+              const prevBgFeat = p.featSelections.find((f) => f.slotId === 'bg-origin');
+              return {
+                ...p,
+                backgroundId: bg.id,
+                backgroundAbilities: {
+                  mode: '2-1',
+                  plusTwo: bg.allowedAbilities[0],
+                  plusOne: bg.allowedAbilities[1],
                 },
-              ],
-            }));
+                featSelections: [
+                  ...p.featSelections.filter((f) => f.slotId !== 'bg-origin'),
+                  buildFeatSelectionForSlot(
+                    'bg-origin',
+                    `Antecedente (${bg.name})`,
+                    1,
+                    ['Origem'],
+                    bg.originFeatId,
+                    prevBgFeat
+                  ),
+                ],
+              };
+            });
           },
         };
 
@@ -664,7 +710,7 @@ export function PlannerWorkspace({
           onConfirm: ([id]) => {
             const nextCls = COMPENDIUM.classes.find((c) => c.id === id);
             if (!nextCls) return;
-            onUpdateCharacter((p) => ({
+            applySanitizedUpdate((p) => ({
               ...p,
               classId: nextCls.id,
               subclassId: p.level >= nextCls.subclassUnlockLevel ? nextCls.subclasses[0]?.id : undefined,
@@ -879,45 +925,36 @@ export function PlannerWorkspace({
           showEligibilityFilter: true,
           items: featItems,
           onConfirm: ([id]) => {
-            onUpdateCharacter((p) => {
+            applySanitizedUpdate((p) => {
               const others = p.featSelections.filter((f) => f.slotId !== picker.slotId);
-              if (id === '__asi__') {
-                return {
-                  ...p,
-                  featSelections: [
-                    ...others,
-                    {
-                      slotId: picker.slotId,
-                      sourceLabel: picker.sourceLabel,
-                      levelAcquired: picker.levelAcquired,
-                      allowedCategories: picker.allowedCategories,
-                      featId: '',
-                      isAsi: true,
-                      asiIncreases: current?.asiIncreases ?? ['str', 'str'],
-                    },
-                  ],
-                };
-              }
-              const chosenFeat = COMPENDIUM.feats.find((f) => f.id === id);
               return {
                 ...p,
                 featSelections: [
                   ...others,
-                  {
-                    slotId: picker.slotId,
-                    sourceLabel: picker.sourceLabel,
-                    levelAcquired: picker.levelAcquired,
-                    allowedCategories: picker.allowedCategories,
-                    featId: id,
-                    isAsi: false,
-                    chosenAbility: chosenFeat?.abilityBonusOptions?.[0],
-                  },
+                  buildFeatSelectionForSlot(
+                    picker.slotId,
+                    picker.sourceLabel,
+                    picker.levelAcquired,
+                    picker.allowedCategories,
+                    id,
+                    current
+                  ),
                 ],
               };
             });
+            // Se o talento escolhido requer escolhas de perícias/ferramentas/especialização, abre o seletor imediatamente
+            if (id !== '__asi__') {
+              const spec = getFeatGrantSpec(id);
+              if (spec?.mode) {
+                setTimeout(() => setPicker({ kind: 'feat_grants', slotId: picker.slotId }), 0);
+              }
+            }
           },
         };
       }
+
+      case 'feat_grants':
+        return null;
 
       case 'future_spells':
         return {
@@ -975,6 +1012,49 @@ export function PlannerWorkspace({
     return COMPENDIUM.feats.find((f) => f.id === sel.featId)?.name ?? null;
   };
 
+  const renderFeatGrantSubRow = (slotId: string, isFuture: boolean) => {
+    if (isFuture) return null;
+    const sel = character.featSelections.find((f) => f.slotId === slotId);
+    if (!sel || sel.isAsi || !sel.featId) return null;
+    const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
+    if (!feat) return null;
+    const progress = getFeatGrantProgress(feat, sel);
+    const hasAbilityChoice = Boolean(feat.abilityBonusOptions && feat.abilityBonusOptions.length > 0);
+    if (!progress && !hasAbilityChoice) return null;
+
+    const chosenParts: string[] = [];
+    if (sel.chosenAbility && hasAbilityChoice) {
+      chosenParts.push(`+${feat.abilityBonusAmount ?? 1} ${ABILITY_LABELS[sel.chosenAbility].short}`);
+    }
+    if (sel.chosenSkills?.length) {
+      chosenParts.push(
+        sel.chosenSkills.map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk).join(', ')
+      );
+    }
+    if (sel.chosenTools?.length) {
+      chosenParts.push(sel.chosenTools.join(', '));
+    }
+    if (sel.chosenExpertiseSkills?.length) {
+      chosenParts.push(
+        `◆ ${sel.chosenExpertiseSkills
+          .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
+          .join(', ')}`
+      );
+    }
+
+    const label = progress
+      ? `↳ Escolhas (${progress.done}/${progress.total})`
+      : '↳ Atributo do talento';
+    return (
+      <SlotRow
+        label={label}
+        value={chosenParts.join(' · ') || null}
+        pending={Boolean(progress && !progress.complete)}
+        onClick={() => setPicker({ kind: 'feat_grants', slotId })}
+      />
+    );
+  };
+
   const toggleSpellSlot = (circle: number, index: number) => {
     const used = character.usedSpellSlots[circle] ?? 0;
     const max = computed.spellcasting.slots[circle] ?? 0;
@@ -1010,7 +1090,9 @@ export function PlannerWorkspace({
               </span>
               <button
                 type="button"
-                onClick={() => onUpdateCharacter((p) => ({ ...p, level: Math.max(1, p.level - 1) }))}
+                onClick={() =>
+                  applySanitizedUpdate((p) => ({ ...p, level: Math.max(1, p.level - 1) }))
+                }
                 className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] cursor-pointer"
               >
                 −
@@ -1198,6 +1280,24 @@ export function PlannerWorkspace({
           </div>
         )}
 
+        {cleanupNotice && cleanupNotice.length > 0 && (
+          <div className="px-3.5 py-2.5 rounded-lg border border-[#B45309]/40 bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D] flex items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="font-semibold">Escolhas dependentes atualizadas automaticamente:</p>
+              {cleanupNotice.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setCleanupNotice(null)}
+              aria-label="Fechar aviso"
+              className="p-0.5 hover:opacity-75 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
         {restNotice && (
           <div className="no-print px-3 py-1.5 rounded-lg bg-[#FAF5F5] dark:bg-[#2A191B] text-xs text-[#7F1D1D] dark:text-[#FCA5A5] flex items-center justify-between">
             <span>{restNotice}</span>
@@ -1344,6 +1444,7 @@ export function PlannerWorkspace({
                             })
                           }
                         />
+                        {renderFeatGrantSubRow('bg-origin', false)}
                         <SlotRow
                           label="4. Espécie (Raça)"
                           value={species?.name}
@@ -1371,20 +1472,23 @@ export function PlannerWorkspace({
                           />
                         )}
                         {species?.extraOriginFeatCount ? (
-                          <SlotRow
-                            label="Talento Origem (Esp.)"
-                            value={getFeatSlotLabel('species-origin-1')}
-                            pending={!getFeatSlotLabel('species-origin-1')}
-                            onClick={() =>
-                              setPicker({
-                                kind: 'feat_slot',
-                                slotId: 'species-origin-1',
-                                sourceLabel: `Espécie (${species.name})`,
-                                levelAcquired: 1,
-                                allowedCategories: ['Origem'],
-                              })
-                            }
-                          />
+                          <>
+                            <SlotRow
+                              label="Talento Origem (Esp.)"
+                              value={getFeatSlotLabel('species-origin-1')}
+                              pending={!getFeatSlotLabel('species-origin-1')}
+                              onClick={() =>
+                                setPicker({
+                                  kind: 'feat_slot',
+                                  slotId: 'species-origin-1',
+                                  sourceLabel: `Espécie (${species.name})`,
+                                  levelAcquired: 1,
+                                  allowedCategories: ['Origem'],
+                                })
+                              }
+                            />
+                            {renderFeatGrantSubRow('species-origin-1', false)}
+                          </>
                         ) : null}
                         {species?.extraSkillChoiceCount ? (
                           <SlotRow
@@ -1537,28 +1641,32 @@ export function PlannerWorkspace({
                               ))}
                             </div>
                           )}
+                          {!isFuture && !sel?.isAsi && renderFeatGrantSubRow(slotId, isFuture)}
                         </div>
                       );
                     })()}
 
                     {progRow?.epicBoonChoice && (
-                      <SlotRow
-                        label="Dádiva Épica"
-                        value={isFuture ? null : getFeatSlotLabel(`class-epic-${lvl}`)}
-                        pending={!isFuture && !getFeatSlotLabel(`class-epic-${lvl}`)}
-                        locked={isFuture}
-                        onClick={() =>
-                          setPicker({
-                            kind: 'feat_slot',
-                            slotId: `class-epic-${lvl}`,
-                            sourceLabel: `Dádiva Épica (Nível ${lvl})`,
-                            levelAcquired: lvl,
-                            allowedCategories: ['Dádiva Épica', 'Geral'],
-                            readOnly: isFuture,
-                            lockLevel: lvl,
-                          })
-                        }
-                      />
+                      <>
+                        <SlotRow
+                          label="Dádiva Épica"
+                          value={isFuture ? null : getFeatSlotLabel(`class-epic-${lvl}`)}
+                          pending={!isFuture && !getFeatSlotLabel(`class-epic-${lvl}`)}
+                          locked={isFuture}
+                          onClick={() =>
+                            setPicker({
+                              kind: 'feat_slot',
+                              slotId: `class-epic-${lvl}`,
+                              sourceLabel: `Dádiva Épica (Nível ${lvl})`,
+                              levelAcquired: lvl,
+                              allowedCategories: ['Dádiva Épica', 'Geral'],
+                              readOnly: isFuture,
+                              lockLevel: lvl,
+                            })
+                          }
+                        />
+                        {renderFeatGrantSubRow(`class-epic-${lvl}`, isFuture)}
+                      </>
                     )}
 
                     {/* Recursos automáticos do nível */}
@@ -1794,6 +1902,29 @@ export function PlannerWorkspace({
                         );
                       })()}
                     </div>
+
+                    {/* Ferramentas Proficientes com Proveniência */}
+                    {computed.toolProficiencies.length > 0 && (
+                      <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-1.5">
+                        <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Ferramentas ({computed.toolProficiencies.length})
+                        </h3>
+                        <ul className="space-y-1 text-[11px]">
+                          {computed.toolProficiencies.map((t) => (
+                            <li
+                              key={t.name}
+                              title={`Fonte: ${t.sources.join(', ')}`}
+                              className="flex flex-col text-[#1C1917] dark:text-[#E2E8F0]"
+                            >
+                              <span className="font-medium leading-tight">{t.name}</span>
+                              <span className="text-[10px] text-[#78716C] dark:text-[#64748B]">
+                                {t.sources.join(', ')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
                   <div className="sm:col-span-7 space-y-2">
@@ -1803,10 +1934,17 @@ export function PlannerWorkspace({
                     <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
                       {COMPENDIUM.skills.map((def) => {
                         const sk = computed.skills[def.key];
+                        const srcs = computed.skillSources[def.key] ?? [];
+                        const expSrcs = computed.expertiseSources[def.key] ?? [];
+                        const tooltip =
+                          srcs.length > 0
+                            ? `${sk.expertise ? `Especialização (${expSrcs.join(', ')}) · ` : ''}Proficiência: ${srcs.join(', ')}`
+                            : 'Sem proficiência';
                         return (
                           <button
                             key={def.key}
                             type="button"
+                            title={tooltip}
                             onClick={() =>
                               rollD20WithRules(`Perícia: ${def.label}`, sk.modifier, {
                                 advReasons:
@@ -1830,19 +1968,24 @@ export function PlannerWorkspace({
                             }
                             className="w-full px-2 py-1.5 hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] flex items-center justify-between text-xs cursor-pointer"
                           >
-                            <span className="flex items-center gap-2 text-[#1C1917] dark:text-[#E2E8F0]">
+                            <span className="flex items-center gap-2 text-[#1C1917] dark:text-[#E2E8F0] min-w-0">
                               <span
-                                className="font-mono text-[#7F1D1D] dark:text-[#F87171] w-3"
+                                className="font-mono text-[#7F1D1D] dark:text-[#F87171] w-3 shrink-0"
                                 title={sk.expertise ? 'Especialização' : sk.proficient ? 'Proficiente' : ''}
                               >
                                 {sk.expertise ? '◆' : sk.proficient ? '●' : '○'}
                               </span>
-                              {def.label}
-                              <span className="text-[11px] text-[#78716C] dark:text-[#64748B]">
+                              <span className="truncate">{def.label}</span>
+                              <span className="text-[11px] text-[#78716C] dark:text-[#64748B] shrink-0">
                                 {ABILITY_LABELS[def.ability].short}
                               </span>
+                              {srcs.length > 0 && (
+                                <span className="hidden xl:inline text-[10px] text-[#78716C] dark:text-[#64748B] truncate">
+                                  · {srcs.map((s) => s.replace(/^Talento \(|\)$|^Antecedente \(|^Classe \(|^Espécie \(/g, '')).join(', ')}
+                                </span>
+                              )}
                             </span>
-                            <span className="font-mono font-semibold tabular-nums">
+                            <span className="font-mono font-semibold tabular-nums shrink-0 ml-2">
                               {formatModifier(sk.modifier)}
                             </span>
                           </button>
@@ -3218,6 +3361,70 @@ export function PlannerWorkspace({
           onConfirm={modalConfig.onConfirm}
         />
       )}
+
+      {/* Modal de escolhas derivadas do Talento (perícias, ferramentas, especialização, atributo) */}
+      {picker?.kind === 'feat_grants' && (() => {
+        const sel = character.featSelections.find((f) => f.slotId === picker.slotId);
+        const feat = sel && !sel.isAsi ? COMPENDIUM.feats.find((f) => f.id === sel.featId) : undefined;
+        if (!sel || !feat) return null;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Escolhas de ${feat.name}`}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPicker(null);
+            }}
+          >
+            <div className="w-full max-w-2xl max-h-[85vh] bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl flex flex-col overflow-hidden">
+              <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between gap-4 shrink-0">
+                <div>
+                  <h2 className="text-base font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Configurar {feat.name}
+                  </h2>
+                  <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5">
+                    As escolhas abaixo ficam vinculadas a este talento e são removidas automaticamente se ele for trocado.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPicker(null)}
+                  aria-label="Fechar"
+                  className="p-1.5 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#232A37] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 overflow-y-auto slim-scroll">
+                <FeatGrantPicker
+                  feat={feat}
+                  selection={sel}
+                  computed={computed}
+                  showAbilityChoice
+                  onChange={(patch) =>
+                    applySanitizedUpdate((p) => ({
+                      ...p,
+                      featSelections: p.featSelections.map((f) =>
+                        f.slotId === sel.slotId ? { ...f, ...patch } : f
+                      ),
+                    }))
+                  }
+                />
+              </div>
+              <div className="px-5 py-3 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setPicker(null)}
+                  className="px-4 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] cursor-pointer"
+                >
+                  Concluir
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Modal de Atributos & Bônus +2/+1 */}
       <AbilityEditorModal

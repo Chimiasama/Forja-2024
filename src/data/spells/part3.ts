@@ -720,7 +720,7 @@ export const SPELLS_PART_3: Spell[] = [
     duration: 'Concentração, até 1 minuto',
     concentration: true,
     ritual: false,
-    classIds: ['bruxo', 'clerigo', 'mago'],
+    classIds: ['bruxo', 'clerigo', 'feiticeiro', 'mago'],
     source: SRC,
     sourceStatus: 'doc',
     summary: 'Abre portal interplanar (ou puxa criatura nomeada de outro plano).',

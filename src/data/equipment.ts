@@ -209,10 +209,6 @@ export const GEAR_CATALOG: GearCatalogItem[] = [
   { id: 'kit-falsificacao', name: 'Kit de Falsificação', category: 'Ferramenta', weightKg: 2.5, costGp: 15, description: 'DES • Imita caligrafia (CD 15) e selo de cera (CD 20).' },
   { id: 'kit-herbalismo', name: 'Kit de Herbalismo', category: 'Ferramenta', weightKg: 1.5, costGp: 5, description: 'INT • Fabrica Antitoxina, Kit de Curandeiro e Poção de Cura.' },
   { id: 'kit-veneno', name: 'Kit de Veneno', category: 'Ferramenta', weightKg: 1, costGp: 50, description: 'INT • Detecta veneno (CD 10); fabrica Veneno Básico.' },
-
-  // Exemplo mágico & tesouro (mantidos p/ fichas demo)
-  { id: 'anel-protecao', name: 'Anel de Proteção (exemplo mágico)', category: 'Mágico', weightKg: 0, costGp: 3500, description: 'Requer sintonização. Concede +1 na CA e em todas as salvaguardas.' },
-  { id: 'gema-rubi', name: 'Rubi pequeno', category: 'Tesouro', weightKg: 0.05, costGp: 50, description: 'Pedra preciosa de fácil transporte para reserva de valor.' },
 ];
 
 export const SCROLL_CRAFTING_COSTS = [

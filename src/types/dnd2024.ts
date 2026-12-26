@@ -274,6 +274,8 @@ export interface CharacterFeatSelection {
   asiIncreases?: AbilityKey[]; // 2 entradas (+1/+1 ou +2 se repetida)
   chosenAbility?: AbilityKey; // para talentos gerais que dão +1 em atributo
   chosenSkills?: SkillKey[];
+  chosenTools?: string[];
+  chosenExpertiseSkills?: SkillKey[]; // para Especialista em Perícia e Dádiva da Proficiência em Perícia
 }
 
 export interface DeathSaves {
@@ -532,10 +534,13 @@ export interface ComputedCharacter {
   maxWeaponMasteries: number;
   pointBuySpent: number;
   pointBuyRemaining: number;
-  requiredFeatSlots: Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills'>[];
+  requiredFeatSlots: Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'>[];
   activeFeats: Feat[];
   activeFeatures: FeatureEntry[];
   skillProficiencies: Set<SkillKey>;
+  skillSources: Partial<Record<SkillKey, string[]>>;
+  expertiseSources: Partial<Record<SkillKey, string[]>>;
+  toolProficiencies: { name: string; sources: string[] }[];
   issues: ValidationIssue[];
   isComplete: boolean;
 }

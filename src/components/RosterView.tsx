@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronUp, Copy, CopyPlus, FileUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, CopyPlus, FileUp, Plus, Trash2 } from 'lucide-react';
 import { Character } from '../types/dnd2024';
-import { COMPENDIUM, DOC_GUIDE_SECTIONS } from '../data';
+import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
 
 interface RosterViewProps {
@@ -28,8 +28,6 @@ export function RosterView({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [heroError, setHeroError] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
-  const [copiedFile, setCopiedFile] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -55,12 +53,6 @@ export function RosterView({
     };
     reader.readAsText(file);
     e.target.value = '';
-  };
-
-  const handleCopyTemplate = (file: string, snippet: string) => {
-    navigator.clipboard?.writeText(snippet).catch(() => {});
-    setCopiedFile(file);
-    setTimeout(() => setCopiedFile(null), 1800);
   };
 
   return (
@@ -270,81 +262,6 @@ export function RosterView({
             })}
           </div>
         )}
-      </section>
-
-      {/* Referência da Pasta doc/ */}
-      <section className="space-y-4">
-        <div className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-3">
-          <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-            Estrutura da pasta <span className="font-mono text-2xl">doc/</span>
-          </h2>
-          <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            Adicione seu conteúdo oficial ou homebrew nos arquivos abaixo para alimentarmos o compêndio completo.
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden divide-y divide-[#E2DED5] dark:divide-[#232A37]">
-          {DOC_GUIDE_SECTIONS.map((sec) => {
-            const isOpen = expandedDoc === sec.file;
-            return (
-              <div key={sec.file}>
-                <button
-                  type="button"
-                  onClick={() => setExpandedDoc(isOpen ? null : sec.file)}
-                  className="w-full px-5 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] cursor-pointer"
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <span className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                        {sec.title}
-                      </span>
-                      <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171]">
-                        {sec.file}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
-                      {sec.description}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="hidden sm:inline font-mono text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
-                      {sec.loadedCount} {sec.unitLabel}
-                    </span>
-                    {isOpen ? (
-                      <ChevronUp className="w-4 h-4 text-[#57534E] dark:text-[#94A3B8]" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4 text-[#57534E] dark:text-[#94A3B8]" />
-                    )}
-                  </div>
-                </button>
-                {isOpen && (
-                  <div className="px-5 pb-4 pt-2 bg-[#FAF9F6] dark:bg-[#12161D] space-y-2">
-                    <div className="relative">
-                      <pre className="p-4 rounded-lg bg-[#0F1115] text-[#ECEEF2] border border-[#262D3B] font-mono text-xs leading-relaxed overflow-x-auto">
-                        {sec.templateSnippet}
-                      </pre>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyTemplate(sec.file, sec.templateSnippet)}
-                        className="absolute top-3 right-3 inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white text-xs cursor-pointer"
-                      >
-                        {copiedFile === sec.file ? (
-                          <>
-                            <Check className="w-3.5 h-3.5" /> Copiado
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3.5 h-3.5" /> Copiar
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
       </section>
     </div>
   );

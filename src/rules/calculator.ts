@@ -21,6 +21,7 @@ import {
   WeaponMasteryProperty,
 } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
+import { getFeatGrantProgress, getFeatGrantSpec } from './proficiencies';
 
 export const COIN_ORDER: CoinKey[] = ['pp', 'gp', 'ep', 'sp', 'cp'];
 
@@ -360,10 +361,10 @@ export function getRequiredFeatSlots(
   background: Background | undefined,
   cls: CharacterClass | undefined,
   level: number
-): Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills'>[] {
+): Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'>[] {
   const slots: Omit<
     CharacterFeatSelection,
-    'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills'
+    'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'
   >[] = [];
 
   if (background) {
@@ -476,7 +477,6 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const featBonus: Record<AbilityKey, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
   const abilityCaps: Record<AbilityKey, number> = { str: 20, dex: 20, con: 20, int: 20, wis: 20, cha: 20 };
   const activeFeats: Feat[] = [];
-  const featSkills = new Set<SkillKey>();
 
   for (const sel of character.featSelections) {
     if (!validSlotIds.has(sel.slotId)) continue;
@@ -496,9 +496,6 @@ export function computeCharacter(character: Character): ComputedCharacter {
     }
     if (feat.abilityBonusAmount && sel.chosenAbility) {
       featBonus[sel.chosenAbility] += feat.abilityBonusAmount;
-    }
-    if (sel.chosenSkills) {
-      sel.chosenSkills.forEach((sk) => featSkills.add(sk));
     }
   }
 
@@ -530,8 +527,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const exhaustionPenalty = exhaustionLevel * 2;
   const exhaustionSpeedPenaltyFeet = exhaustionLevel * 5;
 
-  // Salvaguardas
+  // Salvaguardas (inclui Resiliente no atributo escolhido)
   const saveProfs = new Set<AbilityKey>(cls?.savingThrowProficiencies ?? []);
+  for (const sel of character.featSelections) {
+    if (!validSlotIds.has(sel.slotId) || sel.isAsi) continue;
+    if (sel.featId === 'resiliente' && sel.chosenAbility) {
+      saveProfs.add(sel.chosenAbility);
+    }
+  }
   const savingThrows = {} as ComputedCharacter['savingThrows'];
   ABILITY_ORDER.forEach((key) => {
     const proficient = saveProfs.has(key);
@@ -541,13 +544,126 @@ export function computeCharacter(character: Character): ComputedCharacter {
     };
   });
 
-  // Proficiências em Perícias
+  // Proficiências em Perícias, Ferramentas e Especialização (derivadas 100% de fontes ativas com rastreamento)
   const skillProficiencies = new Set<SkillKey>();
-  background?.skillProficiencies.forEach((sk) => skillProficiencies.add(sk));
-  character.classSkillChoices.forEach((sk) => skillProficiencies.add(sk));
-  character.speciesSkillChoices.forEach((sk) => skillProficiencies.add(sk));
-  featSkills.forEach((sk) => skillProficiencies.add(sk));
-  const expertiseSet = new Set<SkillKey>(character.expertiseSkills);
+  const skillSources: Partial<Record<SkillKey, string[]>> = {};
+  const addSkillSource = (sk: SkillKey, source: string) => {
+    skillProficiencies.add(sk);
+    const list = skillSources[sk] ?? [];
+    if (!list.includes(source)) {
+      skillSources[sk] = [...list, source];
+    }
+  };
+
+  if (background) {
+    background.skillProficiencies.forEach((sk) => addSkillSource(sk, `Antecedente (${background.name})`));
+  }
+  if (cls) {
+    character.classSkillChoices.forEach((sk) => addSkillSource(sk, `Classe (${cls.name})`));
+  }
+  if (species && species.extraSkillChoiceCount) {
+    character.speciesSkillChoices.forEach((sk) => addSkillSource(sk, `Espécie (${species.name})`));
+  }
+
+  const toolMap = new Map<string, string[]>();
+  const addToolSource = (toolName: string, source: string) => {
+    const clean = toolName.trim();
+    if (!clean) return;
+    const list = toolMap.get(clean) ?? [];
+    if (!list.includes(source)) {
+      toolMap.set(clean, [...list, source]);
+    }
+  };
+  if (cls) {
+    cls.toolProficiencies.forEach((t) => addToolSource(t, `Classe (${cls.name})`));
+  }
+  if (background?.toolProficiency) {
+    addToolSource(background.toolProficiency, `Antecedente (${background.name})`);
+  }
+
+  const expertiseSet = new Set<SkillKey>();
+  const expertiseSources: Partial<Record<SkillKey, string[]>> = {};
+  const addExpertiseSource = (sk: SkillKey, source: string) => {
+    expertiseSet.add(sk);
+    const list = expertiseSources[sk] ?? [];
+    if (!list.includes(source)) {
+      expertiseSources[sk] = [...list, source];
+    }
+  };
+
+  // Primeiro: soma todas as perícias e ferramentas de talentos ativos válidos
+  const nonUpgradeSkillCounts = new Map<SkillKey, number>();
+  const bumpNonUpgrade = (sk: SkillKey) => {
+    nonUpgradeSkillCounts.set(sk, (nonUpgradeSkillCounts.get(sk) ?? 0) + 1);
+  };
+  background?.skillProficiencies.forEach(bumpNonUpgrade);
+  character.classSkillChoices.forEach(bumpNonUpgrade);
+  if (species?.extraSkillChoiceCount) {
+    character.speciesSkillChoices.forEach(bumpNonUpgrade);
+  }
+
+  for (const sel of character.featSelections) {
+    if (!validSlotIds.has(sel.slotId) || sel.isAsi) continue;
+    const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
+    if (!feat) continue;
+    const spec = getFeatGrantSpec(feat.id);
+    const srcLabel = `Talento (${feat.name})`;
+
+    if (spec?.fixedTools) {
+      spec.fixedTools.forEach((t) => addToolSource(t, srcLabel));
+    }
+    if (spec?.grantsAllSkills) {
+      COMPENDIUM.skills.forEach((skDef) => {
+        addSkillSource(skDef.key, srcLabel);
+        bumpNonUpgrade(skDef.key);
+      });
+    }
+    if (sel.chosenSkills) {
+      sel.chosenSkills.forEach((sk) => {
+        addSkillSource(sk, srcLabel);
+        if (spec?.mode !== 'skill_or_upgrade_expertise') {
+          bumpNonUpgrade(sk);
+        }
+      });
+    }
+    if (sel.chosenTools) {
+      sel.chosenTools.forEach((t) => addToolSource(t, srcLabel));
+    }
+  }
+
+  // Segundo: Especialização (da classe, de talentos diretos, e upgrades automáticos de Analítico / Mente Aguçada)
+  character.expertiseSkills.forEach((sk) => {
+    if (skillProficiencies.has(sk)) {
+      addExpertiseSource(sk, `Classe (${cls?.name ?? 'Especialização'})`);
+    }
+  });
+  for (const sel of character.featSelections) {
+    if (!validSlotIds.has(sel.slotId) || sel.isAsi) continue;
+    const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
+    if (!feat) continue;
+    const spec = getFeatGrantSpec(feat.id);
+    const srcLabel = `Talento (${feat.name})`;
+    if (sel.chosenExpertiseSkills) {
+      sel.chosenExpertiseSkills.forEach((sk) => {
+        if (skillProficiencies.has(sk)) {
+          addExpertiseSource(sk, srcLabel);
+        }
+      });
+    }
+    // Analítico e Mente Aguçada: se já tinha proficiência por outra fonte, sobe automaticamente para Especialização
+    if (spec?.mode === 'skill_or_upgrade_expertise' && sel.chosenSkills) {
+      sel.chosenSkills.forEach((sk) => {
+        if ((nonUpgradeSkillCounts.get(sk) ?? 0) > 0) {
+          addExpertiseSource(sk, srcLabel);
+        }
+      });
+    }
+  }
+
+  const toolProficiencies = Array.from(toolMap.entries()).map(([name, sources]) => ({
+    name,
+    sources,
+  }));
 
   const skills = {} as ComputedCharacter['skills'];
   for (const skDef of COMPENDIUM.skills) {
@@ -1025,6 +1141,17 @@ export function computeCharacter(character: Character): ComputedCharacter {
         severity: 'pendente',
         message: `Selecione a escolha de talento em: ${slot.sourceLabel}.`,
       });
+    } else if (!sel.isAsi && sel.featId) {
+      const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
+      const progress = getFeatGrantProgress(feat, sel);
+      if (progress && !progress.complete) {
+        issues.push({
+          id: `feat-grant-${slot.slotId}`,
+          step: 7,
+          severity: 'pendente',
+          message: `Complete as escolhas de ${feat?.name} (${progress.done}/${progress.total}) — ${slot.sourceLabel}.`,
+        });
+      }
     }
   }
   if (cls && character.classSkillChoices.length < cls.skillChoiceCount) {
@@ -1121,8 +1248,143 @@ export function computeCharacter(character: Character): ComputedCharacter {
     activeFeats,
     activeFeatures,
     skillProficiencies,
+    skillSources,
+    expertiseSources,
+    toolProficiencies,
     issues,
     isComplete: issues.every((i) => i.severity !== 'pendente'),
+  };
+}
+
+/**
+ * Cria um objeto de seleção de talento limpo para um slot, sempre zerando
+ * escolhas derivadas (perícias, ferramentas, especialização) quando o talento muda.
+ */
+export function buildFeatSelectionForSlot(
+  slotId: string,
+  sourceLabel: string,
+  levelAcquired: number,
+  allowedCategories: CharacterFeatSelection['allowedCategories'],
+  featIdOrAsi: string,
+  prevSel?: CharacterFeatSelection
+): CharacterFeatSelection {
+  if (featIdOrAsi === '__asi__') {
+    return {
+      slotId,
+      sourceLabel,
+      levelAcquired,
+      allowedCategories,
+      featId: '',
+      isAsi: true,
+      asiIncreases: prevSel?.isAsi && prevSel.asiIncreases ? prevSel.asiIncreases : ['str', 'str'],
+    };
+  }
+  const sameFeat = prevSel && !prevSel.isAsi && prevSel.featId === featIdOrAsi;
+  const feat = COMPENDIUM.feats.find((f) => f.id === featIdOrAsi);
+  return {
+    slotId,
+    sourceLabel,
+    levelAcquired,
+    allowedCategories,
+    featId: featIdOrAsi,
+    isAsi: false,
+    chosenAbility: sameFeat
+      ? prevSel.chosenAbility ?? feat?.abilityBonusOptions?.[0]
+      : feat?.abilityBonusOptions?.[0],
+    chosenSkills: sameFeat ? prevSel.chosenSkills : undefined,
+    chosenTools: sameFeat ? prevSel.chosenTools : undefined,
+    chosenExpertiseSkills: sameFeat ? prevSel.chosenExpertiseSkills : undefined,
+  };
+}
+
+/**
+ * Limpeza automática em cascata (proveniência estrita):
+ * - Remove slots de talento que deixaram de existir (ex.: saiu de Humano, baixou nível, trocou classe).
+ * - Remove Especializações órfãs quando o personagem perdeu a proficiência na perícia.
+ * - Retorna resumo legível do que foi revogado para feedback imediato na interface.
+ */
+export function sanitizeCharacterAfterChange(
+  prev: Character,
+  next: Character
+): { character: Character; removedSummary: string[] } {
+  const removedSummary: string[] = [];
+
+  const nextSpecies = COMPENDIUM.species.find((s) => s.id === next.speciesId);
+  const nextBg = COMPENDIUM.backgrounds.find((b) => b.id === next.backgroundId);
+  const nextCls = COMPENDIUM.classes.find((c) => c.id === next.classId);
+
+  const validSlots = getRequiredFeatSlots(nextSpecies, nextBg, nextCls, next.level);
+  const validSlotIds = new Set(validSlots.map((s) => s.slotId));
+
+  const skillLabel = (sk: SkillKey) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk;
+
+  // Detecta escolhas de talentos que foram removidas ou substituídas
+  const nextFeatBySlot = new Map(
+    next.featSelections.filter((f) => validSlotIds.has(f.slotId)).map((f) => [f.slotId, f])
+  );
+  for (const oldSel of prev.featSelections) {
+    if (oldSel.isAsi || !oldSel.featId) continue;
+    const newSel = nextFeatBySlot.get(oldSel.slotId);
+    const featName = COMPENDIUM.feats.find((f) => f.id === oldSel.featId)?.name ?? oldSel.featId;
+    const wasRemovedOrReplaced = !newSel || newSel.isAsi || newSel.featId !== oldSel.featId;
+
+    if (wasRemovedOrReplaced) {
+      const lostParts: string[] = [];
+      if (oldSel.chosenSkills && oldSel.chosenSkills.length > 0) {
+        lostParts.push(`perícias: ${oldSel.chosenSkills.map(skillLabel).join(', ')}`);
+      }
+      if (oldSel.chosenTools && oldSel.chosenTools.length > 0) {
+        lostParts.push(`ferramentas: ${oldSel.chosenTools.join(', ')}`);
+      }
+      if (oldSel.chosenExpertiseSkills && oldSel.chosenExpertiseSkills.length > 0) {
+        lostParts.push(`especialização: ${oldSel.chosenExpertiseSkills.map(skillLabel).join(', ')}`);
+      }
+      if (lostParts.length > 0) {
+        removedSummary.push(`Removido de ${featName}: ${lostParts.join(' · ')}`);
+      }
+    }
+  }
+
+  const prunedFeatSelections = next.featSelections.filter((f) => validSlotIds.has(f.slotId));
+
+  // Calcula proficiências efetivas após a mudança
+  const provisional: Character = { ...next, featSelections: prunedFeatSelections };
+  const effectiveProfs = new Set<SkillKey>();
+  nextBg?.skillProficiencies.forEach((sk) => effectiveProfs.add(sk));
+  provisional.classSkillChoices.forEach((sk) => effectiveProfs.add(sk));
+  if (nextSpecies?.extraSkillChoiceCount) {
+    provisional.speciesSkillChoices.forEach((sk) => effectiveProfs.add(sk));
+  }
+  for (const sel of prunedFeatSelections) {
+    if (sel.isAsi || !sel.featId) continue;
+    const spec = getFeatGrantSpec(sel.featId);
+    if (spec?.grantsAllSkills) {
+      COMPENDIUM.skills.forEach((d) => effectiveProfs.add(d.key));
+    }
+    sel.chosenSkills?.forEach((sk) => effectiveProfs.add(sk));
+  }
+
+  // Remove Especialização órfã (se perdeu a proficiência que a sustentava)
+  const keptExpertise = provisional.expertiseSkills.filter((sk) => effectiveProfs.has(sk));
+  const droppedExpertise = provisional.expertiseSkills.filter((sk) => !effectiveProfs.has(sk));
+  if (droppedExpertise.length > 0) {
+    removedSummary.push(`Especialização removida por falta de proficiência: ${droppedExpertise.map(skillLabel).join(', ')}`);
+  }
+
+  const cleanedFeatSelections = prunedFeatSelections.map((sel) => {
+    if (sel.isAsi || !sel.chosenExpertiseSkills?.length) return sel;
+    const kept = sel.chosenExpertiseSkills.filter((sk) => effectiveProfs.has(sk));
+    if (kept.length === sel.chosenExpertiseSkills.length) return sel;
+    return { ...sel, chosenExpertiseSkills: kept };
+  });
+
+  return {
+    character: {
+      ...provisional,
+      expertiseSkills: keptExpertise,
+      featSelections: cleanedFeatSelections,
+    },
+    removedSummary,
   };
 }
 
@@ -1245,7 +1507,7 @@ export function createBlankCharacter(): Character {
     inventoryItems: [
       { id: 'item-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
       { id: 'item-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 10, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
-      { id: 'item-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 5, valueGp: 1, containerId: 'mochila' },
+      { id: 'item-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 1, containerId: 'mochila' },
       { id: 'item-cantil', name: 'Cantil (cheio)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 0.2, containerId: 'mochila' },
       { id: 'item-kit-cura', name: 'Kit de curandeiro (10 usos)', category: 'Consumível', quantity: 1, weightKg: 1.5, valueGp: 5, containerId: 'cintura' },
     ],
@@ -1269,7 +1531,7 @@ export function createSeedCharacters(): Character[] {
     ...createBlankCharacter(),
     id: 'seed-aldric',
     name: 'Aldric Vane',
-    playerName: 'Exemplo Base',
+    playerName: '',
     alignment: 'Leal e Bom',
     level: 3,
     xp: 900,
@@ -1290,13 +1552,13 @@ export function createSeedCharacters(): Character[] {
     inventoryItems: [
       { id: 'ald-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
       { id: 'ald-racoes', name: 'Rações de viagem (1 dia)', category: 'Consumível', quantity: 5, weightKg: 1, valueGp: 0.5, containerId: 'mochila' },
-      { id: 'ald-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 5, valueGp: 1, containerId: 'mochila' },
+      { id: 'ald-corda', name: 'Corda de cânhamo (15 m)', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 1, containerId: 'mochila' },
       { id: 'ald-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 2, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
       { id: 'ald-saco', name: 'Saco de dormir', category: 'Equipamento', quantity: 1, weightKg: 3.5, valueGp: 1, containerId: 'acampamento' },
     ],
     coins: { pp: 1, gp: 42, ep: 0, sp: 18, cp: 35 },
-    backstory: 'Veterano da guarda fronteiriça criado para testar a ficha automatizada da edição 2024.',
-    notes: 'Personagem de demonstração do esqueleto. Edite livremente ou crie um novo herói.',
+    backstory: 'Veterano da guarda fronteiriça com foco em combate corpo a corpo e proteção de aliados.',
+    notes: '',
     currentHp: 28,
     heroicInspiration: true,
   };
@@ -1305,7 +1567,7 @@ export function createSeedCharacters(): Character[] {
     ...createBlankCharacter(),
     id: 'seed-lyra',
     name: 'Lyra Solís',
-    playerName: 'Exemplo Base',
+    playerName: '',
     alignment: 'Neutro e Bom',
     level: 3,
     xp: 900,
@@ -1339,15 +1601,14 @@ export function createSeedCharacters(): Character[] {
       { id: 'lyr-comp', name: 'Bolsa de componentes', category: 'Equipamento', quantity: 1, weightKg: 1, valueGp: 25, containerId: 'cintura' },
       { id: 'lyr-calig', name: 'Suprimentos de calígrafo', category: 'Ferramenta', quantity: 1, weightKg: 2.5, valueGp: 10, containerId: 'mochila' },
       { id: 'lyr-pocao', name: 'Poção de Cura', category: 'Consumível', quantity: 1, weightKg: 0.25, valueGp: 50, containerId: 'cintura' },
-      { id: 'lyr-anel', name: 'Anel de Proteção (exemplo)', category: 'Mágico', quantity: 1, weightKg: 0, valueGp: 3500, containerId: 'corpo', equipped: true, attuned: true },
     ],
     coins: { pp: 0, gp: 68, ep: 4, sp: 15, cp: 20 },
     selectedCantripIds: ['raio-de-fogo', 'mao-maga', 'luz'],
     preparedSpellIds: ['armadura-arcana', 'escudo-arcano', 'misseis-magicos', 'sono', 'passo-nebuloso', 'teia'],
     currentHp: 20,
     heroicInspiration: false,
-    backstory: 'Estudiosa de tomos arcanos que valida o motor de conjuração, espaços de magia e preparações.',
-    notes: 'Clique na aba Magias ou Ficha para testar os espaços de 1º e 2º círculo.',
+    backstory: 'Estudiosa de tomos arcanos dedicada à escola de Evocação.',
+    notes: '',
   };
 
   return [warrior, mage];

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
 import { createBlankCharacter, createSeedCharacters, normalizeCharacter } from './rules/calculator';
 import { RosterView } from './components/RosterView';
@@ -52,6 +53,24 @@ export default function App() {
     }
     return 'dark';
   });
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
+  const handleToggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -145,7 +164,7 @@ export default function App() {
     <div className="min-h-screen bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
       {/* Top Bar — 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] no-print">
-        <div className="max-w-[1440px] mx-auto px-5 h-14 flex items-center justify-between gap-8">
+        <div className="w-full px-4 lg:px-6 h-14 flex items-center justify-between gap-8">
           <button
             type="button"
             onClick={() => setView('roster')}
@@ -177,7 +196,16 @@ export default function App() {
             })}
           </nav>
 
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+              aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
+              className="p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
             <button
               type="button"
               disabled={!activeCharacter}
@@ -208,7 +236,7 @@ export default function App() {
         </nav>
       </header>
 
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 lg:px-5 py-5">
+      <main className="flex-1 w-full px-4 lg:px-6 py-4">
         {view === 'wizard' && activeCharacter && (
           <NewCharacterWizard
             character={activeCharacter}
@@ -280,17 +308,19 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[#E2DED5] dark:border-[#232A37] no-print">
-        <div className="max-w-[1440px] mx-auto px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#64748B]">
+        <div className="w-full px-4 lg:px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#64748B]">
           <span>Forja 2024 · Planejador e ficha automatizada D&amp;D 2024</span>
-          <span>Dados salvos localmente · Compêndio editável em doc/</span>
+          <span>Dados salvos localmente</span>
         </div>
       </footer>
 
-      <DiceTray
-        logs={rollLogs}
-        onAddRoll={handleAddRoll}
-        onClearLogs={() => setRollLogs([])}
-      />
+      {view === 'planner' && (
+        <DiceTray
+          logs={rollLogs}
+          onAddRoll={handleAddRoll}
+          onClearLogs={() => setRollLogs([])}
+        />
+      )}
     </div>
   );
 }

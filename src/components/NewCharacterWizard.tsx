@@ -23,20 +23,25 @@ import {
   POINT_BUY_COSTS,
   STANDARD_ARRAY,
   WEAPON_MASTERY_DESCRIPTIONS,
+  buildFeatSelectionForSlot,
   computeCharacter,
   formatGp,
   formatKg,
   formatModifier,
   rollAbilityPool4d6,
+  sanitizeCharacterAfterChange,
 } from '../rules/calculator';
+import { getFeatGrantSpec } from '../rules/proficiencies';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { ClassFullDetail } from './CompendiumLibrary';
+import { FeatGrantPicker } from './FeatGrantPicker';
 
 type WizardStepId =
   | 'atributos'
   | 'classe'
   | 'antecedente'
   | 'especie'
+  | 'pericias'
   | 'equipamentos'
   | 'magias'
   | 'resumo';
@@ -46,6 +51,7 @@ const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = 
   { id: 'classe', label: 'Classe', shortLabel: 'Classe' },
   { id: 'antecedente', label: 'Antecedente (Biografia)', shortLabel: 'Antecedente' },
   { id: 'especie', label: 'Espécie (Raça)', shortLabel: 'Espécie' },
+  { id: 'pericias', label: 'Perícias e Ferramentas', shortLabel: 'Perícias' },
   { id: 'equipamentos', label: 'Equipamentos', shortLabel: 'Equip.' },
   { id: 'magias', label: 'Magias', shortLabel: 'Magias' },
   { id: 'resumo', label: 'Nome e Resumo', shortLabel: 'Resumo' },
@@ -68,6 +74,19 @@ export function NewCharacterWizard({
   const [spellPreviewOpen, setSpellPreviewOpen] = useState(false);
   const [subclassPreviewOpen, setSubclassPreviewOpen] = useState(false);
   const [classDetailOpen, setClassDetailOpen] = useState(false);
+  const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
+  const [rolledTrinket, setRolledTrinket] = useState<{ roll: number; text: string } | null>(null);
+
+  const applySanitizedUpdate = (updater: (c: Character) => Character) => {
+    onUpdateCharacter((prev) => {
+      const nextRaw = updater(prev);
+      const { character: clean, removedSummary } = sanitizeCharacterAfterChange(prev, nextRaw);
+      if (removedSummary.length > 0) {
+        setCleanupNotice(removedSummary);
+      }
+      return clean;
+    });
+  };
 
   const step = WIZARD_STEPS[stepIdx];
   const computed = useMemo(() => computeCharacter(character), [character]);
@@ -194,22 +213,58 @@ export function NewCharacterWizard({
     }));
   };
 
+  const handleRollTrinket = () => {
+    const idx = Math.floor(Math.random() * COMPENDIUM.trinkets100.length);
+    const roll = idx + 1;
+    const text = COMPENDIUM.trinkets100[idx];
+    setRolledTrinket({ roll, text });
+    onUpdateCharacter((prev) => {
+      const rest = (prev.inventoryItems ?? []).filter((it) => it.id !== 'wizard-trinket');
+      return {
+        ...prev,
+        inventoryItems: [
+          ...rest,
+          {
+            id: 'wizard-trinket',
+            name: `Bugiganga (#${roll}): ${text}`,
+            category: 'Equipamento',
+            quantity: 1,
+            weightKg: 0,
+            valueGp: 0,
+            containerId: 'cintura',
+            notes: `Rolado na tabela de Bugigangas (d100 = ${roll}).`,
+          },
+        ],
+      };
+    });
+  };
+
+  const handleRemoveTrinket = () => {
+    setRolledTrinket(null);
+    onUpdateCharacter((prev) => ({
+      ...prev,
+      inventoryItems: (prev.inventoryItems ?? []).filter((it) => it.id !== 'wizard-trinket'),
+    }));
+  };
+
   const handleSelectClass = (classId: string) => {
     const nextCls = COMPENDIUM.classes.find((c) => c.id === classId);
     if (!nextCls) return;
-    onUpdateCharacter((prev) => {
+    applySanitizedUpdate((prev) => {
       const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('class-fs-'));
       const prog1 = nextCls.progression.find((r) => r.level === 1);
       if (prog1?.fightingStyleChoice) {
         const fsFeat = COMPENDIUM.feats.find((f) => f.category === 'Estilo de Luta');
         if (fsFeat) {
-          nextFeats.push({
-            slotId: 'class-fs-1',
-            sourceLabel: 'Estilo de Luta (Nível 1)',
-            levelAcquired: 1,
-            allowedCategories: ['Estilo de Luta'],
-            featId: fsFeat.id,
-          });
+          nextFeats.push(
+            buildFeatSelectionForSlot(
+              'class-fs-1',
+              'Estilo de Luta (Nível 1)',
+              1,
+              ['Estilo de Luta'],
+              fsFeat.id
+            )
+          );
         }
       }
       const nextArmor = nextCls.armorTraining.includes('Pesada')
@@ -234,8 +289,13 @@ export function NewCharacterWizard({
         level: 1,
         classId: nextCls.id,
         subclassId: undefined,
-        classSkillChoices: nextCls.skillOptions.slice(0, nextCls.skillChoiceCount),
-        expertiseSkills: nextCls.id === 'ladino' ? nextCls.skillOptions.slice(0, 2) : [],
+        classSkillChoices: prev.classSkillChoices
+          .filter((sk) => nextCls.skillOptions.includes(sk))
+          .slice(0, nextCls.skillChoiceCount),
+        expertiseSkills:
+          nextCls.id === 'ladino'
+            ? prev.expertiseSkills.slice(0, 2)
+            : [],
         featSelections: nextFeats,
         equippedArmorId: nextArmor,
         hasShield: nextShield,
@@ -252,46 +312,55 @@ export function NewCharacterWizard({
   const handleSelectBackground = (bgId: string) => {
     const bg = COMPENDIUM.backgrounds.find((b) => b.id === bgId);
     if (!bg) return;
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      backgroundId: bg.id,
-      backgroundAbilities: {
-        mode: '2-1',
-        plusTwo: bg.allowedAbilities[0],
-        plusOne: bg.allowedAbilities[1],
-      },
-      featSelections: [
-        ...prev.featSelections.filter((f) => f.slotId !== 'bg-origin'),
-        {
-          slotId: 'bg-origin',
-          sourceLabel: `Antecedente (${bg.name})`,
-          levelAcquired: 1,
-          allowedCategories: ['Origem'],
-          featId: bg.originFeatId,
+    applySanitizedUpdate((prev) => {
+      const prevBgFeat = prev.featSelections.find((f) => f.slotId === 'bg-origin');
+      return {
+        ...prev,
+        backgroundId: bg.id,
+        backgroundAbilities: {
+          mode: '2-1',
+          plusTwo: bg.allowedAbilities[0],
+          plusOne: bg.allowedAbilities[1],
         },
-      ],
-      coins: {
-        ...prev.coins,
-        gp: bg.startingGold || prev.coins.gp,
-      },
-    }));
+        featSelections: [
+          ...prev.featSelections.filter((f) => f.slotId !== 'bg-origin'),
+          buildFeatSelectionForSlot(
+            'bg-origin',
+            `Antecedente (${bg.name})`,
+            1,
+            ['Origem'],
+            bg.originFeatId,
+            prevBgFeat
+          ),
+        ],
+        coins: {
+          ...prev.coins,
+          gp: bg.startingGold || prev.coins.gp,
+        },
+      };
+    });
   };
 
   const handleSelectSpecies = (speciesId: string) => {
     const sp = COMPENDIUM.species.find((s) => s.id === speciesId);
     if (!sp) return;
-    onUpdateCharacter((prev) => {
+    applySanitizedUpdate((prev) => {
+      const prevSpFeat = prev.featSelections.find((f) => f.slotId === 'species-origin-1');
       const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('species-origin-'));
       if (sp.extraOriginFeatCount) {
         const defaultOrigin = COMPENDIUM.feats.find((f) => f.category === 'Origem');
-        if (defaultOrigin) {
-          nextFeats.push({
-            slotId: 'species-origin-1',
-            sourceLabel: `Espécie (${sp.name})`,
-            levelAcquired: 1,
-            allowedCategories: ['Origem'],
-            featId: defaultOrigin.id,
-          });
+        const nextFeatId = prevSpFeat?.featId || defaultOrigin?.id || '';
+        if (nextFeatId) {
+          nextFeats.push(
+            buildFeatSelectionForSlot(
+              'species-origin-1',
+              `Espécie (${sp.name})`,
+              1,
+              ['Origem'],
+              nextFeatId,
+              prevSpFeat
+            )
+          );
         }
       }
       return {
@@ -411,7 +480,7 @@ export function NewCharacterWizard({
   }, [cls]);
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto">
+    <div className="space-y-5 w-full">
       {/* Header + Stepper */}
       <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-3">
@@ -447,6 +516,15 @@ export function NewCharacterWizard({
           {WIZARD_STEPS.map((st, idx) => {
             const isCurrent = idx === stepIdx;
             const isPast = idx < stepIdx;
+            const hasPendingSkills =
+              st.id === 'pericias' &&
+              computed.issues.some(
+                (i) =>
+                  i.severity === 'pendente' &&
+                  (i.id === 'class-skills' ||
+                    i.id === 'species-skills' ||
+                    i.id.startsWith('feat-grant-'))
+              );
             return (
               <button
                 key={st.id}
@@ -455,20 +533,45 @@ export function NewCharacterWizard({
                 className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer ${
                   isCurrent
                     ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
-                    : isPast
-                      ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
-                      : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                    : hasPendingSkills
+                      ? 'text-[#B45309] dark:text-[#FCD34D] bg-[#FEF3C7]/40 dark:bg-[#2E2514]/50 hover:bg-[#FEF3C7]/70'
+                      : isPast
+                        ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                        : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
                 }`}
               >
                 <span className="font-mono text-[10px]">
-                  {isPast ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                  {isPast && !hasPendingSkills ? <Check className="w-3.5 h-3.5" /> : idx + 1}
                 </span>
                 {st.shortLabel}
+                {hasPendingSkills && (
+                  <span className="text-[10px] font-mono">!</span>
+                )}
               </button>
             );
           })}
         </div>
       </section>
+
+      {/* Aviso automático de limpeza em cascata quando uma escolha perde sua fonte */}
+      {cleanupNotice && cleanupNotice.length > 0 && (
+        <div className="px-4 py-3 rounded-xl border border-[#B45309]/40 bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D] flex items-start justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="font-semibold">Escolhas dependentes atualizadas automaticamente:</p>
+            {cleanupNotice.map((line, i) => (
+              <p key={i}>{line}</p>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setCleanupNotice(null)}
+            aria-label="Fechar aviso"
+            className="p-1 hover:opacity-75 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Step Content */}
       <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6 space-y-6">
@@ -779,36 +882,19 @@ export function NewCharacterWizard({
                   Escolhas de Nível 1 — {cls.name}
                 </h3>
 
-                {/* Perícias da classe */}
-                <div className="space-y-2">
-                  <div className="flex items-baseline justify-between text-xs">
-                    <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                      Perícias da classe
-                    </span>
-                    <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
-                      {character.classSkillChoices.length} / {cls.skillChoiceCount} selecionadas
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {cls.skillOptions.map((sk) => {
-                      const def = COMPENDIUM.skills.find((d) => d.key === sk);
-                      const checked = character.classSkillChoices.includes(sk);
-                      return (
-                        <button
-                          key={sk}
-                          type="button"
-                          onClick={() => toggleClassSkill(sk)}
-                          className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                            checked
-                              ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
-                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632]'
-                          }`}
-                        >
-                          {def?.label ?? sk}
-                        </button>
-                      );
-                    })}
-                  </div>
+                {/* Aviso: perícias escolhidas após Antecedente e Espécie */}
+                <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#94A3B8]">
+                  <span>
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Perícias ({cls.skillChoiceCount} de {cls.name}):</strong>{' '}
+                    definidas no passo <strong>5. Perícias e Ferramentas</strong>, após Antecedente, Espécie e Talentos de Origem (evitando escolhas repetidas).
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setStepIdx(WIZARD_STEPS.findIndex((s) => s.id === 'pericias'))}
+                    className="text-[#7F1D1D] dark:text-[#F87171] font-semibold hover:underline cursor-pointer"
+                  >
+                    Ir para Perícias
+                  </button>
                 </div>
 
                 {/* Estilo de Luta (ex.: Guerreiro nv. 1) */}
@@ -1009,6 +1095,16 @@ export function NewCharacterWizard({
                     </label>
                   </div>
                 )}
+                {(() => {
+                  const bgFeat = COMPENDIUM.feats.find((f) => f.id === background.originFeatId);
+                  const grantSpec = getFeatGrantSpec(bgFeat?.id);
+                  if (!bgFeat || !grantSpec?.mode) return null;
+                  return (
+                    <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                      O talento de origem <strong>{bgFeat.name}</strong> concede escolhas extras ({grantSpec.label}) — configure no passo <strong>5. Perícias e Ferramentas</strong>.
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1178,44 +1274,328 @@ export function NewCharacterWizard({
                   </div>
                 ) : null}
 
-                {species.extraOriginFeatCount ? (
-                  <div className="sm:col-span-2 space-y-2">
-                    <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                      Talento de Origem extra ({species.name})
-                    </span>
-                    <select
-                      value={
-                        character.featSelections.find((f) => f.slotId === 'species-origin-1')?.featId ?? ''
-                      }
-                      onChange={(e) =>
-                        onUpdateCharacter((p) => ({
-                          ...p,
-                          featSelections: [
-                            ...p.featSelections.filter((f) => f.slotId !== 'species-origin-1'),
-                            {
-                              slotId: 'species-origin-1',
-                              sourceLabel: `Espécie (${species.name})`,
-                              levelAcquired: 1,
-                              allowedCategories: ['Origem'],
-                              featId: e.target.value,
-                            },
-                          ],
-                        }))
-                      }
-                      className="w-full sm:w-80 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-                    >
-                      {COMPENDIUM.feats
-                        .filter((f) => f.category === 'Origem')
-                        .map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
-                ) : null}
+                {species.extraOriginFeatCount ? (() => {
+                  const currentSpFeatId =
+                    character.featSelections.find((f) => f.slotId === 'species-origin-1')?.featId ?? '';
+                  const currentSpSpec = getFeatGrantSpec(currentSpFeatId);
+                  return (
+                    <div className="sm:col-span-2 space-y-2">
+                      <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                        Talento de Origem extra ({species.name})
+                      </span>
+                      <select
+                        value={currentSpFeatId}
+                        onChange={(e) => {
+                          const nextFeatId = e.target.value;
+                          applySanitizedUpdate((p) => {
+                            const prevSel = p.featSelections.find((f) => f.slotId === 'species-origin-1');
+                            return {
+                              ...p,
+                              featSelections: [
+                                ...p.featSelections.filter((f) => f.slotId !== 'species-origin-1'),
+                                buildFeatSelectionForSlot(
+                                  'species-origin-1',
+                                  `Espécie (${species.name})`,
+                                  1,
+                                  ['Origem'],
+                                  nextFeatId,
+                                  prevSel
+                                ),
+                              ],
+                            };
+                          });
+                        }}
+                        className="w-full sm:w-80 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                      >
+                        {COMPENDIUM.feats
+                          .filter((f) => f.category === 'Origem')
+                          .map((f) => (
+                            <option key={f.id} value={f.id}>
+                              {f.name}
+                            </option>
+                          ))}
+                      </select>
+                      {currentSpSpec?.mode && (
+                        <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                          Este talento concede escolhas extras ({currentSpSpec.label}) — configure no próximo passo <strong>5. Perícias e Ferramentas</strong>.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })() : null}
               </div>
             )}
+          </div>
+        )}
+
+        {/* PASSO 5: PERÍCIAS, FERRAMENTAS E ESCOLHAS DE TALENTOS (PÓS-TALENTOS DE ORIGEM) */}
+        {step.id === 'pericias' && (
+          <div className="space-y-6">
+            <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+              Agora que você já escolheu <strong className="text-[#1C1917] dark:text-white">Classe</strong>,{' '}
+              <strong className="text-[#1C1917] dark:text-white">Antecedente</strong> e{' '}
+              <strong className="text-[#1C1917] dark:text-white">Espécie</strong> (e todos os Talentos de Origem),
+              defina suas perícias, ferramentas e especializações sem desperdiçar escolhas repetidas.
+              Se trocar ou remover um talento depois, as perícias/ferramentas ligadas a ele serão removidas automaticamente.
+            </p>
+
+            {/* Proficiências fixas (Antecedente + Classe + Talentos fixos) */}
+            <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+              <p className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Proficiências automáticas (já incluídas)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                <div>
+                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Antecedente ({background?.name ?? '—'}):
+                  </span>{' '}
+                  {background
+                    ? background.skillProficiencies
+                        .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
+                        .join(', ')
+                    : '—'}
+                  {background?.toolProficiency ? ` · ${background.toolProficiency}` : ''}
+                </div>
+                <div>
+                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Ferramentas da Classe ({cls?.name ?? '—'}):
+                  </span>{' '}
+                  {cls && cls.toolProficiencies.length > 0 ? cls.toolProficiencies.join(', ') : 'Nenhuma'}
+                </div>
+              </div>
+            </div>
+
+            {/* Perícias da Classe */}
+            {cls && (
+              <div className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Perícias da Classe ({cls.name})
+                  </span>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      character.classSkillChoices.length >= cls.skillChoiceCount
+                        ? 'text-[#166534] dark:text-[#4ADE80]'
+                        : 'text-[#B45309] dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {character.classSkillChoices.length} / {cls.skillChoiceCount}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {cls.skillOptions.map((sk) => {
+                    const def = COMPENDIUM.skills.find((d) => d.key === sk);
+                    const checked = character.classSkillChoices.includes(sk);
+                    const fromBg = Boolean(background?.skillProficiencies.includes(sk));
+                    return (
+                      <button
+                        key={sk}
+                        type="button"
+                        disabled={fromBg && !checked}
+                        title={fromBg ? 'Já concedida pelo Antecedente' : undefined}
+                        onClick={() => toggleClassSkill(sk)}
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors disabled:cursor-not-allowed ${
+                          checked
+                            ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                            : fromBg
+                              ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632]'
+                        }`}
+                      >
+                        {def?.label ?? sk}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Perícia extra da Espécie (ex.: Humano / Elfo) */}
+            {species?.extraSkillChoiceCount ? (
+              <div className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    {species.extraSkillChoiceLabel ?? `Perícia extra de ${species.name}`}
+                  </span>
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      character.speciesSkillChoices.length >= species.extraSkillChoiceCount
+                        ? 'text-[#166534] dark:text-[#4ADE80]'
+                        : 'text-[#B45309] dark:text-[#FCD34D]'
+                    }`}
+                  >
+                    {character.speciesSkillChoices.length} / {species.extraSkillChoiceCount}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(species.extraSkillOptions
+                    ? COMPENDIUM.skills.filter((d) => species.extraSkillOptions!.includes(d.key))
+                    : COMPENDIUM.skills
+                  ).map((def) => {
+                    const checked = character.speciesSkillChoices.includes(def.key);
+                    const otherOwned =
+                      !checked &&
+                      (computed.skillSources[def.key] ?? []).some(
+                        (s) => s !== `Espécie (${species.name})`
+                      );
+                    return (
+                      <button
+                        key={def.key}
+                        type="button"
+                        disabled={otherOwned}
+                        onClick={() => toggleSpeciesSkill(def.key)}
+                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer disabled:cursor-not-allowed ${
+                          checked
+                            ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                            : otherOwned
+                              ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0]'
+                        }`}
+                      >
+                        {def.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {/* Escolhas de Talentos ativos que concedem perícias / ferramentas (Habilidoso, Artifista, Músico, etc.) */}
+            {(() => {
+              const grantSlots = computed.requiredFeatSlots
+                .map((slot) => {
+                  const sel = character.featSelections.find((f) => f.slotId === slot.slotId);
+                  if (!sel || sel.isAsi || !sel.featId) return null;
+                  const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
+                  const spec = getFeatGrantSpec(feat?.id);
+                  if (!feat || !spec?.mode) return null;
+                  return { sel, feat };
+                })
+                .filter((x): x is { sel: (typeof character.featSelections)[number]; feat: (typeof COMPENDIUM.feats)[number] } => Boolean(x));
+
+              if (grantSlots.length === 0) return null;
+              return (
+                <div className="space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
+                    Escolhas concedidas pelos seus Talentos
+                  </h3>
+                  {grantSlots.map(({ sel, feat }) => (
+                    <div
+                      key={sel.slotId}
+                      className="p-4 rounded-xl border border-[#7F1D1D]/30 dark:border-[#DC4C46]/40 bg-[#FAF9F6] dark:bg-[#12161D]"
+                    >
+                      <FeatGrantPicker
+                        feat={feat}
+                        selection={sel}
+                        computed={computed}
+                        onChange={(patch) =>
+                          applySanitizedUpdate((p) => ({
+                            ...p,
+                            featSelections: p.featSelections.map((f) =>
+                              f.slotId === sel.slotId ? { ...f, ...patch } : f
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            {/* Especialização de Classe (ex.: Ladino Nível 1) */}
+            {cls?.id === 'ladino' && (
+              <div className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5">
+                <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Especialização de Ladino (Dobro da Proficiência)
+                  </span>
+                  <span className="font-mono font-semibold tabular-nums text-[#57534E] dark:text-[#94A3B8]">
+                    {character.expertiseSkills.length} / 2
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Array.from(computed.skillProficiencies).map((sk) => {
+                    const def = COMPENDIUM.skills.find((d) => d.key === sk)!;
+                    const checked = character.expertiseSkills.includes(sk);
+                    return (
+                      <button
+                        key={sk}
+                        type="button"
+                        onClick={() =>
+                          onUpdateCharacter((p) => {
+                            if (p.expertiseSkills.includes(sk)) {
+                              return {
+                                ...p,
+                                expertiseSkills: p.expertiseSkills.filter((x) => x !== sk),
+                              };
+                            }
+                            if (p.expertiseSkills.length >= 2) return p;
+                            return { ...p, expertiseSkills: [...p.expertiseSkills, sk] };
+                          })
+                        }
+                        className={`px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-pointer ${
+                          checked
+                            ? 'bg-[#B45309] dark:bg-[#D97706] border-[#B45309] dark:border-[#D97706] text-white'
+                            : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0]'
+                        }`}
+                      >
+                        ◆ {def.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Resumo consolidado de todas as perícias e ferramentas ativas */}
+            <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <p className="font-bold text-[#1C1917] dark:text-[#F1F5F9] mb-1.5">
+                  Perícias Proficientes ({computed.skillProficiencies.size})
+                </p>
+                <div className="space-y-0.5 text-[11px]">
+                  {COMPENDIUM.skills
+                    .filter((d) => computed.skillProficiencies.has(d.key))
+                    .map((d) => {
+                      const sk = computed.skills[d.key];
+                      const srcs = computed.skillSources[d.key] ?? [];
+                      return (
+                        <div key={d.key} className="flex items-baseline justify-between gap-2">
+                          <span>
+                            <span className="font-mono text-[#7F1D1D] dark:text-[#F87171] mr-1">
+                              {sk.expertise ? '◆' : '●'}
+                            </span>
+                            {d.label}
+                          </span>
+                          <span className="text-[#78716C] dark:text-[#64748B] truncate text-[10px]">
+                            {srcs.join(', ')}
+                          </span>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+              <div>
+                <p className="font-bold text-[#1C1917] dark:text-[#F1F5F9] mb-1.5">
+                  Ferramentas Proficientes ({computed.toolProficiencies.length})
+                </p>
+                {computed.toolProficiencies.length === 0 ? (
+                  <p className="text-[11px] text-[#78716C] dark:text-[#64748B]">Nenhuma ferramenta adicionada.</p>
+                ) : (
+                  <div className="space-y-0.5 text-[11px]">
+                    {computed.toolProficiencies.map((t) => (
+                      <div key={t.name} className="flex items-baseline justify-between gap-2">
+                        <span>{t.name}</span>
+                        <span className="text-[#78716C] dark:text-[#64748B] truncate text-[10px]">
+                          {t.sources.join(', ')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -1490,6 +1870,51 @@ export function NewCharacterWizard({
               </div>
             ) : null}
 
+            {/* Bugiganga inicial (d100) */}
+            <div className="pt-4 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Bugiganga inicial (opcional · d100)
+                  </span>
+                  <span className="block text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                    Role diretamente na tabela oficial de 100 bugigangas para adicionar ao inventário do personagem.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRollTrinket}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+                  >
+                    <Dices className="w-3.5 h-3.5" />
+                    {rolledTrinket ? 'Rolar outra bugiganga' : 'Rolar Bugiganga (d100)'}
+                  </button>
+                  {rolledTrinket && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveTrinket}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs text-[#57534E] dark:text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Remover
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {rolledTrinket && (
+                <div className="px-4 py-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] flex items-center gap-3 text-xs">
+                  <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] tabular-nums shrink-0">
+                    d100: {rolledTrinket.roll}
+                  </span>
+                  <span className="text-[#1C1917] dark:text-[#E2E8F0]">
+                    {rolledTrinket.text}
+                  </span>
+                </div>
+              )}
+            </div>
+
             <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
               Mochila, rações e itens pessoais completos podem ser gerenciados depois na aba <strong>Equipamento</strong> da ficha.
             </p>
@@ -1721,6 +2146,19 @@ export function NewCharacterWizard({
                   </span>
                 </div>
               </div>
+
+              {computed.issues.some((i) => i.severity === 'pendente' && (i.id === 'class-skills' || i.id === 'species-skills' || i.id.startsWith('feat-grant-'))) && (
+                <div className="pt-3 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#92400E] dark:text-[#FCD34D]">
+                  <span>Existem perícias ou ferramentas pendentes para completar.</span>
+                  <button
+                    type="button"
+                    onClick={() => setStepIdx(WIZARD_STEPS.findIndex((s) => s.id === 'pericias'))}
+                    className="font-semibold underline cursor-pointer"
+                  >
+                    Completar agora
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
