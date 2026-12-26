@@ -231,7 +231,7 @@ export function computeCharacterResources(
       const maxHm = lvl >= 17 ? 6 : lvl >= 13 ? 5 : lvl >= 9 ? 4 : lvl >= 5 ? 3 : 2;
       list.push({
         id: 'guardiao-marca',
-        label: 'Marca do Caçador (grátis)',
+        label: 'Marca do Predador (grátis)',
         group: 'classe',
         max: maxHm,
         recover: 'longo',
@@ -245,7 +245,7 @@ export function computeCharacterResources(
         rollModifier: 0,
         actionKind: 'roll_dmg',
         actionLabel: '+1d6 Marca',
-        note: 'Inimigo Favorito: conjura Marca do Caçador sem gastar espaço.',
+        note: 'Inimigo Favorito: Marca do Predador sempre preparada; conjura sem gastar espaço.',
       });
       break;
     }

@@ -16,6 +16,7 @@ import {
   formatModifier,
   getConditionRollModifiers,
 } from '../../rules/calculator';
+import { getEffectiveClassEntries } from '../../rules/multiclass';
 
 export interface SheetSpellsTabProps {
   character: Character;
@@ -62,6 +63,64 @@ export function SheetSpellsTab({
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
   const [showSurgeTable, setShowSurgeTable] = useState(false);
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
+  const [expandedSpellIds, setExpandedSpellIds] = useState<Record<string, boolean>>({});
+  const toggleSpellExpanded = (key: string) =>
+    setExpandedSpellIds((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const catalog = spellsCatalog ?? [];
+  const hasRangerLevel = getEffectiveClassEntries(character).some(
+    (entry) => entry.classId === 'guardiao' && entry.level >= 1
+  );
+
+  // Magias de linhagem desbloqueadas resolvidas contra o catálogo (ex.: Raio de Fogo, Taumaturgia do Tiferino)
+  const unlockedLineageEntries = computed.lineageSpells
+    .filter((ls) => ls.unlocked)
+    .map((ls) => ({
+      ls,
+      spell: catalog.find((s) => s.name.toLowerCase() === ls.name.toLowerCase()),
+    }));
+  const lineageCantrips = unlockedLineageEntries.filter((e) => (e.spell?.level ?? 0) === 0);
+  const lineageLeveledSpells = unlockedLineageEntries.filter((e) => (e.spell?.level ?? 1) >= 1);
+
+  // Guardião (Inimigo Favorito, Nv. 1+): Marca do Predador sempre preparada sem ocupar espaço
+  const autoClassSpells: { spell: Spell; badge: string }[] = [];
+  if (hasRangerLevel) {
+    const huntersMark = catalog.find((s) => s.id === 'marca-do-predador');
+    if (huntersMark && !character.preparedSpellIds.includes(huntersMark.id)) {
+      autoClassSpells.push({
+        spell: huntersMark,
+        badge: 'Inimigo Favorito · Sempre preparada',
+      });
+    }
+  }
+
+  const renderSpellCardBody = (sp: Spell, expandKey: string) => {
+    const isExpanded = Boolean(expandedSpellIds[expandKey]);
+    return (
+      <>
+        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+          {isExpanded ? sp.description : sp.summary}
+        </p>
+        {isExpanded && sp.higherLevels && (
+          <p className="text-[11px] italic text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+            <strong>Em círculos superiores:</strong> {sp.higherLevels}
+          </p>
+        )}
+        {isExpanded && sp.components.m && (
+          <p className="text-[10px] font-mono text-[#78716C] dark:text-[#94A3B8]">
+            Material: {sp.components.m}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => toggleSpellExpanded(expandKey)}
+          className="text-[10px] font-semibold text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+        >
+          {isExpanded ? 'Mostrar resumo' : 'Ver texto completo'}
+        </button>
+      </>
+    );
+  };
 
   return (
     <div className="space-y-5">
@@ -196,6 +255,11 @@ export function SheetSpellsTab({
             <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
               <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
                 Truques ({character.selectedCantripIds.length}/{computed.spellcasting.maxCantrips})
+                {lineageCantrips.length > 0 && (
+                  <span className="ml-1.5 font-normal text-[#57534E] dark:text-[#94A3B8]">
+                    + {lineageCantrips.length} de linhagem
+                  </span>
+                )}
               </h3>
               <button
                 type="button"
@@ -207,7 +271,7 @@ export function SheetSpellsTab({
             </div>
             <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
               {character.selectedCantripIds.map((id) => {
-                const sp = (spellsCatalog ?? []).find((s) => s.id === id);
+                const sp = catalog.find((s) => s.id === id);
                 if (!sp) return null;
                 const comps = [
                   sp.components.v ? 'V' : null,
@@ -260,9 +324,78 @@ export function SheetSpellsTab({
                       {sp.castingTime} · Alcance: {sp.range}
                       {comps ? ` · ${comps}` : ''} · {sp.duration}
                     </p>
-                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
-                      {sp.summary}
+                    {renderSpellCardBody(sp, `cantrip-${id}`)}
+                  </div>
+                );
+              })}
+
+              {/* Truques concedidos pela Espécie/Linhagem (ex.: Raio de Fogo, Taumaturgia do Tiferino) */}
+              {lineageCantrips.map(({ ls, spell: sp }) => {
+                if (!sp) {
+                  return (
+                    <div key={`lin-${ls.level}-${ls.name}`} className="py-2.5 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {ls.name}
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#7F1D1D]/10 text-[#7F1D1D] dark:bg-[#7F1D1D]/30 dark:text-[#FCA5A5]">
+                          Linhagem ({lineage?.name ?? species?.name})
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">{ls.note}</p>
+                    </div>
+                  );
+                }
+                const comps = [
+                  sp.components.v ? 'V' : null,
+                  sp.components.s ? 'S' : null,
+                  sp.components.m ? `M` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const isConc = character.concentratingSpell === sp.name;
+                return (
+                  <div key={`lin-c-${sp.id}`} className="py-2.5 space-y-1">
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#7F1D1D]/10 text-[#7F1D1D] dark:bg-[#7F1D1D]/30 dark:text-[#FCA5A5]">
+                          Linhagem · {ABILITY_LABELS[ls.ability].short} (CD {ls.saveDc})
+                        </span>
+                        {sp.concentration && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                            Conc.
+                          </span>
+                        )}
+                      </div>
+                      {sp.concentration && (
+                        <button
+                          type="button"
+                          aria-pressed={isConc}
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              concentratingSpell:
+                                p.concentratingSpell === sp.name ? undefined : sp.name,
+                            }))
+                          }
+                          className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                            isConc
+                              ? 'border-[#B45309] bg-[#B45309] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#B45309]'
+                          }`}
+                        >
+                          {isConc ? 'Conc. ativa' : 'Concentrar'}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                      {sp.castingTime} · Alcance: {sp.range}
+                      {comps ? ` · ${comps}` : ''} · {sp.duration}
                     </p>
+                    {renderSpellCardBody(sp, `lin-cantrip-${sp.id}`)}
                   </div>
                 );
               })}
@@ -274,6 +407,11 @@ export function SheetSpellsTab({
             <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
               <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
                 Preparadas ({character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells})
+                {(autoClassSpells.length + lineageLeveledSpells.length) > 0 && (
+                  <span className="ml-1.5 font-normal text-[#57534E] dark:text-[#94A3B8]">
+                    + {autoClassSpells.length + lineageLeveledSpells.length} sempre preparada(s)
+                  </span>
+                )}
               </h3>
               <div className="flex items-center gap-3">
                 <button
@@ -294,8 +432,127 @@ export function SheetSpellsTab({
               </div>
             </div>
             <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
+              {/* Magias sempre preparadas automaticamente pela classe (ex.: Marca do Predador do Guardião) */}
+              {autoClassSpells.map(({ spell: sp, badge }) => {
+                const comps = [
+                  sp.components.v ? 'V' : null,
+                  sp.components.s ? 'S' : null,
+                  sp.components.m ? 'M' : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const isConc = character.concentratingSpell === sp.name;
+                return (
+                  <div key={`auto-${sp.id}`} className="py-2.5 space-y-1">
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        <span className="text-[10px] font-mono text-[#57534E] dark:text-[#94A3B8]">
+                          ({sp.level}º)
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#166534]/12 text-[#166534] dark:bg-[#22C55E]/20 dark:text-[#86EFAC]">
+                          {badge}
+                        </span>
+                        {sp.concentration && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                            Conc.
+                          </span>
+                        )}
+                      </div>
+                      {sp.concentration && (
+                        <button
+                          type="button"
+                          aria-pressed={isConc}
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              concentratingSpell:
+                                p.concentratingSpell === sp.name ? undefined : sp.name,
+                            }))
+                          }
+                          className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                            isConc
+                              ? 'border-[#B45309] bg-[#B45309] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#B45309]'
+                          }`}
+                        >
+                          {isConc ? 'Conc. ativa' : 'Concentrar'}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                      {sp.castingTime} · Alcance: {sp.range}
+                      {comps ? ` · ${comps}` : ''} · {sp.duration}
+                    </p>
+                    {renderSpellCardBody(sp, `auto-${sp.id}`)}
+                  </div>
+                );
+              })}
+
+              {/* Magias de círculo >= 1 desbloqueadas pela linhagem */}
+              {lineageLeveledSpells.map(({ ls, spell: sp }) => {
+                if (!sp) return null;
+                const comps = [
+                  sp.components.v ? 'V' : null,
+                  sp.components.s ? 'S' : null,
+                  sp.components.m ? 'M' : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                const isConc = character.concentratingSpell === sp.name;
+                return (
+                  <div key={`lin-s-${sp.id}`} className="py-2.5 space-y-1">
+                    <div className="flex items-start justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        <span className="text-[10px] font-mono text-[#57534E] dark:text-[#94A3B8]">
+                          ({sp.level}º)
+                        </span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#7F1D1D]/10 text-[#7F1D1D] dark:bg-[#7F1D1D]/30 dark:text-[#FCA5A5]">
+                          Linhagem · {ABILITY_LABELS[ls.ability].short} (CD {ls.saveDc})
+                        </span>
+                        {sp.concentration && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
+                            Conc.
+                          </span>
+                        )}
+                      </div>
+                      {sp.concentration && (
+                        <button
+                          type="button"
+                          aria-pressed={isConc}
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              concentratingSpell:
+                                p.concentratingSpell === sp.name ? undefined : sp.name,
+                            }))
+                          }
+                          className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                            isConc
+                              ? 'border-[#B45309] bg-[#B45309] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#B45309]'
+                          }`}
+                        >
+                          {isConc ? 'Conc. ativa' : 'Concentrar'}
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8] leading-snug">
+                      {sp.castingTime} · Alcance: {sp.range}
+                      {comps ? ` · ${comps}` : ''} · {sp.duration}
+                    </p>
+                    {renderSpellCardBody(sp, `lin-spell-${sp.id}`)}
+                  </div>
+                );
+              })}
+
               {character.preparedSpellIds
-                .map((id) => (spellsCatalog ?? []).find((s) => s.id === id))
+                .map((id) => catalog.find((s) => s.id === id))
                 .filter((s): s is NonNullable<typeof s> => Boolean(s))
                 .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'))
                 .map((sp) => {
@@ -317,6 +574,11 @@ export function SheetSpellsTab({
                           <span className="text-[10px] font-mono text-[#57534E] dark:text-[#94A3B8]">
                             ({sp.level}º)
                           </span>
+                          {hasRangerLevel && sp.id === 'marca-do-predador' && (
+                            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#166534]/12 text-[#166534] dark:bg-[#22C55E]/20 dark:text-[#86EFAC]">
+                              Inimigo Favorito
+                            </span>
+                          )}
                           {sp.concentration && (
                             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] dark:bg-[#F59E0B]/20 dark:text-[#FCD34D]">
                               Conc.
@@ -353,9 +615,7 @@ export function SheetSpellsTab({
                         {sp.castingTime} · Alcance: {sp.range}
                         {comps ? ` · ${comps}` : ''} · {sp.duration}
                       </p>
-                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
-                        {sp.summary}
-                      </p>
+                      {renderSpellCardBody(sp, `prep-${sp.id}`)}
                     </div>
                   );
                 })}

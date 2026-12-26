@@ -45,6 +45,32 @@ export function WizardSpellsStep({
         </button>
       </div>
 
+      {/* Magias concedidas automaticamente (Inimigo Favorito do Guardião + Linhagem/Espécie) */}
+      {(character.classId === 'guardiao' || computed.lineageSpells.some((ls) => ls.unlocked)) && (
+        <div className="p-3 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] space-y-1.5 text-xs">
+          <div className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Já incluídas automaticamente (não ocupam seus slots de escolha)
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {character.classId === 'guardiao' && (
+              <span className="px-2 py-0.5 rounded-full bg-[#166534]/12 text-[#166534] dark:bg-[#22C55E]/20 dark:text-[#86EFAC] text-[11px] font-medium">
+                Marca do Predador · Inimigo Favorito
+              </span>
+            )}
+            {computed.lineageSpells
+              .filter((ls) => ls.unlocked)
+              .map((ls) => (
+                <span
+                  key={`${ls.level}-${ls.name}`}
+                  className="px-2 py-0.5 rounded-full bg-[#7F1D1D]/10 text-[#7F1D1D] dark:bg-[#7F1D1D]/30 dark:text-[#FCA5A5] text-[11px] font-medium"
+                >
+                  {ls.name} · Linhagem
+                </span>
+              ))}
+          </div>
+        </div>
+      )}
+
       {isSpellcaster ? (
         <div className="space-y-6">
           {/* Truques */}
