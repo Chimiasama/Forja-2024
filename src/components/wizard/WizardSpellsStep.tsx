@@ -1,0 +1,149 @@
+import { Lock, Sparkles } from 'lucide-react';
+import {
+  Character,
+  CharacterClass,
+  ComputedCharacter,
+  Spell,
+} from '../../types/dnd2024';
+
+interface WizardSpellsStepProps {
+  character: Character;
+  computed: ComputedCharacter;
+  cls?: CharacterClass;
+  isSpellcaster: boolean;
+  spellsCatalog: Spell[] | null;
+  onToggleCantrip: (spellId: string) => void;
+  onTogglePreparedSpell: (spellId: string) => void;
+  onOpenSpellPreview: () => void;
+}
+
+export function WizardSpellsStep({
+  character,
+  computed,
+  cls,
+  isSpellcaster,
+  spellsCatalog,
+  onToggleCantrip,
+  onTogglePreparedSpell,
+  onOpenSpellPreview,
+}: WizardSpellsStepProps) {
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
+          {isSpellcaster
+            ? `Escolha seus truques e magias de 1º círculo como ${cls?.name}. Magias de círculos superiores podem ser consultadas abaixo, mas só desbloqueiam ao subir de nível.`
+            : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
+        </p>
+        <button
+          type="button"
+          onClick={onOpenSpellPreview}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/40 dark:hover:bg-[#2E2514] cursor-pointer"
+        >
+          <Lock className="w-3.5 h-3.5" />
+          Consultar magias de círculos futuros
+        </button>
+      </div>
+
+      {isSpellcaster ? (
+        <div className="space-y-6">
+          {/* Truques */}
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
+              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Truques disponíveis (Nível 1)
+              </span>
+              <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+                {character.selectedCantripIds.length} / {computed.spellcasting.maxCantrips}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(spellsCatalog ?? [])
+                .filter((s) => s.level === 0 && s.classIds.includes(character.classId))
+                .map((sp) => {
+                  const selected = character.selectedCantripIds.includes(sp.id);
+                  return (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => onToggleCantrip(sp.id)}
+                      className={`p-3 rounded-lg border text-left cursor-pointer ${
+                        selected
+                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          {sp.school}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                        {sp.summary}
+                      </p>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* 1º círculo */}
+          <div className="space-y-2">
+            <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
+              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Magias de 1º círculo (preparadas)
+              </span>
+              <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+                {character.preparedSpellIds.length} / {computed.spellcasting.maxPreparedSpells}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(spellsCatalog ?? [])
+                .filter((s) => s.level === 1 && s.classIds.includes(character.classId))
+                .map((sp) => {
+                  const selected = character.preparedSpellIds.includes(sp.id);
+                  return (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => onTogglePreparedSpell(sp.id)}
+                      className={`p-3 rounded-lg border text-left cursor-pointer ${
+                        selected
+                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          {sp.name}
+                        </span>
+                        <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          {sp.school} · {sp.castingTime}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                        {sp.summary}
+                      </p>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="py-10 text-center space-y-2 border border-dashed border-[#DCD7CD] dark:border-[#2B3342] rounded-xl">
+          <Sparkles className="w-6 h-6 mx-auto text-[#78716C] dark:text-[#64748B]" />
+          <p className="text-sm font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+            Sem conjuração no nível 1
+          </p>
+          <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+            Você pode avançar diretamente para o nome e resumo do personagem.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
