@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2, Moon, Palette, Search, Sun } from 'lucide-react';
+import { Moon, Palette, Search, Sun } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
 import { createBlankCharacter, createSeedCharacters } from './rules/calculator';
 import {
@@ -107,7 +107,6 @@ export default function App() {
   const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
   const paletteMenuRef = useRef<HTMLDivElement>(null);
 
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [rollToast, setRollToast] = useState<RollLogEntry | null>(null);
   const [diceTrayOpen, setDiceTrayOpen] = useState(false);
 
@@ -141,48 +140,43 @@ export default function App() {
   }, [rollToast]);
 
   useEffect(() => {
-    const docAny = document as Document & { webkitFullscreenElement?: Element | null };
-    const handleFsChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement || docAny.webkitFullscreenElement));
-    };
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setGlobalSearchOpen((open) => !open);
       }
     };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    document.addEventListener('webkitfullscreenchange', handleFsChange);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener('fullscreenchange', handleFsChange);
-      document.removeEventListener('webkitfullscreenchange', handleFsChange);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
-  const handleToggleFullscreen = () => {
-    const docAny = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void>;
-    };
+  // Na versão web/PWA, tenta entrar em tela cheia automaticamente na primeira interação (no APK já é nativo imersivo)
+  useEffect(() => {
+    const isCapacitorNative = Boolean(
+      (window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+    if (isCapacitorNative) return;
+    const docAny = document as Document & { webkitFullscreenElement?: Element | null };
     const elAny = document.documentElement as HTMLElement & {
       webkitRequestFullscreen?: (options?: FullscreenOptions) => Promise<void>;
     };
-    if (document.fullscreenElement || docAny.webkitFullscreenElement) {
-      if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+    const tryEnterFullscreen = () => {
+      if (document.fullscreenElement || docAny.webkitFullscreenElement) return;
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        });
       } else {
-        docAny.webkitExitFullscreen?.()?.catch?.(() => {});
+        elAny.webkitRequestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
       }
-    } else if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
-        document.documentElement.requestFullscreen?.().catch(() => {});
-      });
-    } else {
-      elAny.webkitRequestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {});
-    }
-  };
+    };
+    document.addEventListener('pointerdown', tryEnterFullscreen, { once: true, passive: true });
+    return () => {
+      document.removeEventListener('pointerdown', tryEnterFullscreen);
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -447,15 +441,6 @@ export default function App() {
                 )}
               </div>
               <PWAInstallButton />
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                title={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                aria-label={isFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}
-                className="p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
-              >
-                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
             </div>
           </div>
 

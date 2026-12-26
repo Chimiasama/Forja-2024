@@ -52,6 +52,9 @@ jobs:
           python3 -c "import PIL" 2>/dev/null || pip3 install --quiet --break-system-packages pillow
           python3 scripts/generate-android-icons.py
 
+      - name: Enable always-on immersive fullscreen
+        run: python3 scripts/configure-android-fullscreen.py
+
       - name: Sync web app to Android
         run: npx cap sync android
 
