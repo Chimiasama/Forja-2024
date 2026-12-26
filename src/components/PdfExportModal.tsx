@@ -111,9 +111,9 @@ export function PdfExportModal({
     }
 
     if (includeSpellCards && computed.spellcasting.hasSpellcasting && totalGrimoireSpells > 0) {
-      const cardPages = Math.ceil(totalGrimoireSpells / 8);
+      const cardPages = Math.ceil(totalGrimoireSpells / 9);
       pages.push(
-        `Cartões de magia — ${totalGrimoireSpells} cartões recortáveis (${cardPages} pág., 8 por folha)`
+        `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas recortáveis (${cardPages} pág., 9 por folha)`
       );
     }
 
@@ -358,7 +358,7 @@ export function PdfExportModal({
                         : ''
                     }
                   >
-                    Adicionar cartões de magia recortáveis (8/pág.)
+                    Adicionar cartas de magia estilo Magic/MTG (63×88 mm · 9/pág.)
                   </span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">

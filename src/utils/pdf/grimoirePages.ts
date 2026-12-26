@@ -216,8 +216,10 @@ export function renderGrimoirePages(
 }
 
 /**
- * Renderiza cartões recortáveis de magia (grade 2×4 = 8 cartões por folha A4)
- * para uso rápido na mesa.
+ * Renderiza cartas de magia recortáveis no tamanho exato de Magic: The Gathering
+ * (63 × 88 mm, grade 3×3 = 9 cartas por folha A4 retrato).
+ * Quando o texto completo é longo demais, reduz a fonte suavemente; se ainda
+ * não couber, usa a versão resumida (`spell.summary`) com nota discreta.
  */
 export function renderSpellCardsPages(
   doc: jsPDF,
@@ -227,101 +229,264 @@ export function renderSpellCardsPages(
   includeLineage: boolean
 ): void {
   const groups = buildGrimoireGroups(character, computed, includeLineage);
-  const allSpells: Spell[] = groups.flatMap((g) => g.spells);
+  const allSpells: (Spell & { originTag?: string })[] = groups.flatMap((g) => g.spells);
   if (allSpells.length === 0) return;
 
-  const cols = 2;
-  const rows = 4;
+  // Dimensão padrão Magic: The Gathering / Poker (mm) — cabe em sleeves padrão
+  const cardW = 63;
+  const cardH = 88;
+  const cols = 3;
+  const rows = 3;
   const perPage = cols * rows;
-  const gapX = 4;
-  const gapY = 4;
-  const topOffset = MARGIN + 7;
-  const availH = SAFE_BOTTOM - topOffset - 4;
-  const cardW = (CONTENT_W - gapX) / cols;
-  const cardH = (availH - gapY * (rows - 1)) / rows;
+  const gapX = 2;
+  const gapY = 2;
+  const gridW = cols * cardW + (cols - 1) * gapX; // 193 mm
+  const startX = (PAGE_W - gridW) / 2; // 8.5 mm
+  const topOffset = 14; // 14 + 3*88 + 2*2 = 282 mm (seguro acima do rodapé em 290.5 mm)
+
+  const ptToMm = 0.3528;
+  const fontScaleSteps = [6.2, 5.8, 5.4, 5.0, 4.6, 4.2];
+  const summaryScaleSteps = [5.8, 5.4, 5.0, 4.6, 4.3];
+  const lineHeightFactor = 1.18;
+
+  const fitLines = (text: string, width: number, maxH: number, steps: number[]) => {
+    const safe = pdfSafe(text.trim());
+    for (const fontSize of steps) {
+      doc.setFontSize(fontSize);
+      const lines = doc.splitTextToSize(safe, width) as string[];
+      const lineH = fontSize * ptToMm * lineHeightFactor;
+      const neededH = lines.length * lineH;
+      if (neededH <= maxH) {
+        return { fontSize, lines, lineH, truncated: false };
+      }
+    }
+    const minSize = steps[steps.length - 1];
+    doc.setFontSize(minSize);
+    const lines = doc.splitTextToSize(safe, width) as string[];
+    const lineH = minSize * ptToMm * lineHeightFactor;
+    const maxLines = Math.max(1, Math.floor(maxH / lineH));
+    const clipped = lines.slice(0, maxLines);
+    if (lines.length > maxLines && clipped.length > 0) {
+      const last = clipped[clipped.length - 1].replace(/\s+\S*$/, '');
+      clipped[clipped.length - 1] = `${last || clipped[clipped.length - 1].slice(0, -3)}…`;
+    }
+    return { fontSize: minSize, lines: clipped, lineH, truncated: lines.length > maxLines };
+  };
 
   for (let i = 0; i < allSpells.length; i += perPage) {
     doc.addPage();
     paintPageBackground(doc, palette);
 
+    // Cabeçalho da folha de impressão (escala 100%)
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
+    doc.setFontSize(8.2);
     doc.setTextColor(...palette.accent);
     doc.text(
-      pdfSafe(`CARTÕES DE MAGIA — ${character.name || 'Personagem'} (recorte pelas bordas)`),
-      MARGIN,
-      MARGIN + 3
+      pdfSafe(
+        `CARTAS DE MAGIA (MTG 63×88 mm) — ${character.name || 'Personagem'} · Imprima em 100% e recorte nas linhas tracejadas`
+      ),
+      startX,
+      9.2
+    );
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.2);
+    doc.setTextColor(...palette.muted);
+    const pageIdx = Math.floor(i / perPage) + 1;
+    const totalCardPages = Math.ceil(allSpells.length / perPage);
+    doc.text(
+      pdfSafe(`Folha ${pageIdx}/${totalCardPages}`),
+      startX + gridW,
+      9.2,
+      { align: 'right' }
     );
 
     const slice = allSpells.slice(i, i + perPage);
     slice.forEach((spell, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const x = MARGIN + col * (cardW + gapX);
+      const x = startX + col * (cardW + gapX);
       const y = topOffset + row * (cardH + gapY);
+      const padX = 2.4;
+      const innerW = cardW - padX * 2;
 
-      // Fundo e borda tracejada de recorte
+      // Fundo e borda tracejada de recorte (63 × 88 mm)
       doc.setFillColor(...palette.cardBg);
       doc.setDrawColor(...palette.accent);
-      doc.setLineWidth(0.35);
-      doc.setLineDashPattern([1.2, 1.2], 0);
-      doc.roundedRect(x, y, cardW, cardH, 2, 2, 'FD');
+      doc.setLineWidth(0.32);
+      doc.setLineDashPattern([1.2, 1.1], 0);
+      doc.roundedRect(x, y, cardW, cardH, 2.5, 2.5, 'FD');
       doc.setLineDashPattern([], 0);
 
-      // Faixa superior
-      doc.setFillColor(...palette.accent);
-      doc.rect(x + 0.3, y + 0.3, cardW - 0.6, 8.2, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.2);
-      doc.setTextColor(255, 255, 255);
-      doc.text(pdfSafe(spell.name), x + 2.5, y + 4.3, { maxWidth: cardW - 5 });
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6);
-      const metaTop = `${spell.level === 0 ? 'Truque' : `${spell.level}º círculo`} · ${spell.school}${spell.concentration ? ' · Conc.' : ''}${spell.ritual ? ' · Ritual' : ''}`;
-      doc.text(pdfSafe(metaTop), x + 2.5, y + 7.2, { maxWidth: cardW - 5 });
+      // Pequenas marcas de corte nos cantos para guiar tesoura/guilhotina
+      doc.setDrawColor(...palette.muted);
+      doc.setLineWidth(0.18);
+      const tick = 1.4;
+      doc.line(x - tick, y, x - 0.3, y);
+      doc.line(x, y - tick, x, y - 0.3);
+      doc.line(x + cardW + 0.3, y, x + cardW + tick, y);
+      doc.line(x + cardW, y - tick, x + cardW, y - 0.3);
+      doc.line(x - tick, y + cardH, x - 0.3, y + cardH);
+      doc.line(x, y + cardH + 0.3, x, y + cardH + tick);
+      doc.line(x + cardW + 0.3, y + cardH, x + cardW + tick, y + cardH);
+      doc.line(x + cardW, y + cardH + 0.3, x + cardW, y + cardH + tick);
 
-      // Metadados compactos
-      const comps = [
-        spell.components.v ? 'V' : '',
-        spell.components.s ? 'S' : '',
-        spell.components.m ? 'M' : '',
+      // Faixa superior (Nome + Círculo + Escola/Tags)
+      const headerH = 10.6;
+      doc.setFillColor(...palette.accent);
+      doc.roundedRect(x + 0.5, y + 0.5, cardW - 1, headerH, 2, 2, 'F');
+      doc.rect(x + 0.5, y + headerH - 2, cardW - 1, 2.5, 'F');
+
+      // Selo do círculo no canto superior direito
+      const badgeW = 9.4;
+      const badgeX = x + cardW - badgeW - 2.0;
+      const badgeLabel = spell.level === 0 ? 'TRUQUE' : `${spell.level}º CÍRC.`;
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(badgeX, y + 1.8, badgeW, 4.4, 1, 1, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(4.7);
+      doc.setTextColor(...palette.accent);
+      doc.text(pdfSafe(badgeLabel), badgeX + badgeW / 2, y + 4.7, { align: 'center' });
+
+      // Nome da magia (ajusta tamanho se muito longo)
+      const titleMaxW = cardW - badgeW - 6.0;
+      const titleText = pdfSafe(spell.name);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(255, 255, 255);
+      let titleSize = 7.4;
+      doc.setFontSize(titleSize);
+      while (titleSize > 5.6 && doc.getTextWidth(titleText) > titleMaxW) {
+        titleSize -= 0.4;
+        doc.setFontSize(titleSize);
+      }
+      doc.text(titleText, x + padX, y + 5.0, { maxWidth: titleMaxW });
+
+      // Escola + Conc. + Ritual
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.2);
+      const flags = [
+        spell.school,
+        spell.concentration ? 'Conc.' : '',
+        spell.ritual ? 'Ritual' : '',
       ]
         .filter(Boolean)
-        .join(', ');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6);
-      doc.setTextColor(...palette.ink);
-      doc.text(
-        pdfSafe(`Tempo: ${spell.castingTime} | Alcance: ${spell.range}`),
-        x + 2.5,
-        y + 12,
-        { maxWidth: cardW - 5 }
-      );
-      doc.text(
-        pdfSafe(`Duração: ${spell.duration} | Comp.: ${comps || '—'}`),
-        x + 2.5,
-        y + 15.2,
-        { maxWidth: cardW - 5 }
-      );
+        .join(' · ');
+      doc.text(pdfSafe(flags), x + padX, y + 8.8, { maxWidth: innerW });
 
+      // Grade 2×2 de atributos/estatísticas da magia
+      const statsY = y + headerH + 1.6;
+      const cellW = (innerW - 1.2) / 2;
+      const cellH = 6.2;
+      const compsShort = formatSpellComponents(spell.components) || '—';
+      const stats = [
+        { label: 'TEMPO', value: spell.castingTime },
+        { label: 'ALCANCE', value: spell.range },
+        { label: 'DURAÇÃO', value: spell.duration },
+        { label: 'COMPONENTES', value: compsShort },
+      ];
+
+      stats.forEach((st, sIdx) => {
+        const sc = sIdx % 2;
+        const sr = Math.floor(sIdx / 2);
+        const sx = x + padX + sc * (cellW + 1.2);
+        const sy = statsY + sr * (cellH + 1.0);
+        doc.setFillColor(...palette.softBg);
+        doc.setDrawColor(...palette.border);
+        doc.setLineWidth(0.18);
+        doc.roundedRect(sx, sy, cellW, cellH, 0.9, 0.9, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(4.2);
+        doc.setTextColor(...palette.muted);
+        doc.text(pdfSafe(st.label), sx + 1.2, sy + 2.1);
+
+        doc.setFont('helvetica', 'bold');
+        let valSize = 5.4;
+        const valSafe = pdfSafe(st.value);
+        doc.setFontSize(valSize);
+        while (valSize > 4.2 && doc.getTextWidth(valSafe) > cellW - 2.2) {
+          valSize -= 0.3;
+          doc.setFontSize(valSize);
+        }
+        doc.setTextColor(...palette.ink);
+        doc.text(valSafe, sx + 1.2, sy + 4.9, { maxWidth: cellW - 2.0 });
+      });
+
+      // Linha de material (se existir) logo abaixo da grade 2×2
+      let bodyTop = statsY + cellH * 2 + 2.6;
+      if (spell.components.m) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(4.6);
+        doc.setTextColor(...palette.muted);
+        const matLines = doc.splitTextToSize(
+          pdfSafe(`Mat.: ${spell.components.m}`),
+          innerW
+        ) as string[];
+        const shownMat = matLines.slice(0, 2);
+        doc.text(shownMat, x + padX, bodyTop + 0.8, { lineHeightFactor: 1.15 });
+        bodyTop += shownMat.length * 1.9 + 1.0;
+      }
+
+      // Divisória antes da descrição
       doc.setDrawColor(...palette.border);
       doc.setLineWidth(0.2);
-      doc.line(x + 2.2, y + 16.8, x + cardW - 2.2, y + 16.8);
+      doc.line(x + padX, bodyTop - 0.6, x + cardW - padX, bodyTop - 0.6);
 
-      // Descrição resumida/completa até caber no cartão
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.2);
-      doc.setTextColor(...palette.ink);
-      const maxLines = Math.floor((cardH - 21) / 2.8);
+      // Texto da magia com auto-escala e fallback para resumo
+      const footerH = 4.6;
+      const bodyBottom = y + cardH - footerH;
+      const availTextH = Math.max(12, bodyBottom - bodyTop - 1.2);
       const fullText = spell.higherLevels
         ? `${spell.description} Em círculos superiores: ${spell.higherLevels}`
         : spell.description;
-      const wrapped = doc.splitTextToSize(pdfSafe(fullText), cardW - 5) as string[];
-      const clipped = wrapped.slice(0, maxLines);
-      if (wrapped.length > maxLines && clipped.length > 0) {
-        clipped[clipped.length - 1] = `${clipped[clipped.length - 1].slice(0, -3)}...`;
+
+      doc.setFont('helvetica', 'normal');
+      const fullFit = fitLines(fullText, innerW, availTextH, fontScaleSteps);
+
+      let chosen = fullFit;
+      let usedSummary = false;
+      if (fullFit.truncated && spell.summary && spell.summary.trim().length > 0) {
+        const noteReserve = 3.0;
+        const sumFit = fitLines(
+          spell.summary,
+          innerW,
+          Math.max(10, availTextH - noteReserve),
+          summaryScaleSteps
+        );
+        chosen = sumFit;
+        usedSummary = true;
       }
-      doc.text(clipped, x + 2.5, y + 20, { lineHeightFactor: 1.25 });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(chosen.fontSize);
+      doc.setTextColor(...palette.ink);
+      doc.text(chosen.lines, x + padX, bodyTop + chosen.fontSize * ptToMm + 0.6, {
+        lineHeightFactor,
+      });
+
+      if (usedSummary) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(4.4);
+        doc.setTextColor(...palette.muted);
+        doc.text(
+          pdfSafe('(Versão resumida — texto completo no Grimório)'),
+          x + padX,
+          bodyBottom - 1.0,
+          { maxWidth: innerW }
+        );
+      }
+
+      // Rodapé discreto da carta
+      doc.setDrawColor(...palette.border);
+      doc.setLineWidth(0.18);
+      doc.line(x + padX, bodyBottom + 0.4, x + cardW - padX, bodyBottom + 0.4);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(4.4);
+      doc.setTextColor(...palette.muted);
+      const originLabel = spell.originTag ? spell.originTag : spell.level === 0 ? 'Truque' : `${spell.level}º círculo`;
+      doc.text(pdfSafe(originLabel), x + padX, y + cardH - 1.7, { maxWidth: innerW - 14 });
+      doc.setFont('helvetica', 'bold');
+      doc.text('Forja 2024', x + cardW - padX, y + cardH - 1.7, { align: 'right' });
     });
   }
 }
