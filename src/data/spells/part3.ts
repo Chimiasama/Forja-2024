@@ -222,8 +222,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cubo de 4,5 m causa 2d8 Trovejante e empurra 3 m (SG CON).",
-    "description": "Criaturas em Cubo de 4,5 m originado em você fazem salvaguarda de Constituição: 2d8 Trovejante e empurradas 3 m (ou metade sem empurrar). Estrondo audível a 90 m.",
-    "higherLevels": "O dano aumenta em 1d8 para cada círculo acima do 1º."
+    "description": "Você libera uma onda de energia estrondosa. Cada criatura em um Cubo de 4,5 metros originado em você realiza uma salvaguarda de Constituição. Se falhar, uma criatura sofre 2d8 pontos de dano Trovejante e é empurrada a 3 metros de distância de você. Em caso de sucesso, uma criatura sofre apenas metade do dano. Além disso, objetos soltos que estão totalmente dentro do Cubo são empurrados 3 metros para longe de você, e um estrondo trovejante é audível a até 90 metros.",
+    "higherLevels": "O dano aumenta em 1d8 para cada círculo de espaço de magia acima de 1."
   },
   {
     "id": "oracao-de-cura",
@@ -345,8 +345,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cura à distância (Ação Bônus) 2d4 + modificador de conjuração PV.",
-    "description": "Uma criatura à vista no alcance recupera 2d4 + seu modificador de atributo de conjuração em Pontos de Vida.",
-    "higherLevels": "A cura aumenta em 2d4 para cada círculo acima do 1º."
+    "description": "Uma criatura à sua escolha, à sua vista e no alcance da magia recupera Pontos de Vida iguais a 2d4 mais seu modificador de atributo de conjuração.",
+    "higherLevels": "A cura aumenta em 2d4 para cada círculo de espaço de magia acima de 1."
   },
   {
     "id": "palavra-curativa-em-massa",
@@ -466,7 +466,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Restaura TODOS os PV de um alvo e remove condições graves.",
-    "description": "O alvo recupera todos os seus Pontos de Vida e encerra Amedrontado, Atordoado, Enfeitiçado, Envenenado e Paralisado (pode levantar-se de Caído com Reação)."
+    "description": "Uma onda de energia curativa percorre uma criatura à sua vista e no alcance da magia. O alvo recupera todos os Pontos de Vida. Se a criatura tem a condição Amedrontado, Atordoado, Enfeitiçado, Envenenado ou Paralisado, a condição encerra. Se a criatura tem a condição Caído, ela pode usar sua Reação para se levantar."
   },
   {
     "id": "palavra-de-radiancia",
@@ -489,8 +489,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Emanação de 1,5 m causa 1d6 Radiante em inimigos escolhidos (SG CON).",
-    "description": "Cada criatura escolhida em Emanação de 1,5 m faz salvaguarda de Constituição ou sofre 1d6 de dano Radiante.",
-    "higherLevels": "Aprimoramento de Truque: 2d6 (nível 5), 3d6 (nível 11) e 4d6 (nível 17)."
+    "description": "Uma radiância ardente irrompe de você em uma Emanação de 1,5 metro. Cada criatura à sua escolha à sua vista nela deve ser bem-sucedida em uma salvaguarda de Constituição ou sofre 1d6 pontos de dano Radiante.",
+    "higherLevels": "O dano aumenta em 1d6 quando você atinge os níveis 5 (2d6), 11 (3d6) e 17 (4d6)."
   },
   {
     "id": "palavra-de-regresso",
@@ -560,7 +560,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Paralisa qualquer criatura no alcance (SG SAB; repete por turno).",
-    "description": "Escolha uma criatura à sua vista e no alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Paralisado pela duração da magia. No final de cada um dos turnos do alvo, ele realiza uma nova salvaguarda, encerrando a magia em caso de sucesso.",
+    "description": "Escolha uma criatura à sua vista e no alcance da magia O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Paralisado pela duração da magia. No final de cada um dos turnos do alvo, ele realiza uma nova salvaguarda, encerrando a magia em caso de sucesso.",
     "higherLevels": "Você pode escolher uma criatura adicional para cada círculo de espaço de magia acima de 5."
   },
   {
@@ -589,7 +589,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Paralisa um Humanoide no alcance (SG SAB; repete por turno).",
-    "description": "Escolha um Humanoide à sua vista e no alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Paralisado pela duração da magia. No final de cada um dos turnos dele, o alvo realiza uma nova salvaguarda, encerrando a magia em caso de sucesso.",
+    "description": "Escolha um Humanoide à sua vista e no alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Paralisado pela duração da magia. No final de cada um dos turnos dele o alvo realiza uma nova salvaguarda, encerrando a magia em caso de sucesso.",
     "higherLevels": "Você pode escolher um Humanoide adicional para cada círculo de espaço de magia acima de 2."
   },
   {
@@ -785,7 +785,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Domo protetor imóvel de 3 m de raio que bloqueia magias de até 3º círculo.",
-    "description": "Uma Emanação de 3 metros surge ao seu redor e permanece estacionária pela duração. A magia falha quando você a conjura se a Emanação não for grande o suficiente para envolver totalmente todas as criaturas em sua área. Criaturas e objetos dentro da Emanação quando você conjura a magia podem se mover livremente através dela. Todas as outras criaturas e objetos são impedidos de atravessá-la. Magias de 3º círculo ou inferior não podem ser conjuradas através dela, e os efeitos dessas magias não podem se estender para dentro dela. A atmosfera no interior da Emanação é confortável e seca, independentemente do clima externo. Até que a magia termine, você pode determinar se no interior há Meia-luz ou Escuridão (nenhuma ação é necessária). A Emanação é opaca por fora e de qualquer cor que você escolher, mas é transparente por dentro. A magia encerra se você sair da Emanação ou se a conjurar novamente."
+    "description": "e e e a a a Uma Emanação de 3 metros surge ao seu redor e permanece estacionária pela duração. A magia falha quando você a conjura se a Emanação não for grande o suficiente para envolver totalmente todas as criaturas em sua área. Criaturas e objetos dentro da Emanação quando você conjura a magia podem se mover livremente através dela. Todas as outras criaturas e objetos são impedidos de atravessá-la. Magias de 3º círculo ou inferior não podem ser conjuradas através dela, e os efeitos dessas magias não podem se estender para dentro dela. A atmosfera no interior da Emanação é confortável e seca, independentemente do clima externo. Até que a magia termine, você pode determinar se no interior há Meia-luz ou Escuridão (nenhuma ação é necessária). A Emanação é opaca por fora e de qualquer cor que você escolher, mas é transparente por dentro. A magia encerra se você sair da Emanação ou se a conjurar novamente."
   },
   {
     "id": "perdicao",
@@ -834,7 +834,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Role d6 ao fim do turno: 4–6 desaparece para o Plano Etéreo até o próximo turno.",
-    "description": "Jogue 1d6 no final de cada um dos seus turnos pela duração da magia. Em um resultado de 4−6, você desaparece do seu plano de existência atual e aparece no Plano Etéreo (a magia termina instantaneamente se você já estiver nesse plano). Enquanto estiver no Plano Etéreo, você pode ver o plano que você deixou, que aparece em tons de cinza, mas você não pode ver nada nele a mais de 18 metros de distância. Você só pode afetar e ser afetado por criaturas que estejam no Plano Etéreo, e criaturas no outro plano não podem percebê-lo, a menos que tenham uma habilidade específica que lhes permita perceber coisas no Plano Etéreo. Você retorna ao outro plano no início do seu próximo turno e quando a magia termina se você estiver no Plano Etéreo. Você retorna a um espaço desocupado à sua escolha à sua vista e a até 3 metros do espaço que deixou. Se nenhum espaço desocupado estiver disponível dentro desse intervalo, você aparece no espaço desocupado mais próximo."
+    "description": "Jogue 1d6 no final de cada um dos seus turnos pela duração da magia. Em um resultado de 4−6, você desaparece do seu plano de existência atual e aparece no Plano Etéreo (a magia termina instantaneamente se você já estiver nesse plano). Enquanto estiver no Plano Etéreo, você pode ver o plano que você deixou, que aparece em tons de cinza, mas você não pode ver nada nele a mais de 18 metros de distância. Você só pode afetar e ser afetado por criaturas que estejam no Plano Etéreo, e criaturas no outro plano não podem percebê-lo, a menos que tenham uma habilidade específica que hes permita perceber coisas no Plano Etéreo. Você retorna ao outro plano no início do seu próximo turno e quando a magia termina se você estiver no Plano Etéreo. Você retorna a um espaço desocupado à sua escolha à sua vista e a até 3 metros do espaço que deixou. Se nenhum espaço desocupado estiver disponível dentro desse intervalo, você aparece no espaço desocupado mais próximo."
   },
   {
     "id": "polimorfia",
@@ -860,7 +860,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Transforma criatura em Fera (ND ≤ nível/ND) com PV Temporários.",
-    "description": "Você tenta transformar uma criatura à sua vista e no alcance da magia em uma Fera. O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou se multimorfa em uma Fera pela duração da magia. Essa forma pode ser qualquer Fera com Nível de Desafio igual ou menor que o do alvo (ou igual ao seu nível se não tiver Nível de Desafio). As estatísticas do alvo são substituídas pelas da Fera escolhida, mas o alvo mantém seu alinhamento, personalidade, tipo de criatura, Pontos de Vida e Dados de Pontos de Vida. Veja também o apêndice B para amostras dos blocos de estatísticas das Feras. O alvo recebe um número de Pontos de Vida Temporários igual aos Pontos de Vida da forma de Fera. A magia se encerra no alvo se ele não tiver Pontos de Vida Temporários restantes. Esses Pontos de Vida Temporários desaparecem, caso ainda restem, quando a magia terminar. O alvo é limitado às ações que pode realizar pela anatomia de sua nova forma, e não pode falar ou conjurar magias. O equipamento do alvo se funde com a nova forma. A criatura não pode usar ou se beneficiar de nenhum desses equipamentos.\n\nCriatura em Criatura. Se você transformar uma criatura em outro tipo de criatura, a nova forma pode ser qualquer tipo que você escolher que tenha um Nível de Desafio igual ou menor do que o Nível de Desafio ou nível do alvo. As estatísticas de jogo do alvo são substituídas pelo bloco de estatísticas da nova forma, mas ele mantém seus Pontos de Vida, Dados de Pontos de Vida e alinhamento. O alvo recebe um número de Pontos de Vida Temporários igual aos Pontos de Vida da nova forma. Esses Pontos de Vida Temporários desaparecem, caso ainda restem, quando a magia terminar. O alvo é limitado às ações que pode realizar pela anatomia de sua nova forma, e não pode falar ou conjurar magias. O equipamento do alvo se funde com a nova forma. A criatura não pode usar ou se beneficiar de nenhum desses equipamentos. Objeto em Criatura. Você pode transformar um objeto em qualquer tipo de criatura, desde que o tamanho da criatura não seja maior que o tamanho do objeto e a criatura tenha um Nível de Desafio de 9 ou menor. A criatura é Amigável a você e seus aliados. Em combate, ela age imediatamente após o seu turno e obedece aos seus comandos. Se a magia durar mais de uma hora, você não controla mais a criatura. Ela pode permanecer Amigável a você, dependendo de como você a tratou. Criatura em Objeto. Se você transformar uma criatura em um objeto, ela se transforma junto com o que quer que esteja vestindo e carregando nessa forma, desde que o tamanho do objeto não seja maior do que o tamanho da criatura. As estatísticas da criatura se tornam as do objeto, ela não tem memórias do período que passou em forma de objeto e volta ao normal após a magia terminar."
+    "description": "Você tenta transformar uma criatura à sua vista e no alcance da magia em uma Fera. O alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou se multimorfa em uma Fera pela duração da magia. Essa forma pode ser qualquer Fera com Nível de Desafio igual ou menor que o do alvo (ou igual ao seu nível se não tiver Nível de Desafio). As estatísticas do alvo são substituídas pelas da Fera escolhida, mas o alvo mantém seu alinhamento, personalidade, tipo de criatura, Pontos de Vida e Dados de Pontos de Vida. Veja também o apêndice B para amostras dos blocos de estatísticas das Feras. O alvo recebe um número de Pontos de Vida Temporários igual aos Pontos de Vida da forma de Fera. A magia se encerra no alvo se ele não tiver Pontos de Vida Temporários restantes. Esses Pontos de Vida Temporários desaparecem, caso ainda restem, quando a magia terminar. O alvo é limitado às ações que pode realizar pela anatomia de sua nova forma, e não pode falar ou conjurar magias. O equipamento do alvo se funde com a nova forma. A criatura não pode usar ou se beneficiar de nenhum desses equipamentos."
   },
   {
     "id": "polimorfia-total",
@@ -885,7 +885,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Transforma criatura↔criatura, objeto→criatura ou criatura→objeto (permanente!).",
-    "description": "Transforma criatura em outra criatura (ND ≤ nível/ND) ou objeto, ou objeto em criatura (ND ≤ 9). Se mantiver a Concentração por 1 hora, torna-se permanente até ser dissipada."
+    "description": "Escolha uma criatura ou objeto não mágico à sua vista e no alcance da magia. A criatura se multimorfa para uma criatura diferente, um objeto não mágico, ou o objeto se multimorfa para uma criatura (o objeto não pode estar sendo usado nem carregado). A transformação permanece pela duração da magia ou até que o alvo morra ou seja destruído, mas se você mantiver a Concentração nesta magia pela duração completa, a magia permanece até ser dissipada. Uma criatura involuntária pode realizar uma salvaguarda de Sabedoria e, se for bem-sucedida, não é afetada por esta magia. e e Criatura em Criatura. Se você transformar uma criatura em outro tipo de criatura, a nova forma pode ser qualquer tipo que você escolher que tenha um Nível de Desafio igual ou menor do que o Nível de Desafio ou nível do alvo. As estatísticas de jogo do alvo são substituídas pelo bloco de estatísticas da nova forma, mas ele mantém seus Pontos de Vida, Dados de Pontos de Vida e alinhamento. O alvo recebe um número de Pontos de Vida Temporários igual aos Pontos de Vida da nova forma. Esses Pontos de Vida Temporários desaparecem, caso ainda restem, quando a magia terminar. O alvo é limitado às ações que pode realizar pela anatomia de sua nova forma, e não pode falar ou conjurar magias. O equipamento do alvo se funde com a nova forma. A criatura não pode usar ou se beneficiar de nenhum desses equipamentos. Objeto em Criatura. Você pode transformar um objeto em qualquer tipo de criatura, desde que o tamanho da criatura não seja maior que o tamanho do objeto e a criatura tenha um Nível de Desafio de 9 ou menor. A criatura é Amigável a você e seus aliados. Em combate, ela age imediatamente após o seu turno e obedece aos seus comandos. Se a magia durar mais de uma hora, você não controla mais a criatura. Ela pode permanecer Amigável a você, dependendo de como você a tratou. Criatura em Objeto. Se você transformar uma criatura em um objeto, ela se transforma junto com o que quer que esteja vestindo e carregando nessa forma, desde que o tamanho do objeto não seja maior do que o tamanho da criatura. As estatísticas da criatura se tornam as do objeto, ela não tem memórias do período que passou em forma de objeto e volta ao normal após a magia terminar."
   },
   {
     "id": "porta-dimensional",
@@ -960,7 +960,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Abre portal interplanar (ou puxa criatura nomeada de outro plano).",
-    "description": "Conjura um portal circular (1,5–6 m) ligado a um ponto preciso em outro plano. Pode proferir o nome real de uma criatura em outro plano para puxá-la através do portal."
+    "description": "em um plano diferente daquele em que você está, o portal se abre ao lado da criatura nomeada e a transporta para o espaço desocupado mais próximo do seu lado do portal. Você não recebe nenhum poder especial sobre a criatura, e ela é livre para agir conforme o Mestre julgar apropriado. Ela pode ir embora, atacar você ou ajudá-lo."
   },
   {
     "id": "praga-de-insetos",
@@ -1035,7 +1035,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Pergunta verdadeira sobre evento nos próximos 7 dias.",
-    "description": "Esta magia coloca você em contato com um deus ou com os servos de um deus. Você faz uma pergunta sobre um objetivo, evento ou atividade específica que ocorrerá em até 7 dias. O Mestre oferece uma resposta verdadeira, que pode ser uma frase curta ou uma rima enigmática. A magia não leva em conta circunstâncias que podem alterar a resposta, como a conjuração de outras magias. Se você conjurar a magia mais de uma vez antes de completar um Descanso Longo, há uma chance cumulativa de 25% para cada conjuração após a primeira de que você não receba resposta."
+    "description": "o e a Esta magia coloca você em contato com um deus ou com os servos de um deus. Você faz uma pergunta sobre um objetivo, evento ou atividade específica que ocorrerá em até 7 dias. O Mestre oferece uma resposta verdadeira, que pode ser uma frase curta ou uma rima enigmática. A magia não leva em conta circunstâncias que podem alterar a resposta, como a conjuração de outras magias. Se você conjurar a magia mais de uma vez antes de completar um Descanso Longo, há uma chance cumulativa de 25% para cada conjuração após a primeira de que você não receba resposta."
   },
   {
     "id": "prestidigitacao-arcana",
@@ -1083,7 +1083,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Bloqueia teleporte/viagem planar e causa 5d10 em extraplanares em 3.700 m².",
-    "description": "Você cria uma proteção contra viagens mágicas que protege até 3.700 metros quadrados de espaço a uma altura de 9 metros acima do chão. Pela duração da magia, as criaturas não podem se teleportar para a área ou usar portais, como aqueles criados pela magia Portal, para entrar na área. A magia bloqueia a área contra viagens planares e, portanto, impede que criaturas acessem a área pelo Plano Astral, Plano Etéreo, Faéria, Sombral ou pela magia Transição Planar."
+    "description": "Você cria uma proteção contra viagens mágicas que protege até 3.700 metros quadrados de espaço a uma altura de 9 metros acima do chão. Pela duração da magia, as criaturas não podem se teleportar para a área ou usar portais, como aqueles criados pela magia Portal, para entrar na área. A magia bloqueia a área contra viagens planares e, portanto, impede que criaturas acessem a área pelo Plano Astral, Plano Etéreo, Faéria, Sombral ou pela magia Transição Planar.\n\nAlém disso, a magia causa dano aos tipos de criaturas, entre um ou mais, que você escolhe ao conjurá-la: Aberrações, Celestiais, Elementais, Feéricos, Ínferos e Mortos-Vivos. Quando uma criatura de um dos tipos escolhidos entra pela primeira vez na área da magia ou termina seu turno nela, sofre 5d10 pontos de dano Necrótico ou Radiante (à sua escolha ao conjurar esta magia). Você pode definir uma senha ao conjurar a magia. Uma criatura que profere a senha ao entrar na área não sofre dano da magia. A área da magia não pode se sobrepor à área de outra magia Proibição. Se você conjurar Proibição todos os dias por 30 dias no mesmo local, a magia permanece até ser dissipada e os componentes Materiais são consumidos na última conjuração."
   },
   {
     "id": "projecao-astral",
@@ -1132,7 +1132,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Projeta cópia ilusória com seus sentidos a até 800 km.",
-    "description": "Você cria uma cópia ilusória de si mesmo que dura enquanto a magia estiver ativa. A cópia pode surgir em qualquer lugar que você já tenha visto e que esteja no alcance da magia, ignorando obstáculos. A ilusão se parece e soa como você, mas é intangível. Se a ilusão sofrer qualquer dano, ela desaparece e a magia se encerra. Você pode ver através dos olhos da ilusão e ouvir através dos ouvidos dela, como se você estivesse no espaço dela. Com uma ação Usar Magia, você pode movê-la até 18 metros e fazer com que ela gesticule, fale e se comporte da maneira que desejar. Ela imita seus maneirismos perfeitamente. Interação física com a imagem revela sua natureza ilusória, já que objetos podem atravessá-la. Uma criatura que executa a ação Analisar para examinar a imagem pode determinar que se trata de uma ilusão com um teste bem-sucedido de Inteligência (Investigação) contra a CD para evitar sua magia. Se uma criatura perceber a ilusão, ela pode ver através da imagem, e qualquer som que a ilusão emita parece vago para essa criatura."
+    "description": "Você cria uma cópia ilusória de si mesmo que dura enquanto a magia estiver ativa. A cópia pode surgir em qualquer lugar que você já tenha visto e que esteja no alcance da magia, ignorando obstáculos. A ilusão se parece e soa como você, mas é intangível. Se a ilusão sofrer qualquer dano, ela desaparece e a magia se encerra. Você pode ver através dos olhos da ilusão e ouvir através dos ouvidos dela, como se você estivesse no espaço dela. Com uma ação Usar Magia, você pode movê-la até 18 metros e fazer com que ela gesticule, fale e se comporte da maneira que desejar. Ela imita seus maneirismos perfeitamente. Interação física com a imagem revela sua natureza lusória, já que objetos podem atravessá-la. Uma criatura que executa a ação Analisar para examinar a imagem pode determinar que se trata de uma ilusão com um teste bem-sucedido de Inteligência (Investigação) contra a CD para evitar sua magia. Se uma criatura perceber a ilusão, ela pode ver através da imagem, e qualquer som que a ilusão emita parece vago para essa criatura."
   },
   {
     "id": "protecao-contra-a-morte",
@@ -1306,7 +1306,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Remove veneno e podridão de comida/bebida em Esfera de 1,5 m.",
-    "description": "Você remove veneno e podridão de alimentos e bebidas não mágicos em uma Esfera de 1,5 metro de raio centrada em um ponto no alcance da magia."
+    "description": "Você remove veneno e podridão de alimentos e bebidas não mágicos em uma Esfera de 1,5 metro de raio centrada em um ponto no alcance da magia.\n\nUm pequenino Bruxo atinge um zumbi com o arco elétrico do Raio de Bruxa."
   },
   {
     "id": "queda-suave",
@@ -1331,7 +1331,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Desacelera queda de até 5 criaturas (18 m/rodada, sem dano ao pousar).",
-    "description": "Reação quando até 5 criaturas à vista caírem no alcance: desacelera a queda para 18 m/rodada e anula dano de queda ao pousar antes do fim."
+    "description": "Escolha até cinco criaturas em queda no alcance da magia. A taxa de queda de cada uma diminui para 18 metros por rodada até que a magia termine. Se uma criatura pousar antes do fim da magia, não sofre dano da queda e a magia se encerra para ela."
   },
   {
     "id": "raio-ardente",
@@ -1380,8 +1380,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Ataque 2d12 Elétrico + 1d12 automático com Ação Bônus (mesmo se errar!).",
-    "description": "Um feixe de energia crepitante é lançado em direção a uma criatura no alcance da magia, formando um arco sustentado de relâmpago entre você e o alvo. Realize um ataque mágico à distância contra ele. Em caso de acerto, o alvo sofre 2d12 pontos de dano Elétrico. Em cada um dos seus turnos posteriores, você pode executar uma ação Bônus para causar 1d12 pontos de dano Elétrico automaticamente ao alvo, mesmo que o primeiro ataque tenha falhado. A magia encerra se o alvo estiver fora do alcance da magia ou se tiver Cobertura Total em relação a você.",
-    "higherLevels": "O dano inicial aumenta em 1d12 para cada círculo de espaço de magia acima de 1.\n\nHELGE C BALZER Queda Suave Raio de Fogo Raio Guia Tempo de Conjuração: Ação Alcance: 36 metros Componentes: V, S Duração: Instantânea Tempo de Conjuração: Ação Alcance: 36 metros Componentes: V, S Duração: 1 rodada Você arremessa uma partícula de fogo em uma criatura ou objeto no alcance da magia. Realize um ataque mágico à distância contra o alvo. Em caso de acerto, o alvo sofre 1d10 pontos de dano Ígneo. Um objeto inflamável atingido por esta magia entra em combustão se não estiver sendo usado ou carregado. Aprimoramento de Truque. O dano aumenta em 1d10 quando você atinge os níveis 5 (2d10), 11 (3d10) e 17 (4d10).\n\nVocê lança um raio de luz em direção a uma criatura no alcance da magia. Realize um ataque mágico à distância contra o alvo. Em caso de acerto, ele sofre 4d6 pontos de dano Radiante, e a próxima jogada de ataque realizado contra ele antes do final do seu próximo turno tem Vantagem. Usando um Espaço de Magia de Círculo Superior. O dano aumenta em 1d6 pontos para cada círculo de espaço de magia acima de 1.\n\nRaio de Gelo"
+    "description": "Ataque mágico à distância causa 2d12 Elétrico. Nos turnos seguintes, use Ação Bônus para causar 1d12 Elétrico automático no alvo (mesmo se o ataque inicial falhou).",
+    "higherLevels": "O dano inicial aumenta em 1d12 para cada círculo acima do 1º."
   },
   {
     "id": "raio-de-fogo",
@@ -1404,8 +1404,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Ataque mágico à distância causa 1d10 Ígneo e incendeia inflamáveis.",
-    "description": "Você arremessa uma partícula de fogo em uma criatura ou objeto no alcance. Realize um ataque mágico à distância (1d10 Ígneo). Objetos inflamáveis desocupados entram em combustão.",
-    "higherLevels": "Aprimoramento de Truque: 2d10 (nível 5), 3d10 (nível 11) e 4d10 (nível 17)."
+    "description": "Você arremessa uma partícula de fogo em uma criatura ou objeto no alcance da magia. Realize um ataque mágico à distância contra o alvo. Em caso de acerto, o alvo sofre 1d10 pontos de dano Ígneo. Um objeto inflamável atingido por esta magia entra em combustão se não estiver sendo usado ou carregado.",
+    "higherLevels": "O dano aumenta em 1d10 quando você atinge os níveis 5 (2d10), 11 (3d10) e 17 (4d10)."
   },
   {
     "id": "raio-de-gelo",
@@ -1428,8 +1428,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Ataque 1d8 Gélido que reduz o Deslocamento em 3 m.",
-    "description": "Realize ataque mágico à distância: em acerto, 1d8 Gélido e Deslocamento reduzido em 3 m até o início do próximo turno.",
-    "higherLevels": "Aprimoramento de Truque: 2d8 (nível 5), 3d8 (nível 11) e 4d8 (nível 17)."
+    "description": "Um feixe congelante de luz azul-esbranquiçada parte em direção a uma criatura no alcance da magia. Realize um ataque mágico à distância contra o alvo. Se acertar, a criatura sofre 1d8 pontos de dano Gélido e seu Deslocamento é reduzido em 3 metros até o início do seu próximo turno.",
+    "higherLevels": "O dano aumenta em 1d8 quando você atinge os níveis 5 (2d8), 11 (3d8) e 17 (4d8)."
   },
   {
     "id": "raio-do-enfraquecimento",
@@ -1474,8 +1474,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Ataque 4d6 Radiante e dá Vantagem no próximo ataque contra o alvo.",
-    "description": "Ataque mágico à distância causa 4d6 Radiante e a próxima jogada de ataque contra o alvo antes do fim do seu próximo turno tem Vantagem.",
-    "higherLevels": "O dano aumenta em 1d6 para cada círculo acima do 1º."
+    "description": "Você lança um raio de luz em direção a uma criatura no alcance da magia. Realize um ataque mágico à distância contra o alvo. Em caso de acerto, ele sofre 4d6 pontos de dano Radiante, e a próxima jogada de ataque realizado contra ele antes do final do seu próximo turno tem Vantagem.",
+    "higherLevels": "O dano aumenta em 1d6 pontos para cada círculo de espaço de magia acima de 1."
   },
   {
     "id": "raio-lunar",
@@ -1498,8 +1498,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cilindro móvel (1,5 m raio × 12 m) causa 2d10 Radiante e reverte metamorfos.",
-    "description": "Um feixe congelante de luz azul-esbranquiçada parte em direção a uma criatura no alcance da magia. Realize um ataque mágico à distância contra o alvo. Se acertar, a criatura sofre 1d8 pontos de dano Gélido e seu Deslocamento é reduzido em 3 metros até o início do seu próximo turno.",
-    "higherLevels": "O dano aumenta em 1d8 quando você atinge os níveis 5 (2d8), 11 (3d8) e 17 (4d8)."
+    "description": "Um feixe prateado de luz pálida brilha em um Cilindro com 1,5 metro de raio e 12 metros de altura, centrado em um ponto no alcance da magia. Até que a magia termine, Meia-luz preenche o Cilindro, e você pode executar uma ação Usar Magia nos turnos subsequentes para mover o Cilindro até 18 metros. Quando o Cilindro surge, cada criatura em seu interior deve realizar uma salvaguarda de Constituição. Em caso de falha, a criatura sofre 2d10 pontos de dano Radiante e, se estiver multimorfada (como resultado da magia Polimorfia, por exemplo), reverte-se à sua forma verdadeira e não pode se multimorfar novamente até sair do Cilindro. Em caso de sucesso, a criatura recebe apenas metade do dano. Uma criatura também realiza essa salvaguarda quando a área da magia se move para o espaço dela, quando ela entra na área da magia ou quando encerra o próprio turno nela. A criatura realiza essa salvaguarda apenas uma vez por turno.",
+    "higherLevels": "O dano aumenta em 1d10 para cada círculo de espaço de magia acima de 2."
   },
   {
     "id": "raio-mistico",
@@ -1572,7 +1572,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Linha de 18 m × 1,5 m (1×/turno) causa 6d8 Radiante e Cega (SG CON).",
-    "description": "Lança feixe solar em Linha de 18 m × 1,5 m (e repete com ação Usar Magia). SG CON: 6d8 Radiante e Cego até o início do próximo turno (ou metade sem Cego)."
+    "description": "Você lança um feixe de luz em uma linha de 1,5 metro de largura e 18 metros de comprimento. Cada criatura na Linha realiza uma salvaguarda de Constituição. Se falhar, uma criatura sofre 6d8 pontos de dano Radiante e tem a condição Cego até o início do seu próximo turno. Em caso de sucesso, ela sofre apenas metade do dano. Até que a magia termine, você pode executar uma ação Usar Magia para criar uma nova Linha de radiância. Pela duração da magia, uma fagulha de radiância brilha acima de você. Ela emite Luz Plena em um raio de 9 metros e Meia-luz por mais 9 metros. Essa luz é a luz do sol."
   },
   {
     "id": "rajada-de-veneno",
@@ -1598,7 +1598,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "Ataque mágico à distância causa 1d12 de dano Venenoso.",
     "description": "Você projeta uma névoa tóxica em uma criatura no alcance da magia. Realize um ataque mágico à distância contra o alvo. Em caso de acerto, o alvo sofre 1d12 pontos de dano Venenoso.",
-    "higherLevels": "O dano aumenta em 1d12 quando você atinge os níveis 5 (2d12), 11 (3d12) e 17 (4d12). escolha do Mestre). Especial. O alvo é atingido por dois raios. Jogue duas vezes, jogando novamente quaisquer 8.\n\nUm anão teve um encontro infeliz com o raio anil da Rajada Prismática."
+    "higherLevels": "O dano aumenta em 1d12 quando você atinge os níveis 5 (2d12), 11 (3d12) e 17 (4d12)."
   },
   {
     "id": "rajada-prismatica",
@@ -1622,7 +1622,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cone de 18 m dispara raios aleatórios (1d8: 12d6 elemental, Petrifica ou bane).",
-    "description": "Criaturas no Cone de 18 m (SG DES) rolam 1d8 cada: 1–5 causam 12d6 (Ígneo/Ácido/Elétrico/Venenoso/Gélido); 6 Contido/Petrificado; 7 Cego/banimento planar; 8 atingido por 2 raios."
+    "description": "Oito raios luminosos partem de você em um Cone de 18 metros. Cada criatura no Cone realiza uma salvaguarda de Destreza. Para cada alvo, jogue 1d8 para determinar qual raio colorido o afeta, consultando a tabela Raios Prismáticos.\n\nRaios Prismáticos 1d8 Raio Vermelho. Se falhar: 12d6 pontos de dano Ígneo. Em caso de sucesso: metade do dano.\n\nLaranja. Se falhar: 12d6 pontos de dano Ácido. Em caso de sucesso: metade do dano.\n\nAmarelo. Se falhar: 12d6 pontos de dano Elétrico. Em caso de sucesso: metade do dano.\n\nVerde. Se falhar: 12d6 pontos de dano Venenoso. Em caso de sucesso: metade do dano.\n\nAzul. Se falhar: 12d6 pontos de dano Gélido. Em caso de sucesso: metade do dano.\n\nAnil. Se falhar: O alvo tem a condição Contido e realiza uma salvaguarda de Constituição no final de cada um dos turnos dele. Se bem-sucedido três vezes, a condição encerra. Se falhar três vezes, ele tem a condição Petrificado até ser liberado por um efeito como a magia Restauração Maior. Os sucessos e fracassos não precisam ser consecutivos; acompanhe ambos até que o alvo alcance três de um tipo. Violeta. Se falhar: O alvo tem a condição Cego e realiza uma salvaguarda de Sabedoria no início do seu próximo turno. Em uma salvaguarda bem-sucedida, a condição encerra. Se falhar, a condição encerra e a criatura se teleporta para outro plano de existência (à escolha do Mestre). Especial. O alvo é atingido por dois raios. Jogue duas vezes, jogando novamente quaisquer 8.\n\nUm anão teve um encontro infeliz com o raio anil da Rajada Prismática."
   },
   {
     "id": "receptaculo-arcano",
@@ -1645,7 +1645,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Guarda sua alma em recipiente para possuir Humanoides (SG CAR).",
-    "description": "Seu corpo entra em um estado catatônico enquanto sua alma se desprende dele e adentra o receptáculo que você utilizou como componente Material da magia. Enquanto sua alma habita o receptáculo, você percebe os arredores como se estivesse no espaço ocupado por ele. Você não pode se mover ou usar Reações. A única ação que pode realizar é projetar sua alma a até 30 metros do receptáculo, seja retornando ao seu corpo vivo (e encerrando a magia) ou tentando possuir um corpo Humanoide. Você pode tentar possuir qualquer criatura Humanoide a até 30 metros do seu alcance e que esteja à sua vista (criaturas protegidas pela magia Círculo Mágico ou Proteção contra o Bem e o Mal não podem ser possuídas). O alvo deve realizar uma salvaguarda de Carisma. Se falhar, a sua alma projeta-se do receptáculo para dentro do corpo do alvo, expulsando a alma dele, que agora fica aprisionada no receptáculo. Em caso de sucesso, o alvo resiste aos seus esforços para possuí-lo, e você não pode tentar novamente por 24 horas. Uma vez que possua o corpo de uma criatura, você a controla. Seus Pontos de Vida, Dados de Vida, Força, Destreza, Constituição, Deslocamento e sentidos são substituídos pelos da criatura. Por outro lado, você mantém suas estatísticas de jogo.\n\nEnquanto isso, a alma da criatura possuída pode perceber a partir do receptáculo usando seus próprios sentidos, mas ela não pode se mover e está Incapacitada. Enquanto estiver possuindo um corpo, você pode usar uma de suas ações para retornar do corpo do hospedeiro para o receptáculo, desde que este esteja a até 30 metros de distância, devolvendo a alma do hospedeiro ao corpo dela. Se o corpo do hospedeiro morrer enquanto você estiver nele, a criatura morre e você deve realizar uma salvaguarda de Carisma contra a CD do seu próprio atributo de conjuração. Em caso de sucesso, e se o receptáculo estiver a até 30 metros de distância, sua alma retorna a ele. Caso contrário, você morre. Se o receptáculo for destruído ou a magia terminar, sua alma retorna imediatamente ao seu corpo. Se o seu corpo estiver a mais de 30 metros de distância ou se ele estiver morto quando sua alma tentar retornar, você morre. Se a alma de outra criatura estiver no receptáculo quando ele for destruído, ela retorna ao corpo dela se este estiver vivo e a até 30 metros de distância. Caso contrário, a criatura morre. Quando a magia termina, o receptáculo é destruído."
+    "description": "Seu corpo entra em um estado catatônico enquanto sua alma se desprende dele e adentra o receptáculo que você utilizou como componente Material da magia. Enquanto sua alma habita o receptáculo, você percebe os arredores como se estivesse no espaço ocupado por ele. Você não pode se mover ou usar Reações. A única ação que pode realizar é projetar sua alma a até 30 metros do receptáculo, seja retornando ao seu corpo vivo (e encerrando a magia) ou tentando possuir um corpo Humanoide. Você pode tentar possuir qualquer criatura Humanoide a até 30 metros do seu alcance e que esteja à sua vista (criaturas protegidas pela magia Círculo Mágico ou Proteção contra o Bem e o Mal não podem ser possuídas) O alvo deve realizar uma salvaguarda de Carisma. Se falhar, a sua alma projeta-se do receptáculo para dentro do corpo do alvo, expulsando a alma dele, que agora fica aprisionada no receptáculo. Em caso de sucesso, o alvo resiste aos seus esforços para possuí-lo, e você não pode tentar novamente por 24 horas. Uma vez que possua o corpo de uma criatura, você a controla. Seus Pontos de Vida, Dados de Vida, Força, Destreza, Constituição, Deslocamento e sentidos são substituídos pelos da criatura. Por outro lado, você mantém suas estatísticas de jogo. e a Enquanto isso, a alma da criatura possuída pode perceber a partir do receptáculo usando seus próprios sentidos, mas ela não pode se mover e está Incapacitada. Enquanto estiver possuindo um corpo, você pode usar uma de suas ações para retornar do corpo do hospedeiro para o receptáculo, desde que este esteja a até 30 metros de distância, devolvendo a alma do hospedeiro ao corpo dela. Se o corpo do hospedeiro morrer enquanto você estiver nele, a criatura morre e você deve realizar uma salvaguarda de Carisma contra a CD do seu próprio atributo de conjuração. Em caso de sucesso, e se o receptáculo estiver a até 30 metros de distância, sua alma retorna a ele. Caso contrário, você morre. Se o receptáculo for destruído ou a magia terminar, sua alma retorna imediatamente ao seu corpo. Se o seu corpo estiver a mais de 30 metros de distância ou se ele estiver morto quando sua alma tentar retornar, você morre. Se a alma de outra criatura estiver no receptáculo quando ele for destruído, ela retorna ao corpo dela se este estiver vivo e a até 30 metros de distância. Caso contrário, a criatura morre. Quando a magia termina, o receptáculo é destruído."
   },
   {
     "id": "reencarnar",
@@ -1766,8 +1766,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Linha de 30 m × 1,5 m causa 8d6 Elétrico (SG DES).",
-    "description": "Cada criatura em uma Linha de 30 m × 1,5 m faz salvaguarda de Destreza, sofrendo 8d6 Elétrico se falhar ou metade em sucesso.",
-    "higherLevels": "O dano aumenta em 1d6 para cada círculo acima do 3º."
+    "description": "a Um relâmpago formando uma Linha de 30 metros de comprimento e 1,5 metro de largura dispara a partir de você em uma direção à sua escolha. Cada criatura na Linha realiza uma salvaguarda de Destreza, sofrendo 8d6 pontos de dano Elétrico se falhar ou metade desse dano em caso de sucesso.",
+    "higherLevels": "O dano aumenta em 1d6 para cada círculo de espaço de magia acima de 3."
   },
   {
     "id": "remeter",
@@ -1817,7 +1817,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Encerra maldições em criatura ou quebra sintonização com item amaldiçoado.",
-    "description": "Encerra todas as maldições em uma criatura ou objeto tocado (itens mágicos amaldiçoados apenas quebram a sintonização)."
+    "description": "Ao seu toque, todas as maldições que afetam uma criatura ou objeto se encerram. Se o objeto for um tem mágico amaldiçoado, a maldição permanece, mas a magia quebra a Sintonização do dono com o objeto, permitindo que ele seja removido ou descartado."
   },
   {
     "id": "repouso-tranquilo",
@@ -1869,7 +1869,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Conserta uma única ruptura ou rasgo de até 30 cm em um objeto.",
-    "description": "Repara uma ruptura ou rasgo (até 30 cm) sem deixar vestígios. Conserta fisicamente itens mágicos sem restaurar sua magia."
+    "description": "Magias como Caminhar Sobre as Águas e Respirar na Água auxiliam viagens a reinos aquáticos.\n\nEssa magia repara uma única ruptura ou rasgo em um objeto que você tocar, como um elo de corrente quebrado, partes de uma chave partida, uma capa rasgada ou um odre furado. Se a ruptura ou rasgo não ultrapassar 30 centímetros em qualquer dimensão, ela é reparada sem deixar vestígios do dano anterior. Essa magia pode reparar fisicamente um item mágico, mas não pode restaurar a magia de tal objeto."
   },
   {
     "id": "repreensao-diabolica",
@@ -1915,7 +1915,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Reduz em 1d4 o dano sofrido de um tipo escolhido (1×/turno).",
-    "description": "Magias como Caminhar Sobre as Águas e Respirar na Água auxiliam viagens a reinos aquáticos.\n\nEssa magia repara uma única ruptura ou rasgo em um objeto que você tocar, como um elo de corrente quebrado, partes de uma chave partida, uma capa rasgada ou um odre furado. Se a ruptura ou rasgo não ultrapassar 30 centímetros em qualquer dimensão, ela é reparada sem deixar vestígios do dano anterior. Essa magia pode reparar fisicamente um item mágico, mas não pode restaurar a magia de tal objeto."
+    "description": "Você toca uma criatura voluntária e escolhe um tipo de dano: Ácido, Contundente, Cortante, Elétrico, Gélido, Ígneo, Necrótico, Perfurante, Radiante, Trovejante ou Venenoso. Quando a criatura sofre dano do tipo escolhido antes que a magia termine, a criatura reduz o dano total sofrido em 1d4 pontos. Uma criatura pode se beneficiar desta magia apenas uma vez por turno."
   },
   {
     "id": "respirar-na-agua",
@@ -1989,7 +1989,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Revive morto há até 200 anos (mesmo sem corpo!).",
-    "description": "Você toca uma criatura morta há no máximo 200 anos e que morreu por qualquer motivo, exceto velhice. A criatura retorna à vida com todos os seus Pontos de Vida. Esta magia fecha todas as feridas, neutraliza qualquer veneno, cura todos os contágios mágicos e elimina quaisquer maldições afetando a criatura quando ela morreu. A magia substitui órgãos e membros danificados ou ausentes. Se a criatura era Morto-Vivo, ela é restaurada à sua forma não Morta-Viva. A magia pode criar um novo corpo se o original não existir mais; nesse caso, você deve pronunciar o nome da criatura. A criatura então aparece em um espaço desocupado à sua escolha, a até 3 metros de você."
+    "description": "Você toca uma criatura morta há no máximo 200 anos e que morreu por qualquer motivo, exceto velhice. A criatura retorna à vida com todos os seus Pontos de Vida. Esta magia fecha todas as feridas, neutraliza qualquer veneno, cura todos os contágios mágicos e elimina quaisquer maldições afetando a criatura quando ela morreu. A magia substitui órgãos e membros danifie cados ou ausentes. Se a criatura era Morto-Vivo, ela é restaurada à sua forma não Morta-Viva. A magia pode criar um novo corpo se o original não existir mais; nesse caso, você deve pronunciar o nome da criatura. A criatura então aparece em um espaço desocupado à sua escolha, a até 3 metros de você."
   },
   {
     "id": "restauracao-maior",
@@ -2016,7 +2016,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Remove Exaustão, Enfeitiçado, Petrificado, maldição ou redução de atributo/PV máx.",
-    "description": "Remove um efeito do alvo: 1 nível de Exaustão, Enfeitiçado ou Petrificado, uma maldição/sintonização amaldiçoada, redução de atributo ou redução de PV máximos."
+    "description": "Você toca uma criatura e magicamente remove um dos seguintes efeitos:\n\n• 1 nível de Exaustão • A condição Enfeitiçado ou Petrificado • Uma maldição, incluindo a Sintonização do alvo com um item mágico amaldiçoado • Qualquer redução em um dos valores de atributo do alvo • Qualquer redução nos Pontos de Vida máximos do alvo Um Druida humano conjura Restauração Menor para aliviar o sofrimento de um amigo que foi envenenado em batalha."
   },
   {
     "id": "restauracao-menor",
@@ -2066,7 +2066,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Usa a ação Correr como Ação Bônus agora e nos turnos seguintes.",
-    "description": "Você executa a ação Correr e, até a magia terminar, pode executá-la novamente como uma Ação Bônus."
+    "description": "Você executa a ação Correr e, até que a magia termine, pode executar essa ação novamente como uma Ação Bônus.\n\nUm Clérigo humano conjura Reviver os Mortos para trazer um camarada caído de volta à vida."
   },
   {
     "id": "reviver-os-mortos",
@@ -2091,7 +2091,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Revive criatura morta há até 10 dias com 1 PV.",
-    "description": "Revive criatura morta há até 10 dias (não Morto-Vivo, corpo completo) com 1 PV. Aplica −4 em Testes de D20 (reduzido em 1 por Descanso Longo)."
+    "description": "Com um toque, você revive uma criatura morta, se tiver falecido há no máximo 10 dias e não era um Morto-Vivo quando morreu. A criatura retorna à vida com 1 Ponto de Vida. Esta magia também neutraliza quaisquer venenos que afetavam a criatura no momento da morte. Esta magia fecha todas as feridas fatais, mas não restaura membros ou partes do corpo faltantes. Se a criatura estiver sem partes do corpo ou órgãos essenciais para sua sobrevivência — como a cabeça, por exemplo — a magia falha automaticamente. Voltar à vida é um processo difícil. O alvo sofre uma penalidade de −4 em Testes de D20. Sempre que o alvo completar um Descanso Longo, a penalidade é reduzida em 1 até se tornar 0."
   },
   {
     "id": "revivificar",
@@ -2215,8 +2215,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cubo de 1,5–30 m bloqueia som, visão, Adivinhação e teleporte.",
-    "description": "Você torna uma área no alcance da magia magicamente segura. A área é um Cubo que pode ter de 1,5 metro a 30 metros de lado. A magia permanece pela duração. Ao conjurar a magia, você determina o tipo de proteção que a magia oferece, escolhendo qualquer uma das seguintes propriedades: • O som não pode atravessar a barreira na borda da área protegida. • A barreira da área protegida aparece escura e enevoada, impedindo a visão (incluindo Visão no Escuro) através dela. • Sensores criados por magias de Adivinhação não podem aparecer dentro da área protegida nem atravessar a barreira em seu perímetro. • Criaturas na área não podem ser alvo de magias de Adivinhação. • Nada pode se teleportar para dentro ou fora da área protegida. • Viagens planares são bloqueadas dentro da área protegida. Conjurar essa magia no mesmo local todos os dias por 365 dias faz com que a magia dure até ser dissipada.",
-    "higherLevels": "Você pode aumentar o tamanho do Cubo em 30 metros para cada círculo de espaço de magia acima de 4.\n\nSaraivada de Espinhos Servo Invisível Tempo de Conjuração: Ação Bônus, que você realiza imediatamente após atingir uma criatura com um ataque com arma à Distância Alcance: Pessoal Componentes: V Duração: Instantânea Tempo de Conjuração: Ação ou Ritual Alcance: 18 metros Componentes: V, S, M (um pedaço de barbante e de madeira)"
+    "description": "Você torna uma área no alcance da magia magicamente segura. A área é um Cubo que pode ter de 1,5 metro a 30 metros de lado. A magia permanece pela duração. Ao conjurar a magia, você determina o tipo de proteção que a magia oferece, escolhendo qualquer uma das seguintes propriedades:\n\n• O som não pode atravessar a barreira na borda da área protegida. • A barreira da área protegida aparece escura e enevoada, impedindo a visão (incluindo Visão no Escuro) através dela. • Sensores criados por magias de Adivinhação não podem aparecer dentro da área protegida nem atravessar a barreira em seu perímetro. • Criaturas na área não podem ser alvo de magias de Adivinhação. • Nada pode se teleportar para dentro ou fora da área protegida. • Viagens planares são bloqueadas dentro da área protegida.\n\nConjurar essa magia no mesmo local todos os dias por 365 dias faz com que a magia dure até ser dissipada.",
+    "higherLevels": "Você pode aumentar o tamanho do Cubo em 30 metros para cada círculo de espaço de magia acima de 4."
   },
   {
     "id": "saraivada-de-espinhos",
@@ -2238,8 +2238,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Chuva de espinhos causa 1d10 Perfurante no alvo e em 1,5 m (SG DES).",
-    "description": "Logo após acertar com ataque à distância, o alvo e criaturas a até 1,5 m fazem salvaguarda de Destreza sofrendo 1d10 Perfurante (ou metade).",
-    "higherLevels": "O dano aumenta em 1d10 para cada círculo acima do 1º."
+    "description": "Ao atingir uma criatura, essa magia faz surgir uma chuva de espinhos a partir da sua arma à distância ou munição. O alvo e cada criatura em um raio de 1,5 metro devem realizar uma salvaguarda de Destreza, sofrendo 1d10 pontos de dano perfurante se falharem ou metade desse dano em caso de sucesso.",
+    "higherLevels": "O dano aumenta em 1d10 para cada círculo de espaço de magia acima de 1."
   },
   {
     "id": "semiplano",
@@ -2263,7 +2263,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cria porta para sala extradimensional de 9×9×9 m (ou reconecta a anterior).",
-    "description": "Você cria uma porta Média de sombras em uma superfície sólida e plana à sua vista e no alcance da magia. Essa porta pode ser aberta e fechada, levando a uma sala vazia de 9 metros em cada dimensão, feita de madeira ou pedra à sua escolha, em semiplano. Quando a magia termina, a porta desaparece e os objetos dentro do semiplano permanecem nele. Qualquer criatura dentro dele também permanece nele, a menos que escolha passar pela porta enquanto ela desaparece, saindo com a condição Caído e nos espaços desocupados mais próximos do espaço que a porta ocupava anteriormente. Ao conjurar esta magia, você pode criar um novo semiplano ou conectar a porta de sombras a um semiplano que você criou em uma conjuração anterior desta magia. Além disso, se souber a natureza e o conteúdo de um semiplano criado por outra criatura com esta magia, você pode conectar a porta de sombras a esse semiplano."
+    "description": "Você cria uma porta Média de sombras em uma superfície sólida e plana à sua vista e no alcance da magia. Essa porta pode ser aberta e fechada, levando a uma sala vazia de 9 metros em cada dimensão, feita de madeira ou pedra à sua escolha, em semiplano. Quando a magia termina, a porta desaparece e os objetos dentro do semiplano permanecem nele. Qualquer criatura dentro dele também permanece nele, a menos que escolha passar pela porta enquanto ela desaparece, saindo com a condição Caído e nos espaços desocupados mais próximos do espaço que a porta ocupava anteriormente. Ao conjurar esta magia, você pode criar um novo semiplano ou conectar a porta de sombras a um semiplano que você criou em uma conjuração anterior desta magia Além disso, se souber a natureza e o conteúdo de um semiplano criado por outra criatura com esta magia, você pode conectar a porta de sombras a esse semiplano."
   },
   {
     "id": "sentido-feral",
@@ -2311,7 +2311,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Força invisível (CA 10, 1 PV, FOR 2) realiza tarefas simples.",
-    "description": "Cria servo invisível comandado com Ação Bônus (move até 4,5 m e interage com um objeto; encerra se ficar a mais de 18 m de você) para limpar, buscar, dobrar, servir e interagir com objetos simples. Não ataca."
+    "description": "Esta magia cria uma força Invisível, sem mente, disforme e Média que executa tarefas simples ao seu comando até que a magia termine. O servo nasce em um espaço desocupado no chão no alcance da magia. Ele tem CA 10, 1 Ponto de Vida e Força 2, e não pode atacar. Se ele é reduzido a 0 Pontos de Vida, a magia encerra. Uma vez em cada um de seus turnos como uma Ação Bônus, você pode comandar mentalmente o servo a se mover até 4,5 metros e interagir com um objeto. O servo pode realizar tarefas simples que um humano poderia fazer, como buscar coisas, limpar, consertar, dobrar roupas, acender fogueiras, servir comida e bebidas. Depois de dar o comando, o servo executa a tarefa da melhor forma possível até que conclua a tarefa e, em seguida, aguarda seu próximo comando. Ao ordenar ao servo que realize uma tarefa que o mova a mais de 18 metros de distância de você, a magia se encerra."
   },
   {
     "id": "sexto-sentido",
@@ -2387,7 +2387,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Glifo mortal em Esfera 18 m: Atordoamento, Discórdia, Dor, Medo, Morte (10d10) ou Sono.",
-    "description": "Você inscreve um glifo prejudicial em uma superfície (como uma seção do chão ou parede) ou dentro de um objeto que pode ser fechado (como um livro ou baú). O glifo pode cobrir uma área não superior a 3 metros de diâmetro. Se você escolher um objeto, ele deve permanecer no lugar; se for movido a mais de 3 metros de onde você conjurou esta magia, o glifo é quebrado e a magia se encerra sem ser acionada. O glifo é quase imperceptível e requer um teste bem-sucedido de Sabedoria (Percepção) contra a CD para evitar sua magia para ser notado. Quando inscreve o glifo, você define seu gatilho e escolhe qual efeito o símbolo possui: Atordoamento, Discórdia, Dor, Medo, Morte ou Sono. Cada um é explicado abaixo. Defina o Gatilho. Você decide o que aciona o glifo quando conjura a magia. Para glifos inscritos em uma superfície, os gatilhos comuns incluem tocar ou ficar em pé sobre o glifo, remover outro objeto que o cubra, aproximar-se a uma certa distância ou manipular o objeto que o contém. Para glifos inscritos em um objeto, os gatilhos comuns incluem abrir esse objeto ou ver o glifo. Você pode ajustar o gatilho para que apenas criaturas de certos tipos o ativem (por exemplo, o glifo pode ser definido para afetar Aberrações). Você também pode definir condições para criaturas que não acionam o glifo, como aquelas que dizem uma determinada senha. Uma vez acionado, o glifo brilha, preenchendo uma Esfera de 18 metros de raio com Meia-Luz por 10 minutos, após os quais a magia termina. Cada criatura na Esfera quando o glifo é ativado é alvo de seu efeito, assim como uma criatura que entra na Esfera pela primeira vez em um turno ou termina o turno nela. Uma criatura é atingida apenas uma vez por turno. Atordoamento. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Atordoado por 1 minuto. Discórdia. Cada alvo realiza uma salvaguarda de Sabedoria. Se falhar, um alvo discute com outras criaturas por 1 minuto. Durante esse tempo, é incapaz de se comunicar efetivamente e tem Desvantagem em jogadas de ataque e testes de atributo. Dor. Cada alvo deve ser bem-sucedido em uma salvaguarda de Constituição ou tem a condição Incapacitado por 1 minuto. Medo. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Amedrontado por 1 minuto. Enquanto Amedrontado, o alvo deve se mover pelo menos 9 metros para longe do glifo em cada um dos turnos dele, se possível. Morte. Cada alvo realiza uma salvaguarda de Constituição, sofrendo 10d10 pontos de dano Necrótico se falhar, ou metade desse dano em caso de sucesso. Sono. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Inconsciente por 10 minutos. Uma criatura desperta se sofrer dano ou se alguém executar uma ação para sacudi-la."
+    "description": "Você inscreve um glifo prejudicial em uma superfície (como uma seção do chão ou parede) ou dentro de um objeto que pode ser fechado (como um livro ou baú). O glifo pode cobrir uma área não superior a 3 metros de diâmetro. Se você escolher um objeto, ele deve permanecer no lugar; se for movido a mais de 3 metros de onde você conjurou esta magia, o glifo é quebrado e a magia se encerra sem ser acionada. O glifo é quase imperceptível e requer um teste bem-sucedido de Sabedoria (Percepção) contra a CD para evitar sua magia para ser notado. Quando inscreve o glifo, você define seu gatilho e escolhe qual efeito o símbolo possui: Atordoamento, Discórdia, Dor, Medo, Morte ou Sono. Cada um é explicado abaixo. Defina o Gatilho. Você decide o que aciona o glifo quando conjura a magia. Para glifos inscritos em uma superfície, os gatilhos comuns incluem tocar ou ficar em pé sobre o glifo, remover outro objeto que o cubra, aproximar-se a uma certa distância ou manipular o objeto que o contém. Para glifos inscritos em um objeto, os gatilhos comuns incluem abrir esse objeto ou ver o glifo. Você pode ajustar o gatilho para que apenas criaturas de certos tipos o ativem (por exemplo, o glifo pode ser definido para afetar Aberrações). Você também pode definir condições para criaturas que não acionam o glifo, como aquelas que dizem uma determinada senha. Uma vez acionado, o glifo brilha, preenchendo uma Esfera de 18 metros de raio com Meia-Luz por 10 minutos, após os quais a magia termina. Cada criatura na Esfera quando o glifo é ativado é alvo de seu efeito, assim como uma criatura que entra na Esfera pela primeira vez em um turno ou termina o turno nela. Uma criatura é atingida apenas uma vez por turno. Atordoamento. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Atordoado por 1 minuto. Discórdia. Cada alvo realiza uma salvaguarda de Sabedoria. Se falhar, um alvo discute com outras criaturas por 1 minuto. Durante esse tempo, é incapaz de se comunicar efetivamente e tem Desvantagem em jogadas de ataque e testes de atributo. Dor. Cada alvo deve ser bem-sucedido em uma salvaguarda de Constituição ou tem a condição Incapacitado por 1 minuto. Medo. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Amedrontado por 1 minuto. Enquanto Amedrontado, o alvo deve o e e a e e se mover pelo menos 9 metros para longe do glifo em cada um dos turnos dele, se possível. Morte. Cada alvo realiza uma salvaguarda de Constituição, sofrendo 10d10 pontos de dano Necrótico se falhar, ou metade desse dano em caso de sucesso. Sono. Cada alvo deve ser bem-sucedido em uma salvaguarda de Sabedoria ou tem a condição Inconsciente por 10 minutos. Uma criatura desperta se sofrer dano ou se alguém executar uma ação para sacudi-la."
   },
   {
     "id": "similaridade",
@@ -2411,7 +2411,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Disfarça ilusoriamente qualquer número de criaturas no alcance por 8 h.",
-    "description": "Você dá uma aparência ilusória a cada criatura à sua escolha à sua vista e no alcance da magia. Um alvo involuntário pode realizar uma salvaguarda de Carisma e, se for bem-sucedido, não é afetado por esta magia. Você pode dar a mesma aparência ou aparências diferentes aos alvos. A magia pode alterar a aparência dos corpos e equipamentos dos alvos, fazendo com que cada criatura pareça até 30 centímetros mais alta ou mais baixa e mais pesada ou mais leve. A nova aparência deve manter os aspectos básicos de membros do corpo do alvo, mas o restante da ilusão fica a seu critério. Os efeitos permanecem pela duração da magia. As mudanças causadas por esta magia falham mediante uma inspeção física. Por exemplo, se você usar a magia para adicionar um chapéu ao traje de uma criatura, objetos passam através do chapéu. Uma criatura que executa a ação Analisar para examinar um alvo pode realizar um teste de Inteligência (Investigação) contra a CD para evitar sua magia. Em caso de sucesso, a criatura percebe que o alvo está disfarçado."
+    "description": "Você dá uma aparência ilusória a cada criatura à sua escolha à sua vista e no alcance da magia. Um alvo nvoluntário pode realizar uma salvaguarda de Carisma e, se for bem-sucedido, não é afetado por esta magia. Você pode dar a mesma aparência ou aparências diferentes aos alvos. A magia pode alterar a aparência dos corpos e equipamentos dos alvos, fazendo com que cada criatura pareça até 30 centímetros mais alta ou mais baixa e mais pesada ou mais leve. A nova aparência deve manter os aspectos básicos de membros do corpo do alvo, mas o restante da ilusão fica a seu critério. Os efeitos permanecem pela duração da magia. As mudanças causadas por esta magia falham mediante uma inspeção física. Por exemplo, se você usar a magia para adicionar um chapéu ao traje de uma criatura, objetos passam através do chapéu. Uma criatura que executa a ação Analisar para examinar um alvo pode realizar um teste de Inteligência (Investigação) contra a CD para evitar sua magia. Em caso de sucesso, a criatura percebe que o alvo está disfarçado."
   },
   {
     "id": "simulacro",
@@ -2434,7 +2434,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cria duplicata de neve/gelo (Constructo, metade dos PV, não conjura Simulacro).",
-    "description": "Você cria uma duplicata ilusória de uma Fera ou Humanoide que esteja a até 3 metros de você durante toda a conjuração da magia. Você encerra a conjuração tocando tanto a criatura quanto uma pilha de gelo ou neve do mesmo tamanho da criatura, e a pilha se transforma na duplicata, que é uma criatura. A duplicata utiliza as estatísticas da criatura original no momento da conjuração, exceto que ela é um Constructo, seus Pontos de Vida máximos são reduzidos pela metade e ela não pode conjurar esta magia. A duplicata é Amigável a você e às criaturas que você escolher. Ele obedece aos seus comandos e age no seu turno durante o combate e não pode adquirir níveis, nem realizar Descansos Curtos ou Longos. Se a duplicata sofrer dano, a única forma de restaurar seus Pontos de Vida é repará-la durante um Descanso Longo, no qual você deve gastar componentes no valor de 100 PO por Ponto de Vida restaurado e deve permanecer a até 1,5 metro de você para ser reparada. A duplicata dura até ser reduzida a 0 Pontos de Vida, momento em que ela retorna a ser neve e derrete. Se você conjurar esta magia novamente, qualquer duplicata criada anteriormente por esta magia é destruída instantaneamente."
+    "description": "Você cria uma duplicata ilusória de uma Fera ou Humanoide que esteja a até 3 metros de você durante toda a conjuração da magia. Você encerra a conjuração tocando tanto a criatura quanto uma pilha de gelo ou neve do mesmo tamanho da criatura, e a pilha se transforma na duplicata, que é uma criatura. A duplicata utiliza as estatísticas da criatura original no momento da conjuração, exceto que ela é um Constructo, seus Pontos de Vida máximos são reduzidos pela metade e ela não pode conjurar esta magia. A duplicata é Amigável a você e às criaturas que você escolher. Ele obedece aos seus comandos e age no seu turno durante o combate e não pode adquirir níveis, nem realizar Descansos Curtos ou Longos. Se a duplicata sofrer dano, a única forma de restaurar seus Pontos de Vida é repará-la durante um Descanso Longo, no qual você deve gastar componentes no valor de 100 PO por Ponto de Vida restaurado e deve permanecer a até 1,5 metro de você para ser reparada. A duplicata dura até ser reduzida a 0 Pontos de Vida momento em que ela retorna a ser neve e derrete. Se você conjurar esta magia novamente, qualquer duplicata criada anteriormente por esta magia é destruída instantaneamente."
   },
   {
     "id": "simular-morte",
@@ -2482,7 +2482,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Vantagem em SG SAB/Morte e qualquer cura aplicada é sempre máxima.",
-    "description": "Escolha qualquer número de criaturas no alcance da magia. Pela duração da magia, cada alvo tem Vantagem em salvaguardas de Sabedoria e Salvaguarda contra Morte e recupera o número de Pontos de Vida máximos possíveis de qualquer cura.\n\nSe o alvo estiver dormindo, o mensageiro aparece nos sonhos do alvo e pode conversar com ele enquanto ele permanecer dormindo, pela duração da magia. O mensageiro também pode moldar o ambiente do sonho, criando paisagens, objetos e outras imagens. O mensageiro pode emergir do transe a qualquer momento, encerrando a magia. O alvo se lembra do sonho perfeitamente ao acordar. Se o alvo estiver acordado quando você conjurar a magia, o mensageiro sabe disso e pode encerrar o transe (e a magia) ou esperar que o alvo durma, momento em que o mensageiro entra nos sonhos do alvo. Você pode tornar o mensageiro aterrorizante para o alvo. Se você fizer isso, o mensageiro pode entregar uma mensagem de no máximo dez palavras e, em seguida, o alvo realiza uma salvaguarda de Sabedoria. Se falhar, o alvo não recebe nenhum benefício do descanso e sofre 3d6 pontos de dano Psíquico quando acordar."
+    "description": "Escolha qualquer número de criaturas no alcance da magia. Pela duração da magia, cada alvo tem Vantagem em salvaguardas de Sabedoria e Salvaguarda contra Morte e recupera o número de Pontos de Vida máximos possíveis de qualquer cura."
   },
   {
     "id": "sonho",
@@ -2507,7 +2507,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Entra nos sonhos de alguém no mesmo plano (pode dar pesadelo 3d6 Psíquico).",
-    "description": "Um mensageiro em transe molda e conversa no sonho de um alvo conhecido. Pode torná-lo aterrorizante (SG SAB: sem descanso e 3d6 Psíquico)."
+    "description": "Você tem como alvo uma criatura que você conhece no mesmo plano de existência. Você ou uma criatura voluntária que você toca entra em um estado de transe para agir como um mensageiro dos sonhos. Enquanto estiver em transe, o mensageiro está Incapacitado e tem Deslocamento 0. e Se o alvo estiver dormindo, o mensageiro aparece nos sonhos do alvo e pode conversar com ele enquanto ele permanecer dormindo, pela duração da magia. O mensageiro também pode moldar o ambiente do sonho, criando paisagens, objetos e outras imagens. O mensageiro pode emergir do transe a qualquer momento, encerrando a magia. O alvo se lembra do sonho perfeitamente ao acordar. Se o alvo estiver acordado quando você conjurar a magia, o mensageiro sabe disso e pode encerrar o transe (e a magia) ou esperar que o alvo durma, momento em que o mensageiro entra nos sonhos do alvo. Você pode tornar o mensageiro aterrorizante para o alvo. Se você fizer isso, o mensageiro pode entregar uma mensagem de no máximo dez palavras e, em seguida, o alvo realiza uma salvaguarda de Sabedoria. Se falhar, o alvo não recebe nenhum benefício do descanso e sofre 3d6 pontos de dano Psíquico quando acordar."
   },
   {
     "id": "sono",
@@ -2556,8 +2556,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Concede sopro em Cone 4,5 m (3d6 elemental, SG DES) usando Usar Magia.",
-    "description": "Alvo voluntário escolhe Ácido, Elétrico, Gélido, Ígneo ou Venenoso e pode exalar Cone de 4,5 m (Usar Magia) causando 3d6 (SG Destreza ou metade).",
-    "higherLevels": "O dano aumenta em 1d6 para cada círculo acima do 2º."
+    "description": "Você toca uma criatura voluntária e escolhe Ácido, Elétrico, Gélido, Ígneo ou Venenoso. Até que a magia termine, o alvo pode executar uma ação Usar Magia para exalar um Cone de 4,5 metros. Cada criatura nessa área realiza uma salvaguarda de Destreza, sofrendo 3d6 pontos de dano do tipo escolhido se falhar, ou metade desse dano em caso de sucesso.",
+    "higherLevels": "O dano aumenta em 1d6 para cada círculo de espaço de magia acima de 2."
   },
   {
     "id": "sugestao",
@@ -2635,7 +2635,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Causa 10d12 Psíquico e impede conjuração/Usar Magia (SG INT).",
-    "description": "Alvo faz salvaguarda de Inteligência: se falhar, sofre 10d12 Psíquico e não pode conjurar magias ou executar Usar Magia (repete a cada 30 dias; Cura Completa/Desejo/Restauração Maior encerra)."
+    "description": "Você sobrecarrega a mente de uma criatura à sua vista e no alcance da magia. O alvo realiza uma salvaguarda de Inteligência. Se falhar, o alvo sofre 10d12 pontos de dano Psíquico e não pode conjurar magias ou executar a ação Usar Magia. Ao final de cada 30 dias, o alvo repete a salvaguarda, encerrando o efeito em caso de sucesso. O efeito também pode ser encerrado pela magia Cura Completa, Desejo ou Restauração Maior. Em uma salvaguarda bem-sucedida, o alvo recebe apenas metade do dano."
   },
   {
     "id": "sussurros-dissonantes",
@@ -2657,7 +2657,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Causa 3d6 Psíquico e força o alvo a fugir usando Reação (SG SAB).",
-    "description": "Uma criatura à sua escolha à sua vista no alcance da magia escuta uma melodia dissonante na mente. O alvo deve realizar uma salvaguarda de Sabedoria. Se falhar, sofre 3d6 pontos de dano Psíquico e deve usar imediatamente a Reação, se disponível, para se mover o mais longe possível de você, usando a rota mais segura. Em caso de sucesso, o alvo sofre apenas metade do dano.",
+    "description": "Uma criatura à sua escolha à sua vista no alcance da magia escuta uma melodia dissonante na mente. O alvo deve realizar uma salvaguarda de Sabedoria. Se falhar, sofre 3d6 pontos de dano Psíquico e deve usar imediatamente a Reação, se disponível, para se mover o mais onge possível de você, usando a rota mais segura. Em caso de sucesso, o alvo sofre apenas metade do dano.",
     "higherLevels": "O dano aumenta em 1d6 pontos para cada círculo de espaço de magia acima de 1."
   },
   {
@@ -2683,7 +2683,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "1d6 Psíquico e −1d4 na próxima salvaguarda do alvo (SG INT).",
     "description": "Você tenta fragmentar temporariamente a mente de uma criatura à sua vista e no alcance da magia. O alvo deve ser bem-sucedido em uma salvaguarda de Inteligência ou sofre 1d6 pontos de dano Psíquico e subtrai 1d4 da próxima salvaguarda que realizar antes do final do seu próximo turno.",
-    "higherLevels": "O dano aumenta em 1d6 quando você atinge os níveis 5 (2d6), 11 (3d6) e 17 (4d6).\n\nTaumaturgia Telecinese Tempo de Conjuração: Ação Alcance: 9 metros Componentes: V Duração: Até 1 minuto Tempo de Conjuração: Ação Alcance: 18 metros Componentes: V, S Duração: Concentração, até 10 minutos Você conjura uma pequena maravilha mágica no alcance da magia, criando um dos efeitos abaixo. Se usar esta magia várias vezes, pode ter até três efeitos de 1 minuto ativos simultaneamente. Manipular Fogo. Você faz com que as chamas pisquem, iluminem, escureçam ou mudem de cor por 1 minuto. Mão Invisível. Você faz instantaneamente com que uma porta ou janela destrancada se abra ou se feche. Olhos Alterados. Você altera a aparência dos seus olhos por 1 minuto. Som Fantasmagórico. Você cria um som instantâneo que se origina em um ponto à sua escolha no alcance da magia, como um estrondo de trovão, o grito de um corvo ou sussurros sinistros. Voz Retumbante. Sua voz aumenta até três vezes mais do que o normal por 1 minuto. Pela duração da magia, você tem Vantagem em testes de Carisma (Intimidação). Tremores. Você causa tremores inofensivos no chão por 1 minuto.\n\nVocê adquire a capacidade de mover ou manipular criaturas ou objetos através do pensamento. Ao conjurar a magia e como uma ação Usar Magia em seus turnos posteriores antes que a magia termine, você pode exercer sua vontade sobre uma criatura ou objeto à sua vista e no alcance da magia, causando o efeito apropriado abaixo. Você pode afetar o mesmo alvo rodada após rodada ou escolher um novo a qualquer momento. Se você trocar de alvo, o alvo anterior não é mais afetado pela magia. Criatura. Você pode tentar mover uma criatura Enorme ou menor. O alvo deve ser bem-sucedido em uma salvaguarda de Força, ou você move o alvo até 9 metros em qualquer direção no alcance da magia. Até o final do seu próximo turno, a criatura tem a condição Contido e, se você a levantar no ar, ela fica suspensa, entra em queda no final do seu próximo turno, a menos que você use essa opção novamente e ela falhe na salvaguarda. Objeto. Você pode tentar mover um objeto Enorme ou menor. Se o objeto não estiver sendo usado ou carregado, você o move automaticamente até 9 metros em qualquer direção no alcance da magia. Se o objeto estiver sendo usado ou carregado por uma criatura, essa criatura deve ser bem-sucedida em uma salvaguarda de Força, ou você empurra o objeto para longe e o move até 9 metros em qualquer direção no alcance da magia. Você pode exercer um controle preciso sobre objetos com sua pegada telecinética, como manipular uma ferramenta simples, abrir uma porta ou um recipiente, guardar ou retirar um item de um recipiente aberto, ou"
+    "higherLevels": "O dano aumenta em 1d6 quando você atinge os níveis 5 (2d6), 11 (3d6) e 17 (4d6)."
   },
   {
     "id": "taumaturgia",
@@ -2705,7 +2705,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Pequenas maravilhas (voz 3× + Vantagem Intimidação, chamas, portas, tremores).",
-    "description": "Cria até 3 efeitos simultâneos de 1 minuto: Manipular Fogo, Mão Invisível (abre/fecha porta/janela), Olhos Alterados, Som Fantasmagórico, Voz Retumbante (Vantagem em Intimidação) ou Tremores."
+    "description": "Você conjura uma pequena maravilha mágica no alcance da magia, criando um dos efeitos abaixo. Se usar esta magia várias vezes, pode ter até três efeitos de 1 minuto ativos simultaneamente. Manipular Fogo. Você faz com que as chamas pisquem iluminem, escureçam ou mudem de cor por 1 minuto. Mão Invisível. Você faz instantaneamente com que uma porta ou janela destrancada se abra ou se feche. Olhos Alterados. Você altera a aparência dos seus olhos por 1 minuto. Som Fantasmagórico. Você cria um som instantâneo que se origina em um ponto à sua escolha no alcance da magia, como um estrondo de trovão, o grito de um corvo ou sussurros sinistros. Voz Retumbante. Sua voz aumenta até três vezes mais do que o normal por 1 minuto. Pela duração da magia, você tem Vantagem em testes de Carisma (Intimidação). Tremores. Você causa tremores inofensivos no chão por 1 minuto."
   },
   {
     "id": "teia",
@@ -2752,7 +2752,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Move criatura (Contida) ou objeto Enorme até 9 m com a mente.",
-    "description": "A cada turno (Usar Magia), mova criatura Enorme ou menor até 9 m (SG FOR; falha impõe Contido e suspende no ar) ou objeto Enorme ou menor até 9 m."
+    "description": "Você adquire a capacidade de mover ou manipular criaturas ou objetos através do pensamento. Ao conjurar a magia e como uma ação Usar Magia em seus turnos posteriores antes que a magia termine, você pode exercer sua vontade sobre uma criatura ou objeto à sua vista e no alcance da magia, causando o efeito apropriado abaixo. Você pode afetar o mesmo alvo rodada após rodada ou escolher um novo a qualquer momento. Se você trocar de alvo, o alvo anterior não é mais afetado pela magia. Criatura. Você pode tentar mover uma criatura Enorme ou menor. O alvo deve ser bem-sucedido em uma salvaguarda de Força, ou você move o alvo até 9 metros em qualquer direção no alcance da magia. Até o final do seu próximo turno, a criatura tem a condição Contido e, se você a levantar no ar, ela fica suspensa, entra em queda no final do seu próximo turno, a menos que você use essa opção novamente e ela falhe na salvaguarda. Objeto. Você pode tentar mover um objeto Enorme ou menor. Se o objeto não estiver sendo usado ou carregado, você o move automaticamente até 9 metros em qualquer direção no alcance da magia. Se o objeto estiver sendo usado ou carregado por uma criatura, essa criatura deve ser bem-sucedida em uma salvaguarda de Força, ou você empurra o objeto para longe e o move até 9 metros em qualquer direção no alcance da magia. Você pode exercer um controle preciso sobre objetos com sua pegada telecinética, como manipular uma ferramenta simples, abrir uma porta ou um recipiente, guardar ou retirar um item de um recipiente aberto, ou despejar o conteúdo de um frasco."
   },
   {
     "id": "telepatia",
@@ -2799,7 +2799,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Teleporta você e até 8 aliados para destino no mesmo plano (1d100 precisão).",
-    "description": "Esta magia transporta instantaneamente você e até oito criaturas voluntárias ou um único objeto à sua vista e no alcance da magia, para um destino à sua escolha. Se você escolher um objeto, ele deve ser Grande ou menor e não pode estar sendo segurado ou carregado por uma criatura involuntária. O destino que você escolheu deve ser de seu conhecimento e deve estar no mesmo plano de existência que você. Sua familiaridade com o destino determina se você chega lá com sucesso. O Mestre joga 1d100 e consulta a tabela Resultado do Teleporte e as explicações posteriores.\n\nResultado do Teleporte Área Fora No Familiaridade Azar Similar do Alvo Alvo Círculo permanente — — — 01–100 Objeto associado — — — 01–100 Muito familiar 01–05 06–13 14–24 25–100 Visto casualmente 01–33 34–43 44–53 54–100 Visto uma vez ou 01–43 44–53 54–73 74–100 01–50 51–100 — — descrito Destino falso Familiaridade. Aqui estão os significados dos termos na coluna Familiaridade da tabela: • “Círculo permanente” significa um círculo de teleporte permanente cuja sequência de símbolos você conhece. • “Objeto associado” significa que você possui um objeto retirado do destino desejado nos últimos seis meses, como um livro da biblioteca de um mago. • “Muito familiar” é um lugar que você visitou com frequência, um lugar que você estudou cuidadosamente ou um lugar à sua vista ao conjurar a magia. • “Visto casualmente” é um lugar que você já viu mais de uma vez, mas com o qual não está muito familiarizado. • “Visto uma vez ou descrito” é um lugar que você já viu uma vez, possivelmente usando magia, ou um lugar que você conhece através da descrição de outra pessoa, talvez através de um mapa. • “Destino falso” é um lugar que não existe. Talvez você tenha tentado visualizar o santuário de um inimigo, mas em vez disso viu uma ilusão, ou está tentando se teleportar para um local que não existe mais. Azar. A natureza imprevisível da magia resulta em uma jornada difícil. Cada criatura se teleportando (ou o objeto alvo) sofre 3d10 pontos de dano Energético, e o Mestre joga novamente a tabela para ver onde você parou (mais de um azar pode acontecer, causando dano a cada vez). Área Similar. Você e seu grupo (ou o objeto de destino) aparecem em uma área diferente que é visual ou tematicamente semelhante à área de destino. Você aparece no lugar semelhante mais próximo. Se você estiver indo para seu laboratório, por exemplo, pode aparecer no laboratório de outra pessoa na mesma cidade. Fora do Alvo. Você e seu grupo (ou o objeto alvo) aparecem a 2d12 x 1,5 quilômetros da distância do destino em uma direção aleatória. Jogue 1d8 para a direção: 1, leste; 2, sudeste; 3, sul; 4, sudoeste; 5, oeste; 6, noroeste; 7, norte; ou 8, nordeste. No Alvo. Você e seu grupo (ou o objeto alvo) aparecem onde você pretendia."
+    "description": "Esta magia transporta instantaneamente você e até oito criaturas voluntárias ou um único objeto à sua vista e no alcance da magia, para um destino à sua escolha. Se você escolher um objeto, ele deve ser Grande ou menor e não pode estar sendo segurado ou carregado por uma criatura involuntária. O destino que você escolheu deve ser de seu conhecimento e deve estar no mesmo plano de existência que você. Sua familiaridade com o destino determina se você chega lá com sucesso. O Mestre joga 1d100 e consulta a tabela Resultado do Teleporte e as explicações posteriores.\n\nResultado do Teleporte Área Fora Familiaridade Azar Similar do Alvo Alvo Círculo permanente 01–100 Objeto associado 01–100 Muito familiar 01–05 06–13 14–24 25–100 Visto casualmente 01–33 34–43 44–53 54–100 Visto uma vez ou 01–43 44–53 54–73 74–100 01–50 51–100 descrito Destino falso Familiaridade. Aqui estão os significados dos termos na coluna Familiaridade da tabela: • “Círculo permanente” significa um círculo de teleporte permanente cuja sequência de símbolos você conhece. • “Objeto associado” significa que você possui um objeto retirado do destino desejado nos últimos seis meses, como um livro da biblioteca de um mago. • “Muito familiar” é um lugar que você visitou com frequência, um lugar que você estudou cuidadosamente ou um lugar à sua vista ao conjurar a magia. • “Visto casualmente” é um lugar que você já viu mais de uma vez, mas com o qual não está muito familiarizado. • “Visto uma vez ou descrito” é um lugar que você já viu uma vez, possivelmente usando magia, ou um lugar que você conhece através da descrição de outra pessoa, talvez através de um mapa. • “Destino falso” é um lugar que não existe. Talvez você tenha tentado visualizar o santuário de um inimigo, mas em vez disso viu uma ilusão, ou está tentando se teleportar para um local que não existe mais. Azar. A natureza imprevisível da magia resulta em uma jornada difícil. Cada criatura se teleportando (ou o objeto alvo) sofre 3d10 pontos de dano Energético, e a e a o Mestre joga novamente a tabela para ver onde você parou (mais de um azar pode acontecer, causando dano a cada vez). Área Similar. Você e seu grupo (ou o objeto de destino) aparecem em uma área diferente que é visual ou tematicamente semelhante à área de destino. Você aparece no lugar semelhante mais próximo. Se você estiver ndo para seu laboratório, por exemplo, pode aparecer no laboratório de outra pessoa na mesma cidade. Fora do Alvo. Você e seu grupo (ou o objeto alvo) aparecem a 2d12 x 1,5 quilômetros da distância do destino em uma direção aleatória. Jogue 1d8 para a direção: 1, leste; 2, sudeste; 3, sul; 4, sudoeste; 5, oeste; 6, noroeste; 7, norte; ou 8, nordeste. No Alvo. Você e seu grupo (ou o objeto alvo) aparecem onde você pretendia."
   },
   {
     "id": "tempestade-da-vinganca",
@@ -2821,7 +2821,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Nuvem de 90 m de raio: trovão, chuva ácida, 6 relâmpagos (10d6), granizo e ventania.",
-    "description": "Uma nuvem de tempestade agitada se forma, centrada pela duração em um ponto no alcance da magia, se espalhando para um raio de 90 metros. Cada criatura sob a nuvem quando ela aparecer deve ser bem-sucedida em uma salvaguarda de Constituição ou sofre 2d6 pontos de dano Trovejante e tem a condição Surdo pela duração da magia. No início de cada um dos seus turnos posteriores, a tempestade produz efeitos diferentes, conforme detalhado abaixo: Turno 2: Chuva ácida cai. Cada criatura e objeto sob a nuvem sofre 4d6 pontos de dano Ácido. Turno 3: Você convoca seis relâmpagos da nuvem para atingir seis criaturas ou objetos diferentes abaixo dela. Cada alvo realiza uma salvaguarda de Destreza, sofrendo 10d6 pontos de dano Elétrico se falhar ou metade desse dano em caso de sucesso. Turno 4: Chuva de pedras de granizo. Cada criatura sob a nuvem sofre 2d6 pontos de dano Contundente. Turnos 5-10: Rajadas de vento e chuva gelada surgem sob a nuvem. Cada criatura na área sofre 1d6 pontos de dano Gélido. Até que a magia termine, a área é Terreno Difícil e está Totalmente Obscurecida, ataques à distância com armas são impossíveis nela e ventos fortes sopram por toda a área."
+    "description": "Uma nuvem de tempestade agitada se forma, centrada pela duração em um ponto no alcance da magia, se espalhando para um raio de 90 metros. Cada criatura sob a nuvem quando ela aparecer deve ser bem-sucedida em uma salvaguarda de Constituição ou sofre 2d6 pontos de dano Trovejante e tem a condição Surdo pela duração da magia. No início de cada um dos seus turnos posteriores, a tempestade produz efeitos diferentes, conforme detahado abaixo: Turno 2: Chuva ácida cai. Cada criatura e objeto sob a nuvem sofre 4d6 pontos de dano Ácido. Turno 3: Você convoca seis relâmpagos da nuvem para atingir seis criaturas ou objetos diferentes abaixo dela. Cada alvo realiza uma salvaguarda de Destreza, sofrendo 10d6 pontos de dano Elétrico se falhar ou metade desse dano em caso de sucesso. Turno 4: Chuva de pedras de granizo. Cada criatura sob a nuvem sofre 2d6 pontos de dano Contundente. Turnos 5-10: Rajadas de vento e chuva gelada surgem sob a nuvem. Cada criatura na área sofre 1d6 pontos de dano Gélido. Até que a magia termine, a área é Terreno Difícil e está Totalmente Obscurecida, ataques à distância com armas são impossíveis nela e ventos fortes sopram por toda a área."
   },
   {
     "id": "tempestade-de-fogo",
@@ -2845,7 +2845,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Até 10 cubos contíguos de 3 m causam 7d10 Ígneo (SG DES).",
-    "description": "Com sua magia Tempestade Radiante de Jallarzi, a Bruxa Jallarzi faz vrocks se arrependerem de deixar o Abismo.\n\nUma tempestade de fogo aparece no alcance da magia. A área da tempestade consiste em até dez cubos de 3 metros, que você organiza como preferir. Cada Cubo deve ser contíguo a pelo menos um outro Cubo. Cada criatura na área realiza uma salvaguarda de Destreza, sofrendo 7d10 pontos de dano Ígneo se falhar, ou metade desse dano em caso de sucesso. Objetos inflamáveis na área que não estão sendo usados ou carregados entram em combustão."
+    "description": "Uma tempestade de fogo aparece no alcance da magia. A área da tempestade consiste em até dez cubos de 3 metros, que você organiza como preferir. Cada Cubo deve ser contíguo a pelo menos um outro Cubo. Cada criatura na área realiza uma salvaguarda de Destreza, sofrendo 7d10 pontos de dano Ígneo se falhar, ou metade desse dano em caso de sucesso. Objetos inflamáveis na área que não estão sendo usados ou carregados entram em combustão."
   },
   {
     "id": "tempestade-glacial",
@@ -2871,7 +2871,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "Cilindro de 6 m raio × 12 m causa 2d10 Contundente + 4d6 Gélido.",
     "description": "Granizo cai em um Cilindro de 6 metros de raio e 12 metros de altura, centrado em um ponto no alcance da magia. Cada criatura no Cilindro realiza uma salvaguarda de Destreza. Se falhar, uma criatura sofre 2d10 pontos de dano Contundente e 4d6 pontos de dano Gélido, ou metade desse dano em caso de sucesso. Pedras de granizo transformam o solo no Cilindro em Terreno Difícil até o final do seu próximo turno.",
-    "higherLevels": "O dano Contundente aumenta em 1d10 para cada círculo de espaço de magia acima de 4."
+    "higherLevels": "O dano Contundente aumenta em 1d10 para cada círculo de espaço de magia acima de 4. a Com sua magia Tempestade Radiante de Jallarzi, a Bruxa Jallarzi faz vrocks se arrependerem de deixar o Abismo."
   },
   {
     "id": "tempestade-radiante-de-jallarzi",
@@ -2896,7 +2896,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "Cilindro de 3 m raio Cega, Ensurdece (bloqueia magias V) e causa 2d10+2d10.",
     "description": "Você desencadeia uma tempestade de luz intermitente e trovões furiosos em um Cilindro de 3 metros de raio e 12 metros de altura centrado em um ponto à sua vista e no alcance da magia. Enquanto estiverem nesta área, criaturas têm as condições Cego e Surdo, e não podem conjurar magias com um componente Verbal. Quando a tempestade aparece, cada criatura dentro dela realiza uma salvaguarda de Constituição, sofrendo 2d10 pontos de dano Radiante e 2d10 pontos de dano Trovejante se falhar, ou metade desse dano em caso de sucesso. Uma criatura também realiza essa salvaguarda quando entra na área da magia pela primeira vez em um turno ou termina o turno dela nela. Uma criatura realiza essa salvaguarda apenas uma vez por turno.",
-    "higherLevels": "O dano Radiante e Trovejante aumentam em 1d10 para cada círculo de espaço de magia acima de 5."
+    "higherLevels": "O dano Radiante e Trovejante aumentam em 1d10 para cada círculo de espaço de magia acima de 5.\n\nO Mago Evard invoca sua infame magia, os Tentáculos Negros de Evard, para ensinar uma lição aos bandidos imprudentes."
   },
   {
     "id": "tentaculos-negros-de-evard",
@@ -2944,7 +2944,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Círculo de 30 m de raio: derruba, quebra Concentração, abre fissuras e desaba prédios.",
-    "description": "Terreno Difícil de 30 m de raio: SG DES ou Caído e perde Concentração; causa 50 de dano/turno a estruturas (desabamento causa 12d6) e abre 1d6 fissuras de 1d10×3 m."
+    "description": "o e e e e CRAIG J SPEARING Escolha um ponto no chão à sua vista e no alcance da magia. Pela duração da magia, um tremor intenso rasga o chão em um círculo de 30 metros de raio centrado neste ponto. O terreno é Terreno Difícil. Ao conjurar esta magia e no final de cada um dos seus turnos pela duração da magia, cada criatura no chão na área realiza uma salvaguarda de Destreza. Se falhar, uma criatura tem a condição Caído e a Concentração dela é quebrada. Você também pode causar os efeitos abaixo. Estruturas. O tremor causa 50 pontos de dano Contundente em qualquer estrutura em contato com o chão na área quando você conjura a magia e no final de cada um dos seus turnos até que a magia termine. Se uma estrutura é reduzida a 0 Pontos de Vida, ela desaba. Uma criatura a uma distância de uma estrutura desabando igual à metade da altura da estrutura realiza uma salvaguarda de Destreza. Se falhar, a criatura sofre 12d6 pontos de dano Contundente, tem a condição Caído e é soterrada pelos escombros, exigindo um teste de Força (Atletismo) CD 20 como uma ação para escapar. Em caso de sucesso, a criatura recebe apenas metade do dano. Fissuras. Um total de 1d6 fissuras se abrem na área da magia ao final do turno que você a conjura. Você escolhe os locais das fissuras, que não podem estar sob estruturas. Cada fissura tem 1d10 × 3 metros de profundidade e 3 metros de largura, e se estende de uma borda da área da magia para outra borda. Uma criatura no mesmo espaço que uma fissura deve ser bem-sucedida em uma salvaguarda de Destreza ou cai na fissura. Uma criatura bem-sucedida se move com a borda da fissura à medida que ela se abre."
   },
   {
     "id": "terreno-alucinatorio",
@@ -2970,7 +2970,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Disfarça ilusoriamente terreno natural em Cubo de 45 m por 24 horas.",
-    "description": "Altera aparência, som e cheiro de terreno natural em Cubo de 45 m (sem mudar tato nem estruturas). Analisar (Investigação vs CD) revela."
+    "description": "Você cria um terreno natural em um cubo de 45 metros de comprimento que possui a aparência, o som e o cheiro de outro tipo de terreno natural. Assim, campos abertos ou uma estrada podem ser moldados para se assemelhar a um pântano, colina, fenda ou algum outro terreno difícil ou intransitável. Uma lagoa pode ser formada para parecer um prado verdejante, um precipício como uma encosta suave ou um barranco pedregoso como uma estrada larga e plana. Criaturas, estruturas e equipamentos manufaturados dentro da área não são alterados. As características táteis do terreno permanecem inalteradas, portanto, é provável que as criaturas que entram na área percebam a ilusão. Se a diferença não for evidente ao toque, uma criatura que examina a ilusão pode executar a ação Analisar para realizar um teste de Inteligência (Investigação) contra a CD para evitar sua magia, a fim de não acreditar nela. Se uma criatura perceber que o terreno é ilusório, ela vê uma imagem vaga sobreposta ao terreno real."
   },
   {
     "id": "toque-chocante",
@@ -2994,7 +2994,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "Ataque corpo a corpo 1d8 Elétrico e impede Ataques de Oportunidade.",
     "description": "Raios saltam de você em direção a uma criatura que você tenta tocar. Realize uma jogada de ataque mágico corpo a corpo contra o alvo. Em caso de acerto, o alvo sofre 1d8 pontos de dano Elétrico e não pode realizar Ataques de Oportunidade até o início do próximo turno dele.",
-    "higherLevels": "O dano aumenta em 1d8 quando você atinge os níveis 5 (2d8), 11 (3d8) e 17 (4d8)."
+    "higherLevels": "O dano aumenta em 1d8 quando você atinge os níveis 5 (2d8), 11 (3d8) e 17 (4d8)"
   },
   {
     "id": "toque-necrotico",
@@ -3043,8 +3043,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Ataque 3d6 Necrótico que cura você em metade do dano causado.",
-    "description": "Ataque mágico corpo a corpo (repetível com Usar Magia) causa 3d6 Necrótico e recupera PV iguais à metade do dano Necrótico causado.",
-    "higherLevels": "O dano aumenta em 1d6 para cada círculo acima do 3º."
+    "description": "O toque da sua mão envolta em sombras pode sugar a força vital dos outros para curar suas feridas. Realize um ataque mágico corpo a corpo contra uma criatura no alcance da magia. Em caso de acerto, o alvo sofre 3d6 pontos de dano Necrótico e você recupera Pontos de Vida iguais à metade da quantidade do dano Necrótico causado. Até que a magia termine, você pode realizar o ataque novamente em cada um dos seus turnos como uma ação Usar Magia, atingindo a mesma criatura ou uma diferente.",
+    "higherLevels": "O dano aumenta em 1d6 para cada círculo de espaço de magia acima de 3."
   },
   {
     "id": "tranca-arcana",
@@ -3094,7 +3094,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Teleporta você e até 8 aliados voluntários para outro plano de existência.",
-    "description": "Você e até oito criaturas voluntárias que dão as mãos em um círculo são transportadas para um plano de existência diferente. Você pode especificar um destino-alvo em termos gerais, como a Cidade de Latão no Plano Elemental do Fogo ou o palácio de Dispater no segundo nível dos Nove Infernos, e você aparece dentro ou perto desse destino, conforme determinado pelo Mestre.\n\nO Transporte via Plantas e Passo Arbóreo transformam as árvores em uma rede de transporte."
+    "description": "Você e até oito criaturas voluntárias que dão as mãos em um círculo são transportadas para um plano de existência diferente. Você pode especificar um destino-alvo em termos gerais, como a Cidade de Latão no Plano Elemental do Fogo ou o palácio de Dispater no segundo nível dos Nove Infernos, e você aparece dentro ou perto desse destino, conforme determinado pelo Mestre.\n\nO Transporte via Plantas e Passo Arbóreo transformam as árvores em uma rede de transporte.\n\nComo alternativa, se você souber a sequência de símbolos de um círculo de teleporte em outro plano de existência, esta magia pode levá-lo a esse círculo. Se o círculo de teleporte for pequeno demais para caber todas as criaturas que você transportou, elas aparecem nos espaços desocupados mais próximos ao círculo."
   },
   {
     "id": "transporte-via-plantas",
@@ -3213,7 +3213,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Enxerga criaturas/objetos Invisíveis e o Plano Etéreo por 1 hora.",
-    "description": "ROB ALEXANDER Pela duração da magia, você vê criaturas e objetos que têm a condição Invisível como se estivessem visíveis e pode ver o Plano Etéreo. Criaturas e objetos nele tem aparência fantasmagórica."
+    "description": "Pela duração da magia, você vê criaturas e objetos que têm a condição Invisível como se estivessem visíveis e pode ver o Plano Etéreo. Criaturas e objetos nele tem aparência fantasmagórica.\n\nA magia Vidência ajuda um gnomo Bardo a manter contato com amigos e familiares em todo o mundo."
   },
   {
     "id": "videncia",
@@ -3240,7 +3240,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Observa e ouve criatura/local no mesmo plano (SG SAB modificada).",
-    "description": "Você pode ver e ouvir uma criatura que você escolheu e que está no mesmo plano de existência que você. O alvo realiza uma salvaguarda de Sabedoria, que é modificada (veja as tabelas abaixo) por quão bem você conhece o alvo e o tipo de conexão física que você tem com ele. O alvo não sabe contra o que está realizando a salvaguarda, apenas que se sente desconfortável. Seu Conhecimento do Alvo É...\n\nModificador De segunda mão (ouviu falar do alvo)\n\n+5 De primeira mão (conhece o alvo)\n\n+0 Amplo (conhece bem o alvo)\n\n–5 Você Possui Algo do Alvo… Modificador Retrato ou outra imagem –2 Roupa ou outra posse –4 Parte do corpo, mecha de cabelo ou –10 pedaço de unha Em caso de sucesso, o alvo não é afetado e você não pode usar esta magia nele novamente por 24 horas. Se falhar, a magia cria um sensor Invisível e intangível a até 3 metros do alvo. Você pode ver e ouvir através do sensor como se estivesse lá. O sensor se move com o alvo, permanecendo a 3 metros dele pela duração da magia. Se algo puder ver o sensor, ele aparece como uma esfera luminosa do tamanho do seu punho. Em vez de uma criatura, você pode escolher um local que viu. Ao fazer isso, o sensor aparece nesse local e não se move."
+    "description": "Você pode ver e ouvir uma criatura que você escolheu e que está no mesmo plano de existência que você. O alvo realiza uma salvaguarda de Sabedoria, que é modificada (veja as tabelas abaixo) por quão bem você conhece o alvo e o tipo de conexão física que você tem com ele. O alvo não sabe contra o que está realizando a salvaguarda, apenas que se sente desconfortável. Seu Conhecimento do Alvo É...\n\nModificador De segunda mão (ouviu falar do alvo)\n\nDe primeira mão (conhece o alvo)\n\nAmplo (conhece bem o alvo)\n\nVocê Possui Algo do Alvo… Modificador Retrato ou outra imagem Roupa ou outra posse Parte do corpo, mecha de cabelo ou –10 pedaço de unha Em caso de sucesso, o alvo não é afetado e você não pode usar esta magia nele novamente por 24 horas. Se falhar, a magia cria um sensor Invisível e intangível a até 3 metros do alvo. Você pode ver e ouvir através do sensor como se estivesse lá. O sensor se move com o alvo, permanecendo a 3 metros dele pela duração da magia. Se algo puder ver o sensor, ele aparece como uma esfera luminosa do tamanho do seu punho. Em vez de uma criatura, você pode escolher um local que viu. Ao fazer isso, o sensor aparece nesse local e não se move."
   },
   {
     "id": "vigor-arcano",
@@ -3263,7 +3263,7 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Gasta 1 ou 2 Dados de Vida para se curar (+ modif. de conjuração) como Ação Bônus.",
-    "description": "Você usa sua energia vital para se curar. Jogue um ou dois de seus Dados de Pontos de Vida não gastos e recupera um número de Pontos de Vida igual ao total do teste mais seu modificador de atributo de conjuração. Esses dados são, então, gastos.",
+    "description": "a a Você usa sua energia vital para se curar. Jogue um ou dois de seus Dados de Pontos de Vida não gastos e recupera um número de Pontos de Vida igual ao total do teste mais seu modificador de atributo de conjuração. Esses dados são, então, gastos.",
     "higherLevels": "O número de Dados de Vida não gastos que você pode jogar aumenta em um para cada círculo de espaço de magia acima de 2."
   },
   {

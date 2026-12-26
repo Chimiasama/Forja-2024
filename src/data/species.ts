@@ -280,12 +280,12 @@ export const SPECIES: Species[] = [
         extraTraits: [
           'Nível 1: Deslocamento aumenta para 10,5 metros · Truque Arte Druídica',
           'Nível 3: Passos Largos',
-          'Nível 5: Passos Sem Rastro',
+          'Nível 5: Passo Sem Rastro',
         ],
         spellsByLevel: [
           { level: 1, name: 'Arte Druídica', note: 'Truque.' },
           { level: 3, name: 'Passos Largos', note: 'Sempre preparada; 1× sem espaço por Descanso Longo.' },
-          { level: 5, name: 'Passos Sem Rastro', note: 'Sempre preparada; 1× sem espaço por Descanso Longo.' },
+          { level: 5, name: 'Passo Sem Rastro', note: 'Sempre preparada; 1× sem espaço por Descanso Longo.' },
         ],
       },
     ],

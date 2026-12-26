@@ -1,0 +1,263 @@
+import { Character, Spell } from '../types/dnd2024';
+import { FEITICEIRO_SUBCLASS_SPELLS } from '../data/sorcerer';
+import { getEffectiveClassEntries } from './multiclass';
+
+export interface AutoSpellGrant {
+  level: number;
+  name: string;
+  sourceLabel: string;
+}
+
+/**
+ * Tabelas oficiais de magias sempre preparadas por subclasse (D&D 2024 PT-BR).
+ * Não consomem o limite de magias preparadas da classe.
+ */
+export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
+  string,
+  { sourceLabel: string; byLevel: { level: number; spells: string[] }[] }
+> = {
+  // === Feiticeiro (reaproveita tabela de src/data/sorcerer.ts) ===
+  'feiticaria-aberrante': {
+    sourceLabel: 'Feitiçaria Aberrante',
+    byLevel: FEITICEIRO_SUBCLASS_SPELLS['feiticaria-aberrante'],
+  },
+  'feiticaria-draconica': {
+    sourceLabel: 'Feitiçaria Dracônica',
+    byLevel: FEITICEIRO_SUBCLASS_SPELLS['feiticaria-draconica'],
+  },
+  'feiticaria-mecanica': {
+    sourceLabel: 'Feitiçaria Mecânica',
+    byLevel: FEITICEIRO_SUBCLASS_SPELLS['feiticaria-mecanica'],
+  },
+
+  // === Clérigo ===
+  'dominio-da-guerra': {
+    sourceLabel: 'Domínio da Guerra',
+    byLevel: [
+      { level: 3, spells: ['Arma Espiritual', 'Arma Mágica', 'Escudo da Fé', 'Raio Guia'] },
+      { level: 5, spells: ['Guardiões Espirituais', 'Manto do Cruzado'] },
+      { level: 7, spells: ['Escudo Ardente', 'Movimentação Livre'] },
+      { level: 9, spells: ['Golpe de Aço', 'Paralisar Monstro'] },
+    ],
+  },
+  'dominio-da-luz': {
+    sourceLabel: 'Domínio da Luz',
+    byLevel: [
+      { level: 3, spells: ['Fogo das Fadas', 'Mãos Flamejantes', 'Raio Ardente', 'Ver o Invisível'] },
+      { level: 5, spells: ['Bola de Fogo', 'Luz do Dia'] },
+      { level: 7, spells: ['Muralha de Fogo', 'Olho Arcano'] },
+      { level: 9, spells: ['Coluna de Chamas', 'Vidência'] },
+    ],
+  },
+  'dominio-da-trapaca': {
+    sourceLabel: 'Domínio da Trapaça',
+    byLevel: [
+      { level: 3, spells: ['Disfarçar-se', 'Enfeitiçar Pessoa', 'Invisibilidade', 'Passo Sem Rastro'] },
+      { level: 5, spells: ['Indetectável', 'Padrão Hipnótico'] },
+      { level: 7, spells: ['Confusão', 'Porta Dimensional'] },
+      { level: 9, spells: ['Dominar Pessoa', 'Modificar Memória'] },
+    ],
+  },
+  'dominio-da-vida': {
+    sourceLabel: 'Domínio da Vida',
+    byLevel: [
+      { level: 3, spells: ['Auxílio', 'Bênção', 'Curar Ferimentos', 'Restauração Menor'] },
+      { level: 5, spells: ['Palavra Curativa em Massa', 'Revivificar'] },
+      { level: 7, spells: ['Aura de Vida', 'Proteção Contra a Morte'] },
+      { level: 9, spells: ['Curar Ferimentos em Massa', 'Restauração Maior'] },
+    ],
+  },
+
+  // === Druida ===
+  'circulo-da-lua': {
+    sourceLabel: 'Círculo da Lua',
+    byLevel: [
+      { level: 3, spells: ['Curar Ferimentos', 'Fagulha Estelar', 'Raio Lunar'] },
+      { level: 5, spells: ['Invocar Animais'] },
+      { level: 7, spells: ['Fonte do Luar'] },
+      { level: 9, spells: ['Curar Ferimentos em Massa'] },
+    ],
+  },
+  'circulo-do-mar': {
+    sourceLabel: 'Círculo do Mar',
+    byLevel: [
+      { level: 3, spells: ['Despedaçar', 'Lufada de Vento', 'Névoa Obscurecente', 'Onda Trovejante', 'Raio de Gelo'] },
+      { level: 5, spells: ['Relâmpago', 'Respirar na Água'] },
+      { level: 7, spells: ['Controlar Água', 'Tempestade Glacial'] },
+      { level: 9, spells: ['Invocar Elemental', 'Paralisar Monstro'] },
+    ],
+  },
+
+  // === Guardião ===
+  'andarilho-feerico': {
+    sourceLabel: 'Andarilho Feérico',
+    byLevel: [
+      { level: 3, spells: ['Enfeitiçar Pessoa'] },
+      { level: 5, spells: ['Passo Nebuloso'] },
+      { level: 9, spells: ['Convocar Feérico'] },
+      { level: 13, spells: ['Porta Dimensional'] },
+      { level: 17, spells: ['Despistar'] },
+    ],
+  },
+  'vigilante-das-sombras': {
+    sourceLabel: 'Vigilante das Sombras',
+    byLevel: [
+      { level: 3, spells: ['Disfarçar-se'] },
+      { level: 5, spells: ['Corda Extradimensional'] },
+      { level: 9, spells: ['Medo'] },
+      { level: 13, spells: ['Invisibilidade Maior'] },
+      { level: 17, spells: ['Similaridade'] },
+    ],
+  },
+
+  // === Paladino ===
+  'juramento-devocao': {
+    sourceLabel: 'Juramento de Devoção',
+    byLevel: [
+      { level: 3, spells: ['Escudo da Fé', 'Proteção Contra o Bem e o Mal'] },
+      { level: 5, spells: ['Auxílio', 'Zona da Verdade'] },
+      { level: 9, spells: ['Dissipar Magia', 'Sinal de Esperança'] },
+      { level: 13, spells: ['Defensor da Fé', 'Movimentação Livre'] },
+      { level: 17, spells: ['Coluna de Chamas', 'Comunhão'] },
+    ],
+  },
+  'juramento-gloria': {
+    sourceLabel: 'Juramento da Glória',
+    byLevel: [
+      { level: 3, spells: ['Heroísmo', 'Raio Guia'] },
+      { level: 5, spells: ['Aprimorar Atributo', 'Arma Mágica'] },
+      { level: 9, spells: ['Celeridade', 'Proteção Contra Energia'] },
+      { level: 13, spells: ['Compulsão', 'Movimentação Livre'] },
+      { level: 17, spells: ['Lendas e Histórias', 'Presença Régia de Yolande'] },
+    ],
+  },
+  'juramento-vinganca': {
+    sourceLabel: 'Juramento de Vingança',
+    byLevel: [
+      { level: 3, spells: ['Marca do Predador', 'Perdição'] },
+      { level: 5, spells: ['Paralisar Pessoa', 'Passo Nebuloso'] },
+      { level: 9, spells: ['Celeridade', 'Proteção Contra Energia'] },
+      { level: 13, spells: ['Banimento', 'Porta Dimensional'] },
+      { level: 17, spells: ['Paralisar Monstro', 'Vidência'] },
+    ],
+  },
+  'juramento-ancioes': {
+    sourceLabel: 'Juramento dos Anciões',
+    byLevel: [
+      { level: 3, spells: ['Falar com Animais', 'Golpe Constritor'] },
+      { level: 5, spells: ['Passo Nebuloso', 'Raio Lunar'] },
+      { level: 9, spells: ['Crescimento de Plantas', 'Proteção Contra Energia'] },
+      { level: 13, spells: ['Pele-Rocha', 'Tempestade Glacial'] },
+      { level: 17, spells: ['Comunhão com a Natureza', 'Passo Arbóreo'] },
+    ],
+  },
+
+  // === Bruxo ===
+  'patrono-arquifada': {
+    sourceLabel: 'Patrono Arquifada',
+    byLevel: [
+      { level: 3, spells: ['Acalmar Emoções', 'Fogo das Fadas', 'Força Espectral', 'Passo Nebuloso', 'Sono'] },
+      { level: 5, spells: ['Crescimento de Plantas', 'Piscar'] },
+      { level: 7, spells: ['Dominar Fera', 'Invisibilidade Maior'] },
+      { level: 9, spells: ['Dominar Pessoa', 'Similaridade'] },
+    ],
+  },
+  'patrono-celestial': {
+    sourceLabel: 'Patrono Celestial',
+    byLevel: [
+      { level: 3, spells: ['Auxílio', 'Chama Sagrada', 'Curar Ferimentos', 'Luz', 'Raio Guia', 'Restauração Menor'] },
+      { level: 5, spells: ['Luz do Dia', 'Revivificar'] },
+      { level: 7, spells: ['Defensor da Fé', 'Muralha de Fogo'] },
+      { level: 9, spells: ['Convocar Celestial', 'Restauração Maior'] },
+    ],
+  },
+  'patrono-grande-antigo': {
+    sourceLabel: 'Grande Antigo',
+    byLevel: [
+      { level: 3, spells: ['Detectar Pensamentos', 'Força Espectral', 'Gargalhada Nefasta de Tasha', 'Sussurros Dissonantes'] },
+      { level: 5, spells: ['Clarividência', 'Fome de Hadar'] },
+      { level: 7, spells: ['Confusão', 'Invocar Aberração'] },
+      { level: 9, spells: ['Modificar Memória', 'Telecinese'] },
+    ],
+  },
+  'patrono-infero': {
+    sourceLabel: 'Patrono Ínfero',
+    byLevel: [
+      { level: 3, spells: ['Comando', 'Mãos Flamejantes', 'Raio Ardente', 'Sugestão'] },
+      { level: 5, spells: ['Bola de Fogo', 'Nuvem Fétida'] },
+      { level: 7, spells: ['Escudo Ardente', 'Muralha de Fogo'] },
+      { level: 9, spells: ['Missão', 'Praga de Insetos'] },
+    ],
+  },
+
+  // === Bardo ===
+  'colegio-glamour': {
+    sourceLabel: 'Colégio do Glamour',
+    byLevel: [
+      { level: 3, spells: ['Enfeitiçar Pessoa', 'Reflexos'] },
+      { level: 6, spells: ['Comando'] },
+    ],
+  },
+};
+
+export interface ResolvedAutoSpell {
+  spell: Spell;
+  sourceLabel: string;
+}
+
+/**
+ * Retorna todas as magias concedidas automaticamente por características de classe
+ * (ex.: Inimigo Favorito do Guardião) e de subclasse (ex.: Feitiçaria Dracônica,
+ * Domínio da Luz, Juramento de Vingança, Patrono Ínfero, etc.) que já estão
+ * desbloqueadas no nível atual do personagem.
+ */
+export function getAutoGrantedClassAndSubclassSpells(
+  character: Character,
+  catalog: Spell[]
+): ResolvedAutoSpell[] {
+  const grants: AutoSpellGrant[] = [];
+  const entries = getEffectiveClassEntries(character);
+
+  for (const entry of entries) {
+    // Guardião: Inimigo Favorito (Nv. 1+)
+    if (entry.classId === 'guardiao' && entry.level >= 1) {
+      grants.push({
+        level: 1,
+        name: 'Marca do Predador',
+        sourceLabel: 'Inimigo Favorito',
+      });
+    }
+
+    // Subclasses com tabela de magias sempre preparadas
+    if (entry.subclassId) {
+      const subTable = SUBCLASS_ALWAYS_PREPARED_SPELLS[entry.subclassId];
+      if (subTable) {
+        for (const row of subTable.byLevel) {
+          if (entry.level >= row.level) {
+            for (const spellName of row.spells) {
+              grants.push({
+                level: row.level,
+                name: spellName,
+                sourceLabel: subTable.sourceLabel,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Deduplica por spell.id preservando ordem de nível
+  const seenIds = new Set<string>();
+  const resolved: ResolvedAutoSpell[] = [];
+  for (const g of grants) {
+    const sp = catalog.find((s) => s.name.toLowerCase() === g.name.toLowerCase());
+    if (!sp || seenIds.has(sp.id)) continue;
+    seenIds.add(sp.id);
+    resolved.push({ spell: sp, sourceLabel: g.sourceLabel });
+  }
+
+  return resolved.sort(
+    (a, b) => a.spell.level - b.spell.level || a.spell.name.localeCompare(b.spell.name, 'pt-BR')
+  );
+}

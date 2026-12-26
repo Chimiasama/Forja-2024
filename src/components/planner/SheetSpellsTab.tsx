@@ -17,6 +17,7 @@ import {
   getConditionRollModifiers,
 } from '../../rules/calculator';
 import { getEffectiveClassEntries } from '../../rules/multiclass';
+import { getAutoGrantedClassAndSubclassSpells } from '../../rules/autoSpells';
 
 export interface SheetSpellsTabProps {
   character: Character;
@@ -82,17 +83,19 @@ export function SheetSpellsTab({
   const lineageCantrips = unlockedLineageEntries.filter((e) => (e.spell?.level ?? 0) === 0);
   const lineageLeveledSpells = unlockedLineageEntries.filter((e) => (e.spell?.level ?? 1) >= 1);
 
-  // Guardião (Inimigo Favorito, Nv. 1+): Marca do Predador sempre preparada sem ocupar espaço
-  const autoClassSpells: { spell: Spell; badge: string }[] = [];
-  if (hasRangerLevel) {
-    const huntersMark = catalog.find((s) => s.id === 'marca-do-predador');
-    if (huntersMark && !character.preparedSpellIds.includes(huntersMark.id)) {
-      autoClassSpells.push({
-        spell: huntersMark,
-        badge: 'Inimigo Favorito · Sempre preparada',
-      });
-    }
-  }
+  // Magias sempre preparadas automaticamente pela classe (Inimigo Favorito) e subclasses
+  // (Feitiçaria Dracônica, Aberrante, Mecânica, Domínios de Clérigo, Círculos de Druida, Juramentos, Patronos etc.)
+  const autoClassSpells: { spell: Spell; badge: string }[] =
+    getAutoGrantedClassAndSubclassSpells(character, catalog)
+      .filter(
+        (g) =>
+          !character.preparedSpellIds.includes(g.spell.id) &&
+          !character.selectedCantripIds.includes(g.spell.id)
+      )
+      .map((g) => ({
+        spell: g.spell,
+        badge: `${g.sourceLabel} · Sempre preparada`,
+      }));
 
   const renderSpellCardBody = (sp: Spell, expandKey: string) => {
     const isExpanded = Boolean(expandedSpellIds[expandKey]);

@@ -1,7 +1,7 @@
 import type { jsPDF } from 'jspdf';
 import { Character, ComputedCharacter, Spell } from '../../types/dnd2024';
 import { getCachedSpells } from '../../data/spellsLoader';
-import { getEffectiveClassEntries } from '../../rules/multiclass';
+import { getAutoGrantedClassAndSubclassSpells } from '../../rules/autoSpells';
 import {
   CONTENT_W,
   MARGIN,
@@ -45,14 +45,10 @@ export function buildGrimoireGroups(
     if (sp) byId.set(sp.id, { ...sp, originTag: 'Preparada' });
   }
 
-  // Guardião (Inimigo Favorito, Nv. 1+): Marca do Predador sempre preparada sem ocupar espaço
-  const hasRangerLevel = getEffectiveClassEntries(character).some(
-    (entry) => entry.classId === 'guardiao' && entry.level >= 1
-  );
-  if (hasRangerLevel && !byId.has('marca-do-predador')) {
-    const huntersMark = catalog.find((s) => s.id === 'marca-do-predador');
-    if (huntersMark) {
-      byId.set(huntersMark.id, { ...huntersMark, originTag: 'Inimigo Favorito' });
+  // Magias sempre preparadas automaticamente pela classe (Inimigo Favorito) e subclasse
+  for (const grant of getAutoGrantedClassAndSubclassSpells(character, catalog)) {
+    if (!byId.has(grant.spell.id)) {
+      byId.set(grant.spell.id, { ...grant.spell, originTag: grant.sourceLabel });
     }
   }
 
