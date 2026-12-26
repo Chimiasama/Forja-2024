@@ -9,6 +9,7 @@ import {
 } from '../rules/calculator';
 import { matchesSearch } from '../utils/search';
 import { getClassPortrait } from '../utils/classPortraits';
+import { getSpeciesPortrait } from '../utils/speciesPortraits';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 
@@ -525,6 +526,7 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
       : COMPENDIUM.classes[0]?.id ?? ''
   );
   const [query, setQuery] = useState('');
+  const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
 
   const activeClass =
     COMPENDIUM.classes.find((c) => c.id === selectedClassId) ?? COMPENDIUM.classes[0];
@@ -662,25 +664,50 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
             />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {filteredSpecies.map((sp) => (
+            {filteredSpecies.map((sp) => {
+              const portrait = getSpeciesPortrait(sp.id);
+              const metaSubtitle = `${sp.creatureType} · Tamanho: ${sp.sizes.join(' ou ')}${
+                sp.darkvision ? ` · Visão no Escuro: ${Math.round(sp.darkvision * 0.3 * 10) / 10} m` : ''
+              }${sp.lifespanNote ? ` · Longevidade: ${sp.lifespanNote}` : ''}`;
+              return (
               <article
                 key={sp.id}
                 className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 space-y-3"
               >
-                <div className="flex items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
-                  <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                    {sp.name}
-                  </h2>
-                  <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171]">
-                    {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
-                  </span>
+                <div className="flex items-start gap-4 border-b border-[#EFEDE7] dark:border-[#232A37] pb-3">
+                  {portrait && (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxSpecies({ src: portrait, name: sp.name, subtitle: metaSubtitle })}
+                      title={`Ampliar ilustração de ${sp.name}`}
+                      aria-label={`Ampliar ilustração de ${sp.name}`}
+                      className="relative group shrink-0 rounded-xl overflow-hidden shadow-md ring-1 ring-black/15 dark:ring-white/10 cursor-zoom-in"
+                    >
+                      <img
+                        src={portrait}
+                        alt={`Ilustração de ${sp.name}`}
+                        className="w-20 h-26 sm:w-24 sm:h-32 object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-1 right-1 p-1 rounded-md bg-black/60 text-white opacity-80 group-hover:opacity-100">
+                        <ZoomIn className="w-3 h-3" />
+                      </span>
+                    </button>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {sp.name}
+                      </h2>
+                      <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171] shrink-0">
+                        {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                      {metaSubtitle}
+                    </p>
+                    <p className="text-sm text-[#1C1917] dark:text-[#CBD5E1]">{sp.summary}</p>
+                  </div>
                 </div>
-                <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-                  {sp.creatureType} · Tamanho: {sp.sizes.join(' ou ')}
-                  {sp.darkvision ? ` · Visão no Escuro: ${Math.round(sp.darkvision * 0.3 * 10) / 10} m` : ''}
-                  {sp.lifespanNote ? ` · Longevidade: ${sp.lifespanNote}` : ''}
-                </p>
-                <p className="text-sm text-[#1C1917] dark:text-[#CBD5E1]">{sp.summary}</p>
                 {sp.lore && sp.lore.length > 0 && (
                   <details className="text-xs text-[#57534E] dark:text-[#94A3B8]">
                     <summary className="cursor-pointer font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline select-none">
@@ -718,8 +745,16 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
                   </div>
                 )}
               </article>
-            ))}
+              );
+            })}
           </div>
+          <ImageLightbox
+            open={Boolean(lightboxSpecies)}
+            src={lightboxSpecies?.src}
+            title={lightboxSpecies?.name ?? ''}
+            subtitle={lightboxSpecies?.subtitle}
+            onClose={() => setLightboxSpecies(null)}
+          />
         </div>
       )}
 

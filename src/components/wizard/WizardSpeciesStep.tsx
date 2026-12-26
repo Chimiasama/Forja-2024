@@ -1,7 +1,11 @@
+import { useState } from 'react';
+import { ZoomIn } from 'lucide-react';
 import { Character, SkillKey, Species } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { ABILITY_LABELS, buildFeatSelectionForSlot } from '../../rules/calculator';
 import { getFeatGrantSpec } from '../../rules/proficiencies';
+import { getSpeciesPortrait } from '../../utils/speciesPortraits';
+import { ImageLightbox } from '../ImageLightbox';
 
 interface WizardSpeciesStepProps {
   character: Character;
@@ -20,6 +24,8 @@ export function WizardSpeciesStep({
   onUpdateCharacter,
   onApplySanitizedUpdate,
 }: WizardSpeciesStepProps) {
+  const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
+
   return (
     <div className="space-y-6">
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
@@ -29,36 +35,76 @@ export function WizardSpeciesStep({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {COMPENDIUM.species.map((sp) => {
           const selected = sp.id === character.speciesId;
+          const portrait = getSpeciesPortrait(sp.id);
+          const subtitle = `${sp.sizes.join(' / ')}${sp.darkvision ? ` · Visão no escuro ${sp.darkvision * 0.3} m` : ''}`;
           return (
             <button
               key={sp.id}
               type="button"
               onClick={() => onSelectSpecies(sp.id)}
-              className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+              className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer flex items-start gap-3 ${
                 selected
                   ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
                   : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
               }`}
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                  {sp.name}
-                </span>
-                <span className="font-mono text-xs text-[#57534E] dark:text-[#94A3B8]">
-                  {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
-                </span>
+              {portrait && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxSpecies({ src: portrait, name: sp.name, subtitle });
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setLightboxSpecies({ src: portrait, name: sp.name, subtitle });
+                    }
+                  }}
+                  title={`Ampliar ilustração de ${sp.name}`}
+                  aria-label={`Ampliar ilustração de ${sp.name}`}
+                  className="relative group shrink-0 w-16 h-[86px] rounded-lg overflow-hidden shadow-sm ring-1 ring-black/15 dark:ring-white/10 cursor-zoom-in"
+                >
+                  <img
+                    src={portrait}
+                    alt={`Ilustração de ${sp.name}`}
+                    className="w-full h-full object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                  />
+                  <span className="absolute bottom-1 right-1 p-0.5 rounded bg-black/60 text-white opacity-80 group-hover:opacity-100">
+                    <ZoomIn className="w-2.5 h-2.5" />
+                  </span>
+                </div>
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                    {sp.name}
+                  </span>
+                  <span className="font-mono text-xs text-[#57534E] dark:text-[#94A3B8] shrink-0">
+                    {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  {subtitle}
+                </p>
+                <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
+                  {sp.summary}
+                </p>
               </div>
-              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                {sp.sizes.join(' / ')}
-                {sp.darkvision ? ` · Visão no escuro ${sp.darkvision * 0.3} m` : ''}
-              </p>
-              <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] line-clamp-2">
-                {sp.summary}
-              </p>
             </button>
           );
         })}
       </div>
+
+      <ImageLightbox
+        open={Boolean(lightboxSpecies)}
+        src={lightboxSpecies?.src}
+        title={lightboxSpecies?.name ?? ''}
+        subtitle={lightboxSpecies?.subtitle}
+        onClose={() => setLightboxSpecies(null)}
+      />
 
       {species && (
         <div className="pt-4 border-t border-[#E5E2DA] dark:border-[#262D3B] grid grid-cols-1 sm:grid-cols-2 gap-4">
