@@ -70,6 +70,41 @@ export {
 
 export { createBlankCharacter, createSeedCharacters } from './characterFactories';
 
+import {
+  ABILITY_LABELS,
+  ABILITY_ORDER,
+  FULL_CASTER_SLOTS,
+  POINT_BUY_BUDGET,
+  POINT_BUY_COSTS,
+  STANDARD_ARRAY,
+  WEAPON_MASTERY_DESCRIPTIONS,
+  calculatePointBuySpent,
+  isValidStandardArray,
+} from './constants';
+import {
+  buildFeatSelectionForSlot,
+  getRequiredFeatSlots,
+  isFeatEligible,
+} from './featRules';
+import { normalizeCharacter, sanitizeCharacterAfterChange } from './sanitize';
+
+export {
+  ABILITY_LABELS,
+  ABILITY_ORDER,
+  FULL_CASTER_SLOTS,
+  POINT_BUY_BUDGET,
+  POINT_BUY_COSTS,
+  STANDARD_ARRAY,
+  WEAPON_MASTERY_DESCRIPTIONS,
+  calculatePointBuySpent,
+  isValidStandardArray,
+  buildFeatSelectionForSlot,
+  getRequiredFeatSlots,
+  isFeatEligible,
+  normalizeCharacter,
+  sanitizeCharacterAfterChange,
+};
+
 const SIZE_CAPACITY_MULTIPLIER: Record<SizeOption, number> = {
   Pequeno: 1,
   Médio: 1,
@@ -84,137 +119,6 @@ export function sumManualAdjustments(
   const total = items.reduce((sum, a) => sum + (Number.isFinite(a.value) ? a.value : 0), 0);
   return { total, items };
 }
-
-/** Garante compatibilidade com fichas antigas salvas no localStorage ou importadas via JSON. */
-export function normalizeCharacter(raw: Character): Character {
-  const defaultContainers = COMPENDIUM.defaultContainers.map((c) => ({ ...c }));
-  const containers =
-    Array.isArray(raw.containers) && raw.containers.length > 0 ? raw.containers : defaultContainers;
-  const fallbackContainerId = containers[0]?.id ?? 'mochila';
-
-  const normalizedItems: InventoryItem[] = Array.isArray(raw.inventoryItems)
-    ? (raw.inventoryItems as Array<string | InventoryItem>).map((entry, idx) => {
-        if (typeof entry === 'string') {
-          const match = COMPENDIUM.gearCatalog.find(
-            (g) => g.name.toLowerCase() === entry.toLowerCase()
-          );
-          return {
-            id: `item-mig-${idx}-${entry.slice(0, 6).replace(/\s+/g, '')}`,
-            name: entry,
-            category: match?.category ?? 'Equipamento',
-            quantity: 1,
-            weightKg: match?.weightKg ?? 0.5,
-            valueGp: match?.costGp ?? 0,
-            containerId: fallbackContainerId === 'corpo' ? (containers[1]?.id ?? 'corpo') : fallbackContainerId,
-          };
-        }
-        return {
-          ...entry,
-          quantity: Math.max(0, Number(entry.quantity) || 0),
-          weightKg: Math.max(0, Number(entry.weightKg) || 0),
-          valueGp: Math.max(0, Number(entry.valueGp) || 0),
-          containerId: containers.some((c) => c.id === entry.containerId)
-            ? entry.containerId
-            : fallbackContainerId,
-        };
-      })
-    : [];
-
-  const effectiveEntries = getEffectiveClassEntries(raw);
-  const primary = effectiveEntries[0];
-  const levelClassOrder = getEffectiveLevelClassOrder({
-    ...raw,
-    classId: primary?.classId ?? raw.classId,
-    subclassId: primary?.subclassId ?? raw.subclassId,
-    multiclass: effectiveEntries,
-  });
-
-  return {
-    ...raw,
-    classId: primary?.classId ?? raw.classId,
-    subclassId: primary?.subclassId ?? raw.subclassId,
-    multiclass: effectiveEntries,
-    levelClassOrder,
-    containers,
-    inventoryItems: normalizedItems,
-    coins: {
-      pp: Math.max(0, Math.floor(raw.coins?.pp ?? 0)),
-      gp: Math.max(0, Math.floor(raw.coins?.gp ?? 0)),
-      ep: Math.max(0, Math.floor(raw.coins?.ep ?? 0)),
-      sp: Math.max(0, Math.floor(raw.coins?.sp ?? 0)),
-      cp: Math.max(0, Math.floor(raw.coins?.cp ?? 0)),
-    },
-    encumbranceSettings: {
-      useVariantEncumbrance: Boolean(raw.encumbranceSettings?.useVariantEncumbrance),
-      countCoinWeight: raw.encumbranceSettings?.countCoinWeight !== false,
-    },
-  };
-}
-
-export const ABILITY_LABELS: Record<AbilityKey, { full: string; short: string }> = {
-  str: { full: 'Força', short: 'FOR' },
-  dex: { full: 'Destreza', short: 'DES' },
-  con: { full: 'Constituição', short: 'CON' },
-  int: { full: 'Inteligência', short: 'INT' },
-  wis: { full: 'Sabedoria', short: 'SAB' },
-  cha: { full: 'Carisma', short: 'CAR' },
-};
-
-export const ABILITY_ORDER: AbilityKey[] = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
-
-export const POINT_BUY_BUDGET = 27;
-export const POINT_BUY_COSTS: Record<number, number> = {
-  8: 0,
-  9: 1,
-  10: 2,
-  11: 3,
-  12: 4,
-  13: 5,
-  14: 7,
-  15: 9,
-};
-
-export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
-
-export function isValidStandardArray(abilities: Record<AbilityKey, number>): boolean {
-  const vals = ABILITY_ORDER.map((k) => abilities[k]).sort((a, b) => b - a);
-  return STANDARD_ARRAY.every((expected, idx) => vals[idx] === expected);
-}
-
-export const WEAPON_MASTERY_DESCRIPTIONS: Record<WeaponMasteryProperty, string> = {
-  Afligir: 'Se atingir uma criatura e causar dano, você tem Vantagem na próxima jogada de ataque contra essa criatura antes do final do seu próximo turno.',
-  Ágil: 'Ao realizar o ataque adicional da propriedade Leve, você pode fazê-lo como parte da ação Atacar em vez de uma Ação Bônus (1x por turno).',
-  Derrubar: 'Ao atingir, pode forçar salvaguarda de Constituição (CD 8 + modif. de ataque + BP). Se falhar, a criatura fica Caída.',
-  Drenar: 'Se atingir uma criatura, ela tem Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
-  Empurrar: 'Se atingir uma criatura Grande ou menor, pode empurrá-la até 3 m (10 pés) para longe de você.',
-  Garantido: 'Se sua jogada de ataque errar, você ainda pode causar dano igual ao modificador de atributo usado no ataque (mesmo tipo da arma).',
-  Lentidão: 'Se atingir e causar dano, reduz o Deslocamento da criatura em 3 m (10 pés) até o início do seu próximo turno (não acumula).',
-  Trespassar: 'Ao atingir corpo a corpo, pode fazer 1 ataque extra com a mesma arma contra outra criatura a até 1,5 m da primeira (sem somar modif. no dano, 1x por turno).',
-};
-
-// Tabela padrão de Conjuração Completa (D&D 2024)
-export const FULL_CASTER_SLOTS: Record<number, Record<number, number>> = {
-  1: { 1: 2 },
-  2: { 1: 3 },
-  3: { 1: 4, 2: 2 },
-  4: { 1: 4, 2: 3 },
-  5: { 1: 4, 2: 3, 3: 2 },
-  6: { 1: 4, 2: 3, 3: 3 },
-  7: { 1: 4, 2: 3, 3: 3, 4: 1 },
-  8: { 1: 4, 2: 3, 3: 3, 4: 2 },
-  9: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 1 },
-  10: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2 },
-  11: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1 },
-  12: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1 },
-  13: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1 },
-  14: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1 },
-  15: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1 },
-  16: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1 },
-  17: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1 },
-  18: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 1, 7: 1, 8: 1, 9: 1 },
-  19: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 1, 8: 1, 9: 1 },
-  20: { 1: 4, 2: 3, 3: 3, 4: 3, 5: 3, 6: 2, 7: 2, 8: 1, 9: 1 },
-};
 
 export function getProficiencyBonus(level: number): number {
   const safe = Math.max(1, Math.min(20, level));
@@ -231,13 +135,6 @@ export function formatModifier(mod: number): string {
 
 export function feetToMeters(feet: number): number {
   return Math.round((feet * 0.3) * 10) / 10;
-}
-
-export function calculatePointBuySpent(abilities: Record<AbilityKey, number>): number {
-  return ABILITY_ORDER.reduce((sum, key) => {
-    const score = abilities[key];
-    return sum + (POINT_BUY_COSTS[score] ?? 0);
-  }, 0);
 }
 
 export function getSpellSlotsForClass(cls: CharacterClass, level: number): Record<number, number> {
@@ -263,118 +160,6 @@ export function getSpellSlotsForClass(cls: CharacterClass, level: number): Recor
     return { 5: 4 };
   }
   return {};
-}
-
-export function getRequiredFeatSlots(
-  species: Species | undefined,
-  background: Background | undefined,
-  cls: CharacterClass | undefined,
-  level: number,
-  extraClassEntries?: { cls: CharacterClass; level: number }[]
-): Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'>[] {
-  const slots: Omit<
-    CharacterFeatSelection,
-    'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'
-  >[] = [];
-
-  if (background) {
-    slots.push({
-      slotId: 'bg-origin',
-      sourceLabel: `Antecedente (${background.name})`,
-      levelAcquired: 1,
-      allowedCategories: ['Origem'],
-    });
-  }
-
-  if (species && species.extraOriginFeatCount) {
-    for (let i = 0; i < species.extraOriginFeatCount; i += 1) {
-      slots.push({
-        slotId: `species-origin-${i + 1}`,
-        sourceLabel: `Espécie (${species.name})`,
-        levelAcquired: 1,
-        allowedCategories: ['Origem'],
-      });
-    }
-  }
-
-  const pushClassSlots = (c: CharacterClass, cLvl: number, isPrimary: boolean) => {
-    const prefix = isPrimary ? 'class' : `mc-${c.id}`;
-    const suffix = isPrimary && !(extraClassEntries && extraClassEntries.length > 0) ? '' : ` · ${c.name}`;
-    for (const row of c.progression) {
-      if (row.level > cLvl) continue;
-      if (row.fightingStyleChoice) {
-        slots.push({
-          slotId: `${prefix}-fs-${row.level}`,
-          sourceLabel: `Estilo de Luta (${isPrimary ? '' : `${c.name} `}Nv. ${row.level})`,
-          levelAcquired: row.level,
-          allowedCategories: ['Estilo de Luta'],
-        });
-      }
-      if (row.asiOrFeat) {
-        slots.push({
-          slotId: `${prefix}-asi-${row.level}`,
-          sourceLabel: `Talento ou Atributo (Nv. ${row.level}${suffix})`,
-          levelAcquired: row.level,
-          allowedCategories: ['Geral', 'Origem', 'Estilo de Luta'],
-        });
-      }
-      if (row.epicBoonChoice) {
-        slots.push({
-          slotId: `${prefix}-epic-${row.level}`,
-          sourceLabel: `Dádiva Épica (Nv. ${row.level}${suffix})`,
-          levelAcquired: row.level,
-          allowedCategories: ['Dádiva Épica', 'Geral'],
-        });
-      }
-    }
-  };
-
-  if (cls) {
-    pushClassSlots(cls, level, true);
-  }
-  if (extraClassEntries) {
-    for (const extra of extraClassEntries) {
-      pushClassSlots(extra.cls, extra.level, false);
-    }
-  }
-
-  return slots;
-}
-
-export function isFeatEligible(
-  feat: Feat,
-  character: Character,
-  abilities: Record<AbilityKey, number>,
-  cls: CharacterClass | undefined,
-  allClassEntries?: { cls: CharacterClass; level: number }[]
-): { eligible: boolean; reason?: string } {
-  if (feat.minLevel && character.level < feat.minLevel) {
-    return { eligible: false, reason: `Requer nível ${feat.minLevel}+` };
-  }
-  if (feat.minAbility) {
-    for (const [k, minVal] of Object.entries(feat.minAbility) as [AbilityKey, number][]) {
-      if ((abilities[k] ?? 10) < minVal) {
-        return { eligible: false, reason: `Requer ${ABILITY_LABELS[k].short} ${minVal}+` };
-      }
-    }
-  }
-  const activeClasses = allClassEntries?.length
-    ? allClassEntries
-    : cls
-      ? [{ cls, level: character.level }]
-      : [];
-  if (feat.requiresSpellcasting && !activeClasses.some((e) => Boolean(e.cls.spellcasting))) {
-    return { eligible: false, reason: 'Requer característica de Conjuração' };
-  }
-  if (feat.requiresFightingStyleFeature) {
-    const hasFs = activeClasses.some((e) =>
-      e.cls.progression.some((r) => r.level <= e.level && r.fightingStyleChoice)
-    );
-    if (!hasFs) {
-      return { eligible: false, reason: 'Requer característica Estilo de Luta' };
-    }
-  }
-  return { eligible: true };
 }
 
 export function computeCharacter(character: Character): ComputedCharacter {
@@ -1430,150 +1215,5 @@ export function computeCharacter(character: Character): ComputedCharacter {
     toolProficiencies,
     issues,
     isComplete: issues.every((i) => i.severity !== 'pendente'),
-  };
-}
-
-/**
- * Cria um objeto de seleção de talento limpo para um slot, sempre zerando
- * escolhas derivadas (perícias, ferramentas, especialização) quando o talento muda.
- */
-export function buildFeatSelectionForSlot(
-  slotId: string,
-  sourceLabel: string,
-  levelAcquired: number,
-  allowedCategories: CharacterFeatSelection['allowedCategories'],
-  featIdOrAsi: string,
-  prevSel?: CharacterFeatSelection
-): CharacterFeatSelection {
-  if (featIdOrAsi === '__asi__') {
-    return {
-      slotId,
-      sourceLabel,
-      levelAcquired,
-      allowedCategories,
-      featId: '',
-      isAsi: true,
-      asiIncreases: prevSel?.isAsi && prevSel.asiIncreases ? prevSel.asiIncreases : ['str', 'str'],
-    };
-  }
-  const sameFeat = prevSel && !prevSel.isAsi && prevSel.featId === featIdOrAsi;
-  const feat = COMPENDIUM.feats.find((f) => f.id === featIdOrAsi);
-  return {
-    slotId,
-    sourceLabel,
-    levelAcquired,
-    allowedCategories,
-    featId: featIdOrAsi,
-    isAsi: false,
-    chosenAbility: sameFeat
-      ? prevSel.chosenAbility ?? feat?.abilityBonusOptions?.[0]
-      : feat?.abilityBonusOptions?.[0],
-    chosenSkills: sameFeat ? prevSel.chosenSkills : undefined,
-    chosenTools: sameFeat ? prevSel.chosenTools : undefined,
-    chosenExpertiseSkills: sameFeat ? prevSel.chosenExpertiseSkills : undefined,
-  };
-}
-
-/**
- * Limpeza automática em cascata (proveniência estrita):
- * - Remove slots de talento que deixaram de existir (ex.: saiu de Humano, baixou nível, trocou classe).
- * - Remove Especializações órfãs quando o personagem perdeu a proficiência na perícia.
- * - Retorna resumo legível do que foi revogado para feedback imediato na interface.
- */
-export function sanitizeCharacterAfterChange(
-  prev: Character,
-  next: Character
-): { character: Character; removedSummary: string[] } {
-  const removedSummary: string[] = [];
-
-  const nextSpecies = COMPENDIUM.species.find((s) => s.id === next.speciesId);
-  const nextBg = COMPENDIUM.backgrounds.find((b) => b.id === next.backgroundId);
-  const nextEntries = getEffectiveClassEntries(next)
-    .map((e) => {
-      const c = COMPENDIUM.classes.find((x) => x.id === e.classId);
-      return c ? { cls: c, level: e.level } : null;
-    })
-    .filter((x): x is NonNullable<typeof x> => Boolean(x));
-  const nextPrimary = nextEntries[0];
-  const nextCls = nextPrimary?.cls ?? COMPENDIUM.classes.find((c) => c.id === next.classId);
-
-  const validSlots = getRequiredFeatSlots(
-    nextSpecies,
-    nextBg,
-    nextCls,
-    nextPrimary?.level ?? next.level,
-    nextEntries.slice(1)
-  );
-  const validSlotIds = new Set(validSlots.map((s) => s.slotId));
-
-  const skillLabel = (sk: SkillKey) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk;
-
-  // Detecta escolhas de talentos que foram removidas ou substituídas
-  const nextFeatBySlot = new Map(
-    next.featSelections.filter((f) => validSlotIds.has(f.slotId)).map((f) => [f.slotId, f])
-  );
-  for (const oldSel of prev.featSelections) {
-    if (oldSel.isAsi || !oldSel.featId) continue;
-    const newSel = nextFeatBySlot.get(oldSel.slotId);
-    const featName = COMPENDIUM.feats.find((f) => f.id === oldSel.featId)?.name ?? oldSel.featId;
-    const wasRemovedOrReplaced = !newSel || newSel.isAsi || newSel.featId !== oldSel.featId;
-
-    if (wasRemovedOrReplaced) {
-      const lostParts: string[] = [];
-      if (oldSel.chosenSkills && oldSel.chosenSkills.length > 0) {
-        lostParts.push(`perícias: ${oldSel.chosenSkills.map(skillLabel).join(', ')}`);
-      }
-      if (oldSel.chosenTools && oldSel.chosenTools.length > 0) {
-        lostParts.push(`ferramentas: ${oldSel.chosenTools.join(', ')}`);
-      }
-      if (oldSel.chosenExpertiseSkills && oldSel.chosenExpertiseSkills.length > 0) {
-        lostParts.push(`especialização: ${oldSel.chosenExpertiseSkills.map(skillLabel).join(', ')}`);
-      }
-      if (lostParts.length > 0) {
-        removedSummary.push(`Removido de ${featName}: ${lostParts.join(' · ')}`);
-      }
-    }
-  }
-
-  const prunedFeatSelections = next.featSelections.filter((f) => validSlotIds.has(f.slotId));
-
-  // Calcula proficiências efetivas após a mudança
-  const provisional: Character = { ...next, featSelections: prunedFeatSelections };
-  const effectiveProfs = new Set<SkillKey>();
-  nextBg?.skillProficiencies.forEach((sk) => effectiveProfs.add(sk));
-  provisional.classSkillChoices.forEach((sk) => effectiveProfs.add(sk));
-  if (nextSpecies?.extraSkillChoiceCount) {
-    provisional.speciesSkillChoices.forEach((sk) => effectiveProfs.add(sk));
-  }
-  for (const sel of prunedFeatSelections) {
-    if (sel.isAsi || !sel.featId) continue;
-    const spec = getFeatGrantSpec(sel.featId);
-    if (spec?.grantsAllSkills) {
-      COMPENDIUM.skills.forEach((d) => effectiveProfs.add(d.key));
-    }
-    sel.chosenSkills?.forEach((sk) => effectiveProfs.add(sk));
-  }
-
-  // Remove Especialização órfã (se perdeu a proficiência que a sustentava)
-  const keptExpertise = provisional.expertiseSkills.filter((sk) => effectiveProfs.has(sk));
-  const droppedExpertise = provisional.expertiseSkills.filter((sk) => !effectiveProfs.has(sk));
-  if (droppedExpertise.length > 0) {
-    removedSummary.push(`Especialização removida por falta de proficiência: ${droppedExpertise.map(skillLabel).join(', ')}`);
-  }
-
-  const cleanedFeatSelections = prunedFeatSelections.map((sel) => {
-    if (sel.isAsi || !sel.chosenExpertiseSkills?.length) return sel;
-    const kept = sel.chosenExpertiseSkills.filter((sk) => effectiveProfs.has(sk));
-    if (kept.length === sel.chosenExpertiseSkills.length) return sel;
-    return { ...sel, chosenExpertiseSkills: kept };
-  });
-
-  return {
-    character: {
-      ...provisional,
-      expertiseSkills: keptExpertise,
-      featSelections: cleanedFeatSelections,
-    },
-    removedSummary,
   };
 }
