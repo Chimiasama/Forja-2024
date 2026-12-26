@@ -70,6 +70,7 @@ import { FeatGrantPicker } from './FeatGrantPicker';
 import { LevelUpModal } from './LevelUpModal';
 import { PdfExportModal } from './PdfExportModal';
 import { DiceTray } from './DiceTray';
+import { NameGeneratorButton } from './NameGeneratorButton';
 import { CombatModeOverlay } from './CombatModeOverlay';
 import { JournalAndAdjustments } from './JournalAndAdjustments';
 
@@ -1396,15 +1397,24 @@ export function PlannerWorkspace({
         <div className="flex flex-wrap items-center justify-between gap-4">
           {/* Identidade + Nível */}
           <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-            <input
-              ref={nameInputRef}
-              type="text"
-              value={character.name}
-              onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
-              placeholder="Nome do personagem..."
-              aria-label="Nome do personagem"
-              className="font-display text-xl sm:text-3xl leading-snug font-bold bg-transparent text-[#1C1917] dark:text-[#F8FAFC] border-b border-transparent hover:border-[#D6D1C7] dark:hover:border-[#333C4F] focus:border-[#9B2C2C] focus:outline-none min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md"
-            />
+            <div className="flex items-center gap-2 min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md">
+              <input
+                ref={nameInputRef}
+                type="text"
+                value={character.name}
+                onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
+                placeholder="Nome do personagem..."
+                aria-label="Nome do personagem"
+                className="font-display text-xl sm:text-3xl leading-snug font-bold bg-transparent text-[#1C1917] dark:text-[#F8FAFC] border-b border-transparent hover:border-[#D6D1C7] dark:hover:border-[#333C4F] focus:border-[#9B2C2C] focus:outline-none min-w-0 flex-1"
+              />
+              <div className="no-print shrink-0">
+                <NameGeneratorButton
+                  compact
+                  defaultSpeciesId={character.speciesId}
+                  onSelectName={(name) => onUpdateCharacter((p) => ({ ...p, name }))}
+                />
+              </div>
+            </div>
 
             <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print">
               <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">

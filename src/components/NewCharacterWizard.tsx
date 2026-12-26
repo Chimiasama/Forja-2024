@@ -23,6 +23,7 @@ import {
 } from '../types/dnd2024';
 import { loadSpells } from '../data/spellsLoader';
 import { getClassPortrait } from '../utils/classPortraits';
+import { NameGeneratorButton } from './NameGeneratorButton';
 import { matchesSearch } from '../utils/search';
 import {
   WEAPON_FAMILY_ORDER,
@@ -2382,19 +2383,29 @@ export function NewCharacterWizard({
         {step.id === 'resumo' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <label className="block space-y-1 sm:col-span-1">
-                <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+              <div className="space-y-1 sm:col-span-1">
+                <label
+                  htmlFor="wizard-char-name"
+                  className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]"
+                >
                   Nome do personagem
-                </span>
-                <input
-                  type="text"
-                  autoFocus
-                  value={character.name}
-                  onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
-                  placeholder="Ex.: Kaelen Pedralta"
-                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
-                />
-              </label>
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    id="wizard-char-name"
+                    type="text"
+                    autoFocus
+                    value={character.name}
+                    onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
+                    placeholder="Ex.: Kaelen Pedralta"
+                    className="min-w-0 flex-1 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
+                  />
+                  <NameGeneratorButton
+                    defaultSpeciesId={character.speciesId}
+                    onSelectName={(name) => onUpdateCharacter((p) => ({ ...p, name }))}
+                  />
+                </div>
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
