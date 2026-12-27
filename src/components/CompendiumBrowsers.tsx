@@ -6,6 +6,8 @@ import { loadSpells } from '../data/spellsLoader';
 import { computeCharacter, isFeatEligible } from '../rules/calculator';
 import { canCharacterLearnSpell } from '../rules/spellAccess';
 import { matchesSearch } from '../utils/search';
+import { getSchoolArt } from '../utils/schoolArt';
+import { ImageLightbox } from './ImageLightbox';
 
 interface SpellsBrowserProps {
   character: Character;
@@ -38,6 +40,11 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showRules, setShowRules] = useState(false);
+  const [lightboxSchool, setLightboxSchool] = useState<{
+    src: string;
+    title: string;
+    subtitle: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -216,13 +223,39 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
             <h2 className="font-bold uppercase tracking-wider text-[11px] text-[#1C1917] dark:text-[#F1F5F9]">
               Escolas de Magia
             </h2>
-            <div className="space-y-1">
-              {COMPENDIUM.spellRules.schools.map((sc) => (
-                <p key={sc.school} className="text-[#57534E] dark:text-[#94A3B8]">
-                  <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{sc.school}:</strong>{' '}
-                  {sc.effects}
-                </p>
-              ))}
+            <div className="space-y-1.5">
+              {COMPENDIUM.spellRules.schools.map((sc) => {
+                const art = getSchoolArt(sc.school);
+                return (
+                  <div key={sc.school} className="flex items-start gap-2">
+                    {art && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxSchool({
+                            src: art,
+                            title: sc.school,
+                            subtitle: sc.effects,
+                          })
+                        }
+                        title={`Ampliar emblema de ${sc.school}`}
+                        className="w-7 h-7 rounded-md overflow-hidden border border-[#DCD7CD] dark:border-[#2B3342] shrink-0 mt-0.5 cursor-zoom-in hover:scale-105 transition-transform"
+                      >
+                        <img
+                          src={art}
+                          alt={`Emblema de ${sc.school}`}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      </button>
+                    )}
+                    <p className="text-[#57534E] dark:text-[#94A3B8]">
+                      <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{sc.school}:</strong>{' '}
+                      {sc.effects}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
           <div className="space-y-2">
@@ -435,6 +468,27 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                 >
                   <Star className={`w-4 h-4 ${isFav ? 'fill-current' : ''}`} />
                 </button>
+                {getSchoolArt(spell.school) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setLightboxSchool({
+                        src: getSchoolArt(spell.school)!,
+                        title: spell.school,
+                        subtitle: `${spell.name} · ${spell.level === 0 ? 'Truque' : `${spell.level}º círculo`}`,
+                      })
+                    }
+                    title={`Ampliar emblema de ${spell.school}`}
+                    className="w-8 h-8 rounded-lg overflow-hidden border border-[#DCD7CD] dark:border-[#2B3342] shrink-0 cursor-zoom-in hover:scale-105 transition-transform"
+                  >
+                    <img
+                      src={getSchoolArt(spell.school)}
+                      alt={`Emblema de ${spell.school}`}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setExpandedId(isOpen ? null : spell.id)}
@@ -528,6 +582,14 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
           );
         })}
       </div>
+
+      <ImageLightbox
+        open={Boolean(lightboxSchool)}
+        src={lightboxSchool?.src}
+        title={lightboxSchool?.title}
+        subtitle={lightboxSchool?.subtitle}
+        onClose={() => setLightboxSchool(null)}
+      />
     </div>
   );
 }

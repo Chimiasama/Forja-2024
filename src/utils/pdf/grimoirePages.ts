@@ -2,6 +2,7 @@ import type { jsPDF } from 'jspdf';
 import { Character, ComputedCharacter, Spell } from '../../types/dnd2024';
 import { getCachedSpells } from '../../data/spellsLoader';
 import { getAutoGrantedClassAndSubclassSpells } from '../../rules/autoSpells';
+import { getSchoolDataUrlFromMap } from '../schoolArt';
 import {
   CONTENT_W,
   MARGIN,
@@ -235,7 +236,8 @@ export function renderSpellCardsPages(
   character: Character,
   computed: ComputedCharacter,
   includeLineage: boolean,
-  includeBacks = false
+  includeBacks = false,
+  schoolArtDataUrls?: Record<string, string>
 ): void {
   const groups = buildGrimoireGroups(character, computed, includeLineage);
   const allSpells: (Spell & { originTag?: string })[] = groups.flatMap((g) => g.spells);
@@ -563,80 +565,125 @@ export function renderSpellCardsPages(
         doc.setLineWidth(0.25);
         doc.roundedRect(bx + 4.5, by + 4.5, cardW - 9.0, cardH - 9.0, 1.4, 1.4, 'S');
 
-        // Losango central ornamental
-        const dHalf = 19;
-        doc.setFillColor(...palette.softBg);
-        doc.setDrawColor(...palette.accent);
-        doc.setLineWidth(0.45);
-        doc.lines(
-          [
-            [dHalf, dHalf],
-            [-dHalf, dHalf],
-            [-dHalf, -dHalf],
-            [dHalf, -dHalf],
-          ],
-          cx,
-          cy - dHalf,
-          [1, 1],
-          'FD',
-          true
-        );
-
-        const dInner = 15.5;
-        doc.setDrawColor(...palette.border);
-        doc.setLineWidth(0.25);
-        doc.lines(
-          [
-            [dInner, dInner],
-            [-dInner, dInner],
-            [-dInner, -dInner],
-            [dInner, -dInner],
-          ],
-          cx,
-          cy - dInner,
-          [1, 1],
-          'S',
-          true
-        );
-
-        // Selo do círculo acima do centro
-        const badgeW = 16;
-        const badgeH = 5.4;
+        const emblemData = getSchoolDataUrlFromMap(schoolArtDataUrls, spell.school);
         const badgeLabel = spell.level === 0 ? 'TRUQUE' : `${spell.level}º CÍRC.`;
-        doc.setFillColor(...palette.accent);
-        doc.roundedRect(cx - badgeW / 2, cy - 11.5, badgeW, badgeH, 1.2, 1.2, 'F');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(5.4);
-        doc.setTextColor(255, 255, 255);
-        doc.text(pdfSafe(badgeLabel), cx, cy - 7.9, { align: 'center' });
 
-        // Escola de magia no centro
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(...palette.accent);
-        const schoolText = pdfSafe(spell.school.toUpperCase());
-        let schoolSize = 8.4;
-        doc.setFontSize(schoolSize);
-        while (schoolSize > 5.8 && doc.getTextWidth(schoolText) > cardW - 18) {
-          schoolSize -= 0.4;
+        if (emblemData) {
+          // Selo do círculo no topo
+          const badgeW = 18;
+          const badgeH = 5.4;
+          doc.setFillColor(...palette.accent);
+          doc.roundedRect(cx - badgeW / 2, by + 6.6, badgeW, badgeH, 1.2, 1.2, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.4);
+          doc.setTextColor(255, 255, 255);
+          doc.text(pdfSafe(badgeLabel), cx, by + 10.2, { align: 'center' });
+
+          // Emblema ilustrado centralizado da Escola de Magia (44 × 44 mm)
+          const artSize = 44;
+          const artX = cx - artSize / 2;
+          const artY = by + 14.5;
+          doc.setDrawColor(...palette.accent);
+          doc.setLineWidth(0.5);
+          doc.roundedRect(artX - 0.6, artY - 0.6, artSize + 1.2, artSize + 1.2, 2.0, 2.0, 'S');
+          doc.addImage(emblemData, 'JPEG', artX, artY, artSize, artSize, undefined, 'FAST');
+
+          // Escola de magia abaixo do emblema
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(...palette.accent);
+          const schoolText = pdfSafe(spell.school.toUpperCase());
+          let schoolSize = 8.4;
           doc.setFontSize(schoolSize);
+          while (schoolSize > 5.8 && doc.getTextWidth(schoolText) > cardW - 14) {
+            schoolSize -= 0.4;
+            doc.setFontSize(schoolSize);
+          }
+          doc.text(schoolText, cx, artY + artSize + 6.4, { align: 'center' });
+
+          doc.setDrawColor(...palette.border);
+          doc.setLineWidth(0.2);
+          doc.line(cx - 12, artY + artSize + 8.6, cx + 12, artY + artSize + 8.6);
+
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(4.9);
+          doc.setTextColor(...palette.muted);
+          doc.text('D&D 2024 · Grimório', cx, artY + artSize + 12.2, { align: 'center' });
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.4);
+          doc.setTextColor(...palette.muted);
+          doc.text('Forja 2024', cx, by + cardH - 6.0, { align: 'center' });
+        } else {
+          // Fallback vetorial (ex.: ambiente sem canvas)
+          const dHalf = 19;
+          doc.setFillColor(...palette.softBg);
+          doc.setDrawColor(...palette.accent);
+          doc.setLineWidth(0.45);
+          doc.lines(
+            [
+              [dHalf, dHalf],
+              [-dHalf, dHalf],
+              [-dHalf, -dHalf],
+              [dHalf, -dHalf],
+            ],
+            cx,
+            cy - dHalf,
+            [1, 1],
+            'FD',
+            true
+          );
+
+          const dInner = 15.5;
+          doc.setDrawColor(...palette.border);
+          doc.setLineWidth(0.25);
+          doc.lines(
+            [
+              [dInner, dInner],
+              [-dInner, dInner],
+              [-dInner, -dInner],
+              [dInner, -dInner],
+            ],
+            cx,
+            cy - dInner,
+            [1, 1],
+            'S',
+            true
+          );
+
+          const badgeW = 16;
+          const badgeH = 5.4;
+          doc.setFillColor(...palette.accent);
+          doc.roundedRect(cx - badgeW / 2, cy - 11.5, badgeW, badgeH, 1.2, 1.2, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.4);
+          doc.setTextColor(255, 255, 255);
+          doc.text(pdfSafe(badgeLabel), cx, cy - 7.9, { align: 'center' });
+
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(...palette.accent);
+          const schoolText = pdfSafe(spell.school.toUpperCase());
+          let schoolSize = 8.4;
+          doc.setFontSize(schoolSize);
+          while (schoolSize > 5.8 && doc.getTextWidth(schoolText) > cardW - 18) {
+            schoolSize -= 0.4;
+            doc.setFontSize(schoolSize);
+          }
+          doc.text(schoolText, cx, cy + 2.2, { align: 'center' });
+
+          doc.setDrawColor(...palette.border);
+          doc.setLineWidth(0.2);
+          doc.line(cx - 10, cy + 5.5, cx + 10, cy + 5.5);
+
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(5.0);
+          doc.setTextColor(...palette.muted);
+          doc.text('D&D 2024 · Grimório', cx, cy + 9.2, { align: 'center' });
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(5.6);
+          doc.setTextColor(...palette.muted);
+          doc.text('Forja 2024', cx, by + cardH - 6.8, { align: 'center' });
         }
-        doc.text(schoolText, cx, cy + 2.2, { align: 'center' });
-
-        // Linha sutil e subtítulo
-        doc.setDrawColor(...palette.border);
-        doc.setLineWidth(0.2);
-        doc.line(cx - 10, cy + 5.5, cx + 10, cy + 5.5);
-
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(5.0);
-        doc.setTextColor(...palette.muted);
-        doc.text('D&D 2024 · Grimório', cx, cy + 9.2, { align: 'center' });
-
-        // Rodapé do verso
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(5.6);
-        doc.setTextColor(...palette.muted);
-        doc.text('Forja 2024', cx, by + cardH - 6.8, { align: 'center' });
       });
     }
   }

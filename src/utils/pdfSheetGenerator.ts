@@ -12,7 +12,8 @@ import {
   paintPageBackground,
   pdfSafe,
 } from './pdf/palette';
-import { renderGrimoirePages, renderSpellCardsPages } from './pdf/grimoirePages';
+import { loadSchoolArtDataUrls } from './schoolArt';
+import { buildGrimoireGroups, renderGrimoirePages, renderSpellCardsPages } from './pdf/grimoirePages';
 import {
   drawAbilityWithGroupedSkillsColumn,
   drawCombatStrip,
@@ -113,13 +114,20 @@ export async function generateCharacterPdf(
   }
 
   if (options.includeSpellCards && computed.spellcasting.hasSpellcasting) {
+    let schoolArtMap: Record<string, string> | undefined;
+    if (options.includeSpellCardBacks) {
+      const groups = buildGrimoireGroups(character, computed, options.includeLineageSpellsInGrimoire);
+      const schools = groups.flatMap((g) => g.spells.map((s) => s.school));
+      schoolArtMap = await loadSchoolArtDataUrls(schools);
+    }
     renderSpellCardsPages(
       doc,
       palette,
       character,
       computed,
       options.includeLineageSpellsInGrimoire,
-      Boolean(options.includeSpellCardBacks)
+      Boolean(options.includeSpellCardBacks),
+      schoolArtMap
     );
   }
 
