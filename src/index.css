@@ -123,15 +123,24 @@ html[data-palette='elfico'] {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
+    overflow-x: clip;
+    max-width: 100%;
     background-color: var(--forja-bg-dark);
   }
 
   body {
     min-height: 100dvh;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
+    overflow-x: clip;
+    max-width: 100%;
     background-color: var(--forja-bg-light);
     background-image: radial-gradient(ellipse 80% 50% at 50% -10%, var(--forja-glow), transparent 70%);
+  }
+
+  #root {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   html.dark body {

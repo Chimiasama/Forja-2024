@@ -371,7 +371,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
       {/* Marca d'água sutil de fundo (antiga ilustração do banner inicial) */}
       <div
         aria-hidden="true"
@@ -385,7 +385,7 @@ export default function App() {
       </div>
 
       {/* Conteúdo principal acima da marca d'água */}
-      <div className="relative z-10 flex-1 flex flex-col">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 w-full max-w-full">
         {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
         <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
           <div className="w-full px-4 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-4">
