@@ -37,7 +37,10 @@ export function WizardSpeciesStep({
   return (
     <div className="space-y-6">
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
-        Escolha sua <strong className="text-[#1C1917] dark:text-white">Espécie (Raça)</strong>, linhagem e tamanho.
+        Escolha sua <strong className="text-[#1C1917] dark:text-white">Espécie (Raça)</strong>, linhagem e tamanho.{' '}
+        <span className="text-xs text-[#78716C] dark:text-[#94A3B8]">
+          Em D&amp;D 2024, a espécie não soma atributos — os bônus (+2/+1 ou +1/+1/+1) vêm do Antecedente.
+        </span>
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -197,22 +200,29 @@ export function WizardSpeciesStep({
                           </div>
                         )}
                         {selLineage.allowsSpellcastingAbilityChoice && (
-                          <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex items-center gap-2">
-                            <span className="text-[11px] font-semibold">Atributo de conjuração da linhagem:</span>
-                            {(['int', 'wis', 'cha'] as const).map((ab) => (
-                              <button
-                                key={ab}
-                                type="button"
-                                onClick={() => onUpdateCharacter((p) => ({ ...p, lineageSpellcastingAbility: ab }))}
-                                className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer ${
-                                  (character.lineageSpellcastingAbility ?? 'int') === ab
-                                    ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
-                                    : 'border-[#DCD7CD] dark:border-[#2B3342]'
-                                }`}
-                              >
-                                {ABILITY_LABELS[ab].short}
-                              </button>
-                            ))}
+                          <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-semibold">
+                                Atributo usado para conjurar as magias da linhagem:
+                              </span>
+                              {(['int', 'wis', 'cha'] as const).map((ab) => (
+                                <button
+                                  key={ab}
+                                  type="button"
+                                  onClick={() => onUpdateCharacter((p) => ({ ...p, lineageSpellcastingAbility: ab }))}
+                                  className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer ${
+                                    (character.lineageSpellcastingAbility ?? 'int') === ab
+                                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
+                                      : 'border-[#DCD7CD] dark:border-[#2B3342]'
+                                  }`}
+                                >
+                                  {ABILITY_LABELS[ab].short}
+                                </button>
+                              ))}
+                            </div>
+                            <p className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                              Não aumenta o valor do atributo — apenas define qual modificador calcula a CD e o ataque das magias desta linhagem.
+                            </p>
                           </div>
                         )}
                       </div>
