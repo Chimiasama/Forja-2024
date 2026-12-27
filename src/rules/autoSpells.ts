@@ -460,6 +460,14 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 17, spells: ['Praga de Insetos'] },
     ],
   },
+
+  // === Feiticeiro (XGE) ===
+  'xge-magia-sombras': {
+    sourceLabel: 'Magia das Sombras (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Escuridão'] },
+    ],
+  },
 };
 
 export interface ResolvedAutoSpell {

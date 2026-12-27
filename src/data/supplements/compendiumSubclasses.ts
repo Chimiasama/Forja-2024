@@ -1468,4 +1468,332 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
       ],
     },
   ],
+  ladino: [
+    {
+      id: 'xge-inquisitivo',
+      name: 'Inquisitivo',
+      source: 'xge',
+      summary:
+        'Detetive afiado que fareja mentiras, usa Ação Bônus para procurar pistas e desbloqueia Ataque Furtivo analisando o alvo.',
+      features: [
+        {
+          id: 'lad-in-3-ear',
+          level: 3,
+          name: 'Ouvido para Enganos e Olho para Detalhes',
+          description:
+            'Ouvido para Enganos: Sempre que fizer um teste de Sabedoria (Intuição) para determinar se uma criatura está mentindo, trate uma rolagem de 7 ou menor no d20 como um 8.\n\nOlho para Detalhes: Como Ação Bônus, você pode fazer um teste de Sabedoria (Percepção) para avistar criatura ou objeto escondido, ou Inteligência (Investigação) para descobrir ou decifrar pistas.',
+        },
+        {
+          id: 'lad-in-3-fight',
+          level: 3,
+          name: 'Combate Perspicaz',
+          description:
+            'Como Ação Bônus, faça um teste de Sabedoria (Intuição) contra uma criatura que possa ver (não Incapacitada), disputado por Carisma (Enganação) do alvo. Se vencer, você pode usar seu Ataque Furtivo contra esse alvo mesmo sem Vantagem (desde que não tenha Desvantagem). Dura 1 minuto ou até ter sucesso contra outro alvo.',
+        },
+        {
+          id: 'lad-in-9',
+          level: 9,
+          name: 'Olhar Firme',
+          description:
+            'Você tem Vantagem em qualquer teste de Sabedoria (Percepção) ou Inteligência (Investigação) se não se mover mais que metade do seu Deslocamento no mesmo turno.',
+        },
+        {
+          id: 'lad-in-13',
+          level: 13,
+          name: 'Olho Infalível',
+          description:
+            'Como uma ação (se não estiver Cego ou Surdo), sinta a presença de ilusões, metamorfos fora da forma original e outras magias destinadas a enganar os sentidos a até 9 m (sem revelar o que está oculto nem sua verdadeira natureza). Usos iguais ao modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'lad-in-17',
+          level: 17,
+          name: 'Olho para Fraquezas',
+          description:
+            'Enquanto seu Combate Perspicaz se aplicar a uma criatura, o dano do seu Ataque Furtivo contra ela aumenta em 3d6.',
+        },
+      ],
+    },
+    {
+      id: 'xge-mentor',
+      name: 'Mentor',
+      source: 'xge',
+      summary:
+        'Estrategista e mestre da intriga que imita sotaques, usa Ajudar à distância como Ação Bônus e manipula ataques contra si.',
+      features: [
+        {
+          id: 'lad-mn-3-intrigue',
+          level: 3,
+          name: 'Mestre da Intriga',
+          description:
+            'Você adquire proficiência com Kit de Disfarces, Kit de Falsificação e um conjunto de jogos à sua escolha, além de aprender dois idiomas.\n\nAlém disso, pode imitar perfeitamente os padrões de fala e o sotaque de uma criatura que ouvir falar por pelo menos 1 minuto, passando-se por nativo se conhecer o idioma.',
+        },
+        {
+          id: 'lad-mn-3-tactics',
+          level: 3,
+          name: 'Mestre das Táticas',
+          description:
+            'Você pode usar a ação Ajudar como uma Ação Bônus. Além disso, ao usar Ajudar para auxiliar um aliado a atacar uma criatura, o alvo pode estar a até 9 m de você (em vez de 1,5 m), se puder vê-lo ou ouvi-lo.',
+        },
+        {
+          id: 'lad-mn-9',
+          level: 9,
+          name: 'Manipulador Perspicaz',
+          description:
+            'Se passar pelo menos 1 minuto observando ou interagindo com uma criatura fora de combate, descubra se ela é igual, superior ou inferior a você em duas das seguintes características: Inteligência, Sabedoria, Carisma ou níveis de classe (se houver). A critério do Mestre, pode descobrir um detalhe da história ou traço de personalidade.',
+        },
+        {
+          id: 'lad-mn-13',
+          level: 13,
+          name: 'Desvio',
+          description:
+            'Quando você for alvo de um ataque enquanto uma criatura a até 1,5 m estiver lhe concedendo cobertura contra aquele ataque, use sua Reação para fazer o ataque visar essa criatura em vez de você.',
+        },
+        {
+          id: 'lad-mn-17',
+          level: 17,
+          name: 'Alma do Engano',
+          description:
+            'Seus pensamentos não podem ser lidos por telepatia ou outros meios a menos que você permita. Você pode apresentar pensamentos falsos vencendo um teste de Carisma (Enganação) disputado pela Sabedoria (Intuição) do leitor. Além disso, magias que detectam verdade indicam que você fala a verdade se assim escolher, e você não pode ser compelido magicamente a dizer a verdade.',
+        },
+      ],
+    },
+    {
+      id: 'xge-batedor',
+      name: 'Batedor',
+      source: 'xge',
+      summary:
+        'Ladino dos ermos ágil e difícil de encurralar, com Especialista em Natureza e Sobrevivência, deslocamento superior e ataques duplos.',
+      features: [
+        {
+          id: 'lad-bt-3-skirmisher',
+          level: 3,
+          name: 'Escaramuçador e Sobrevivencialista',
+          description:
+            'Escaramuçador: Quando um inimigo termina o turno a até 1,5 m de você, use sua Reação para se mover até metade do seu Deslocamento sem provocar Ataques de Oportunidade.\n\nSobrevivencialista: Você adquire proficiência em Natureza e Sobrevivência (se ainda não possuir) e dobra seu Bônus de Proficiência em qualquer teste com essas perícias.',
+        },
+        {
+          id: 'lad-bt-9',
+          level: 9,
+          name: 'Mobilidade Superior',
+          description:
+            'Seu Deslocamento de caminhada aumenta em 3 m. Se você tiver Deslocamento de Escalada ou Natação, esse aumento também se aplica a eles.',
+        },
+        {
+          id: 'lad-bt-13',
+          level: 13,
+          name: 'Mestre da Emboscada',
+          description:
+            'Você tem Vantagem em jogadas de Iniciativa. Além disso, a primeira criatura que você atingir na primeira rodada de combate fica vulnerável: jogadas de ataque contra ela têm Vantagem até o início do seu próximo turno.',
+        },
+        {
+          id: 'lad-bt-17',
+          level: 17,
+          name: 'Golpe Súbito',
+          description:
+            'Se você executar a ação Atacar no seu turno, pode fazer um ataque adicional como Ação Bônus. Esse ataque pode se beneficiar do Ataque Furtivo mesmo que você já o tenha usado neste turno, mas não contra o mesmo alvo mais de uma vez por turno.',
+        },
+      ],
+    },
+    {
+      id: 'xge-espadachim',
+      name: 'Espadachim',
+      source: 'xge',
+      summary:
+        'Duelista elegante que soma Carisma à Iniciativa, evita Ataques de Oportunidade ao atacar e usa Ataque Furtivo em duelos 1×1.',
+      features: [
+        {
+          id: 'lad-es-3-footwork',
+          level: 3,
+          name: 'Jogo de Pés Elegante',
+          description:
+            'Durante o seu turno, se você fizer um ataque corpo a corpo contra uma criatura, ela não pode fazer Ataques de Oportunidade contra você pelo resto do seu turno.',
+        },
+        {
+          id: 'lad-es-3-audacity',
+          level: 3,
+          name: 'Audácia Insolente',
+          description:
+            'Você pode adicionar seu modificador de Carisma como bônus às suas jogadas de Iniciativa. Além disso, pode usar Ataque Furtivo mesmo sem Vantagem contra uma criatura se estiver a até 1,5 m dela, nenhuma outra criatura estiver a até 1,5 m de você e você não tiver Desvantagem na jogada.',
+        },
+        {
+          id: 'lad-es-9',
+          level: 9,
+          name: 'Brio',
+          description:
+            'Como uma ação, faça um teste de Carisma (Persuasão) disputado pela Sabedoria (Intuição) de uma criatura que possa ouvi-lo e compartilhe um idioma:\n• Se hostil: tem Desvantagem em ataques contra alvos diferentes de você e não pode fazer Ataques de Oportunidade contra eles por 1 min (termina se um aliado atacá-la/afetá-la com magia ou se vocês se afastarem mais de 18 m).\n• Se não hostil: fica Enfeitiçada por você por 1 min (trata-o como conhecido amigável até você ou aliados fazerem algo nocivo).',
+        },
+        {
+          id: 'lad-es-13',
+          level: 13,
+          name: 'Manobra Elegante',
+          description:
+            'Como Ação Bônus no seu turno, ganhe Vantagem no próximo teste de Destreza (Acrobacia) ou Força (Atletismo) que fizer no mesmo turno.',
+        },
+        {
+          id: 'lad-es-17',
+          level: 17,
+          name: 'Mestre Duelista',
+          description:
+            'Se você errar uma jogada de ataque, pode rolá-la novamente com Vantagem. Recuperável após Descanso Curto ou Longo.',
+        },
+      ],
+    },
+    {
+      id: 'tce-fantasma',
+      name: 'Fantasma',
+      source: 'tce',
+      summary:
+        'Conexão macabra com a morte que troca proficiências após descansos, causa dano necrótico extra e coleta berloques de alma.',
+      features: [
+        {
+          id: 'lad-fa-3-whispers',
+          level: 3,
+          name: 'Sussurros dos Mortos',
+          description:
+            'Sempre que completar um Descanso Curto ou Longo, escolha uma proficiência em perícia ou ferramenta que você não possua e adquira-a por meio de uma presença fantasmagórica (você perde a anterior quando escolher outra).',
+        },
+        {
+          id: 'lad-fa-3-wails',
+          level: 3,
+          name: 'Lamentos da Sepultura',
+          description:
+            'Imediatamente após causar dano de Ataque Furtivo a uma criatura no seu turno, você pode escolher uma segunda criatura que possa ver a até 9 m da primeira. Role metade dos dados de Ataque Furtivo do seu nível (arredondado para cima) e cause esse total em dano Necrótico ao segundo alvo. Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'lad-fa-9',
+          level: 9,
+          name: 'Berloques dos Partidos',
+          description:
+            'Como Reação quando uma criatura que possa ver morrer a até 9 m, manifeste um berloque de alma Minúsculo (máximo igual ao seu Bônus de Proficiência):\n• Enquanto carregar um: Vantagem em salvaguardas contra a morte e de Constituição.\n• Ao causar Ataque Furtivo: destrua um berloque para usar Lamentos da Sepultura sem gastar uso.\n• Como uma ação: destrua um berloque para fazer uma pergunta ao espírito associado (ele responde concisamente no idioma que conhecia, sem obrigação de dizer a verdade).',
+        },
+        {
+          id: 'lad-fa-13',
+          level: 13,
+          name: 'Caminhar Fantasmagórico',
+          description:
+            'Como Ação Bônus, assuma forma espectral por 10 min (ou até encerrar como Ação Bônus): Deslocamento de Voo 3 m (pairar), ataques contra você têm Desvantagem e pode atravessar criaturas/objetos como terreno difícil (sofre 1d10 Energético se terminar o turno dentro de um). Recuperável em Descanso Longo ou destruindo um berloque de alma ao ativar.',
+        },
+        {
+          id: 'lad-fa-17',
+          level: 17,
+          name: 'Amigo da Morte',
+          description:
+            '• Ao usar Lamentos da Sepultura, pode causar o dano Necrótico tanto na primeira quanto na segunda criatura.\n• Ao final de um Descanso Longo, um berloque de alma surge em sua mão caso você não tenha nenhum.',
+        },
+      ],
+    },
+  ],
+  feiticeiro: [
+    {
+      id: 'xge-alma-divina',
+      name: 'Alma Divina',
+      source: 'xge',
+      summary:
+        'Acesso completo à lista de magias de Clérigo, bônus de 2d4 em rolagens falhas, cura potencializada e asas espectrais.',
+      features: [
+        {
+          id: 'fei-ad-3-magic',
+          level: 3,
+          name: 'Magia Divina e Favorecido pelos Deuses',
+          description:
+            'Magia Divina: Você pode escolher magias e truques de Feiticeiro também da lista de Clérigo (contam como magias de Feiticeiro para você). Escolha uma afinidade divina para ganhar uma magia extra (substituível apenas por outra magia de Clérigo):\n• Bem: Curar Ferimentos\n• Mal: Infligir Ferimentos\n• Ordem: Bênção\n• Caos: Perdição\n• Neutralidade: Proteção Contra o Bem e o Mal\n\nFavorecido pelos Deuses: Se falhar em uma salvaguarda ou errar uma jogada de ataque, role 2d4 e some ao total, podendo mudar o resultado. Recuperável após Descanso Curto ou Longo.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'fei-ad-6',
+          level: 6,
+          name: 'Cura Potencializada',
+          description:
+            'Sempre que você ou um aliado a até 1,5 m rolar dados para determinar quantos Pontos de Vida uma magia restaura, gaste 1 Ponto de Feitiçaria para rolar novamente qualquer número desses dados uma vez (apenas uma vez por turno, se não estiver Incapacitado).',
+        },
+        {
+          id: 'fei-ad-14',
+          level: 14,
+          name: 'Asas de Outro Mundo',
+          description:
+            'Como Ação Bônus, manifeste um par de asas espectrais (águia para Bem/Ordem, morcego para Mal/Caos, libélula para Neutralidade), concedendo Deslocamento de Voo de 9 m até ficar Incapacitado, morrer ou dispensá-las como Ação Bônus.',
+        },
+        {
+          id: 'fei-ad-18',
+          level: 18,
+          name: 'Recuperação Sobrenatural',
+          description:
+            'Como Ação Bônus quando estiver com menos da metade dos seus PV máximos, recupere Pontos de Vida iguais à metade do seu máximo de PV. Recuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'xge-magia-sombras',
+      name: 'Magia das Sombras',
+      source: 'xge',
+      summary:
+        'Energia do Sombral que concede Visão no Escuro 36 m, magia Escuridão atravessável, resistência à morte e o Cão do Mau Agouro.',
+      features: [
+        {
+          id: 'fei-ms-3-eyes',
+          level: 3,
+          name: 'Olhos da Escuridão e Força da Sepultura',
+          description:
+            'Olhos da Escuridão: Visão no Escuro com alcance de 36 m. Você aprende a magia Escuridão (não conta no limite conhecido) e pode conjurá-la gastando 2 Pontos de Feitiçaria ou um espaço de magia; se conjurada com Pontos de Feitiçaria, você enxerga através da escuridão criada.\n\nForça da Sepultura: Quando dano reduzi-lo a 0 PV (exceto dano Radiante ou acerto crítico), faça salvaguarda de Carisma (CD 5 + dano sofrido). Em sucesso, você fica com 1 PV. Após ter sucesso, recuperável em Descanso Longo.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'fei-ms-6',
+          level: 6,
+          name: 'Cão do Mau Agouro',
+          description:
+            'Como Ação Bônus, gaste 3 Pontos de Feitiçaria para invocar um cão espectral contra uma criatura que possa ver a até 36 m. Ele usa o bloco de Lobo Terrível (mas Médio e Monstruosidade), surge com PV Temporários iguais à metade do seu nível de Feiticeiro a até 9 m do alvo, atravessa criaturas/objetos como terreno difícil (sofre 5 Energético se terminar dentro de objeto), sempre sabe a localização do alvo e só ataca/provoca oportunidade contra ele. Enquanto estiver a até 1,5 m do alvo, o alvo tem Desvantagem em salvaguardas contra suas magias. Dura 5 min ou até o cão ou o alvo caírem a 0 PV.',
+        },
+        {
+          id: 'fei-ms-14',
+          level: 14,
+          name: 'Caminhar nas Sombras',
+          description:
+            'Quando estiver em Meia-Luz ou Escuridão, use uma Ação Bônus para se teleportar até 36 m para um espaço desocupado que possa ver que também esteja em Meia-Luz ou Escuridão.',
+        },
+        {
+          id: 'fei-ms-18',
+          level: 18,
+          name: 'Forma Umbral',
+          description:
+            'Como Ação Bônus, gaste 6 Pontos de Feitiçaria por 1 minuto (ou até ficar Incapacitado, morrer ou dispensar como Ação Bônus): você tem Resistência a todos os danos exceto Energético e Radiante e pode atravessar criaturas/objetos como terreno difícil (sofre 5 Energético se terminar dentro de objeto).',
+        },
+      ],
+    },
+    {
+      id: 'xge-feiticaria-tempestade',
+      name: 'Feitiçaria da Tempestade',
+      source: 'xge',
+      summary:
+        'Magia do ar elemental com idioma Primordial, rajadas de voo ao conjurar, explosões elétricas/trovejantes e domínio climático.',
+      features: [
+        {
+          id: 'fei-ft-3-magic',
+          level: 3,
+          name: 'Orador dos Ventos e Magia Tempestuosa',
+          description:
+            'Orador dos Ventos: Você fala, lê e escreve Primordial (entende e é entendido pelos dialetos Aquan, Auran, Ignan e Terran).\n\nMagia Tempestuosa: Como Ação Bônus imediatamente antes ou depois de conjurar uma magia de 1º círculo ou superior, você voa até 3 m sem provocar Ataques de Oportunidade.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'fei-ft-6',
+          level: 6,
+          name: 'Coração da Tempestade e Guia da Tempestade',
+          description:
+            'Coração da Tempestade: Resistência a dano Elétrico e Trovejante. Além disso, sempre que começar a conjurar uma magia de 1º círculo ou superior que cause dano Elétrico ou Trovejante, criaturas à sua escolha a até 3 m sofrem dano Elétrico ou Trovejante igual à metade do seu nível de Feiticeiro.\n\nGuia da Tempestade: Se estiver chovendo, use uma ação para parar a chuva em esfera de 6 m centrada em você (encerra como Ação Bônus). Se estiver ventando, use Ação Bônus a cada rodada para escolher a direção do vento em esfera de 30 m até o fim do próximo turno.',
+        },
+        {
+          id: 'fei-ft-14',
+          level: 14,
+          name: 'Fúria da Tempestade',
+          description:
+            'Quando for atingido por um ataque corpo a corpo, use sua Reação para causar dano Elétrico igual ao seu nível de Feiticeiro ao atacante. Ele também deve passar em salvaguarda de Força contra sua CD de magia ou é empurrado até 6 m em linha reta para longe de você.',
+        },
+        {
+          id: 'fei-ft-18',
+          level: 18,
+          name: 'Alma do Vento',
+          description:
+            'Você adquire Imunidade a dano Elétrico e Trovejante e Deslocamento de Voo mágico de 18 m. Como uma ação, pode reduzir seu Deslocamento de Voo para 9 m por 1 hora para conceder Deslocamento de Voo mágico de 9 m por 1 hora a até (3 + modificador de Carisma) criaturas a até 9 m. Recuperável após Descanso Curto ou Longo.',
+        },
+      ],
+    },
+  ],
 };
