@@ -363,4 +363,411 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
       ],
     },
   ],
+  clerigo: [
+    {
+      id: 'xge-dominio-forja',
+      name: 'Domínio da Forja',
+      source: 'xge',
+      summary:
+        'Patronos dos ferreiros e artesãos do metal que abençoam armas e armaduras, resistem ao fogo e forjam itens com magia divina.',
+      features: [
+        {
+          id: 'cle-fo-3-prof',
+          level: 3,
+          name: 'Proficiências Bônus e Magias de Domínio',
+          description:
+            'Você adquire proficiência com armaduras Pesadas e Ferramentas de Ferreiro.\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Identificar, Destruição Cauterizante, Esquentar Metal, Arma Mágica\n• Nível 5: Arma Elemental, Proteção Contra Energia\n• Nível 7: Fabricar, Muralha de Fogo\n• Nível 9: Animar Objetos, Criação',
+        },
+        {
+          id: 'cle-fo-3-blessing',
+          level: 3,
+          name: 'Bênção da Forja',
+          description:
+            'Ao final de um Descanso Longo, você pode tocar um objeto não mágico que seja uma armadura ou uma arma Simples ou Marcial. Até o final do seu próximo Descanso Longo ou até você morrer, o objeto se torna um item mágico, concedendo +1 de bônus na CA (se for armadura) ou +1 de bônus nas jogadas de ataque e dano (se for arma). Depois de usar esta característica, não pode usá-la novamente até completar um Descanso Longo.',
+        },
+        {
+          id: 'cle-fo-3-artisan',
+          level: 3,
+          name: 'Canalizar Divindade: Bênção do Artesão',
+          description:
+            'Você conduz um ritual de 1 hora que fabrica um item não mágico contendo algum metal: uma arma Simples ou Marcial, uma armadura, dez peças de munição, um conjunto de ferramentas ou outro objeto metálico, valendo no máximo 100 po. Ao final da hora, o item se materializa em um espaço desocupado sobre uma superfície a até 1,5 m de você. Você deve dispor de metal (incluindo moedas) de valor igual ao da criação, que se transforma irremediavelmente no item (inclusive partes não metálicas). O ritual pode duplicar um item metálico não mágico (como uma chave) se você possuir o original.',
+        },
+        {
+          id: 'cle-fo-6',
+          level: 6,
+          name: 'Alma da Forja',
+          description:
+            'Seu domínio da forja lhe concede habilidades especiais:\n• Você adquire Resistência a dano Ígneo.\n• Enquanto estiver vestindo armadura Pesada, recebe +1 de bônus na CA.',
+        },
+        {
+          id: 'cle-fo-17',
+          level: 17,
+          name: 'Santo da Forja e do Fogo',
+          description:
+            'Sua afinidade abençoada com o fogo e o metal se torna mais poderosa:\n• Você adquire Imunidade a dano Ígneo.\n• Enquanto estiver vestindo armadura Pesada, tem Resistência a danos Contundente, Perfurante e Cortante de ataques não mágicos.\n\nNota D&D 2024: No nível 7, use a característica Golpes Abençoados do Clérigo 2024 (em vez de Golpe Divino legado).',
+        },
+      ],
+    },
+    {
+      id: 'xge-dominio-sepultura',
+      name: 'Domínio da Sepultura',
+      source: 'xge',
+      summary:
+        'Guardiões do ciclo entre vida e morte que detectam mortos-vivos, maximizam curas em quem está a 0 PV e cancelam acertos críticos.',
+      features: [
+        {
+          id: 'cle-sp-3-spells',
+          level: 3,
+          name: 'Círculo da Mortalidade e Magias de Domínio',
+          description:
+            'Quando você normalmente rolaria um ou mais dados para restaurar Pontos de Vida com uma magia em uma criatura com 0 PV, use o maior número possível em cada dado. Além disso, você aprende o truque Poupar os Moribundos (não conta no limite de truques conhecidos), com alcance de 9 m e conjurável como Ação Bônus.\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Perdição, Vitalidade Vazia, Repouso Tranquilo, Raio do Enfraquecimento\n• Nível 5: Revivificar, Toque Vampírico\n• Nível 7: Malogro, Proteção Contra a Morte\n• Nível 9: Cúpula Antivida, Reviver os Mortos',
+        },
+        {
+          id: 'cle-sp-3-eyes',
+          level: 3,
+          name: 'Olhos da Sepultura',
+          description:
+            'Como uma ação, você pode detectar magicamente mortos-vivos. Até o final do seu próximo turno, sabe a localização de qualquer morto-vivo a até 18 m que não esteja atrás de cobertura total nem protegido contra adivinhação (sem revelar capacidades ou identidade). Usos iguais ao seu modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'cle-sp-3-path',
+          level: 3,
+          name: 'Canalizar Divindade: Caminho para a Sepultura',
+          description:
+            'Como uma ação, escolha uma criatura que você possa ver a até 9 m, amaldiçoando-a até o final do seu próximo turno. A próxima vez que você ou um aliado atingir a criatura amaldiçoada com um ataque, ela terá Vulnerabilidade a todo o dano daquele ataque, encerrando a maldição.',
+        },
+        {
+          id: 'cle-sp-6',
+          level: 6,
+          name: 'Sentinela na Porta da Morte',
+          description:
+            'Como uma Reação quando você ou uma criatura que possa ver a até 9 m sofrer um acerto crítico, pode transformar esse acerto em um acerto normal (cancelando quaisquer efeitos desencadeados por crítico). Usos iguais ao seu modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'cle-sp-17',
+          level: 17,
+          name: 'Guardião das Almas',
+          description:
+            'Quando um inimigo que você possa ver morrer a até 18 m, você ou uma criatura à sua escolha a até 18 m recupera Pontos de Vida iguais ao número de Dados de Vida do inimigo (apenas se você não estiver Incapacitado; uma vez por turno até o início do seu próximo turno).\n\nNota D&D 2024: No nível 7, use Golpes Abençoados do Clérigo 2024.',
+        },
+      ],
+    },
+    {
+      id: 'tce-dominio-ordem',
+      name: 'Domínio da Ordem',
+      source: 'tce',
+      summary:
+        'Representa disciplina e leis justas, permitindo que aliados ataquem ao receberem magias e conjurando Encantamentos como Ação Bônus.',
+      features: [
+        {
+          id: 'cle-or-3-prof',
+          level: 3,
+          name: 'Proficiências Bônus e Magias de Domínio',
+          description:
+            'Você adquire proficiência com armaduras Pesadas e em Intimidação ou Persuasão (à sua escolha).\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Comando, Heroísmo, Paralisar Pessoa, Zona da Verdade\n• Nível 5: Palavra Curativa em Massa, Lentidão\n• Nível 7: Compulsão, Localizar Criatura\n• Nível 9: Comunhão, Dominar Pessoa',
+        },
+        {
+          id: 'cle-or-3-voice',
+          level: 3,
+          name: 'Voz da Autoridade',
+          description:
+            'Se você conjurar uma magia com um espaço de 1º círculo ou superior e tiver um aliado como alvo, esse aliado pode usar a Reação dele imediatamente após a magia para fazer um ataque com arma contra uma criatura à sua escolha que você possa ver. Se a magia visar múltiplos aliados, você escolhe qual deles pode atacar.',
+        },
+        {
+          id: 'cle-or-3-demand',
+          level: 3,
+          name: 'Canalizar Divindade: Exigência da Ordem',
+          description:
+            'Como uma ação, você apresenta seu símbolo sagrado e cada criatura à sua escolha que possa vê-lo ou ouvi-lo a até 9 m deve passar em uma salvaguarda de Sabedoria ou ficará Enfeitiçada por você até o final do seu próximo turno (ou até sofrer dano). Você também pode fazer qualquer criatura Enfeitiçada soltar o que estiver segurando ao falhar na salvaguarda.',
+        },
+        {
+          id: 'cle-or-6',
+          level: 6,
+          name: 'Personificação da Lei',
+          description:
+            'Se você conjurar uma magia da escola de Encantamento usando um espaço de 1º círculo ou superior e cujo tempo de conjuração seja normalmente 1 ação, pode alterá-lo para 1 Ação Bônus nesta conjuração. Usos iguais ao seu modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'cle-or-17',
+          level: 17,
+          name: 'Ira da Ordem',
+          description:
+            'Se você causar dano de Golpe Divino / Golpes Abençoados a uma criatura no seu turno, pode amaldiçoá-la até o início do seu próximo turno. A próxima vez que um de seus aliados atingir a criatura amaldiçoada com um ataque, o alvo sofre 2d8 pontos de dano Psíquico adicionais e a maldição termina (máximo uma vez por turno).',
+        },
+      ],
+    },
+    {
+      id: 'tce-dominio-paz',
+      name: 'Domínio da Paz',
+      source: 'tce',
+      summary:
+        'Forja vínculos mágicos que unem aliados para adicionar 1d4 em rolagens, curar em movimento e absorver dano uns pelos outros.',
+      features: [
+        {
+          id: 'cle-pz-3-impl',
+          level: 3,
+          name: 'Instrumento da Paz e Magias de Domínio',
+          description:
+            'Você adquire proficiência em Intuição, Atuação ou Persuasão (à sua escolha).\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Heroísmo, Santuário, Auxílio, Vínculo de Proteção\n• Nível 5: Sinal de Esperança, Remeter\n• Nível 7: Aura de Pureza, Esfera Resiliente de Otiluke\n• Nível 9: Restauração Maior, Ligação Telepática de Rary',
+        },
+        {
+          id: 'cle-pz-3-bond',
+          level: 3,
+          name: 'Vínculo Fortalecedor',
+          description:
+            'Como uma ação, escolha um número de criaturas voluntárias a até 9 m (podendo incluir você) igual ao seu Bônus de Proficiência. Você cria um vínculo mágico entre elas por 10 minutos (ou até usar novamente). Enquanto qualquer criatura vinculada estiver a até 9 m de outra, ela pode rolar 1d4 e adicionar o resultado a uma jogada de ataque, teste de atributo ou salvaguarda (máximo uma vez por turno por criatura). Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'cle-pz-3-balm',
+          level: 3,
+          name: 'Canalizar Divindade: Bálsamo da Paz',
+          description:
+            'Como uma ação, você se move até seu Deslocamento sem provocar Ataques de Oportunidade e, ao passar a até 1,5 m de qualquer outra criatura durante essa ação, pode restaurar Pontos de Vida iguais a 2d6 + seu modificador de Sabedoria (mínimo 1). Cada criatura só pode receber essa cura uma vez por uso desta ação.',
+        },
+        {
+          id: 'cle-pz-6',
+          level: 6,
+          name: 'Vínculo Protetor',
+          description:
+            'Quando uma criatura afetada pelo seu Vínculo Fortalecedor estiver prestes a sofrer dano, uma segunda criatura vinculada a até 9 m da primeira pode usar a Reação dela para se teleportar para um espaço desocupado a até 1,5 m da primeira e sofrer todo o dano no lugar dela.',
+        },
+        {
+          id: 'cle-pz-17',
+          level: 17,
+          name: 'Vínculo Expansivo',
+          description:
+            'Os benefícios de Vínculo Fortalecedor e Vínculo Protetor agora funcionam quando as criaturas estão a até 18 m umas das outras. Além disso, quando uma criatura usa Vínculo Protetor para assumir o dano de outra, ela tem Resistência a esse dano.\n\nNota D&D 2024: No nível 7, use Golpes Abençoados do Clérigo 2024.',
+        },
+      ],
+    },
+    {
+      id: 'tce-dominio-crepusculo',
+      name: 'Domínio do Crepúsculo',
+      source: 'tce',
+      summary:
+        'Protege contra os terrores da noite com Visão no Escuro de 90 m compartilhável, bênção de Iniciativa e o Santuário do Crepúsculo.',
+      features: [
+        {
+          id: 'cle-cr-3-prof',
+          level: 3,
+          name: 'Proficiências Bônus e Magias de Domínio',
+          description:
+            'Você adquire proficiência com armas Marciais e armaduras Pesadas.\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Fogo das Fadas, Sono, Raio Lunar, Ver o Invisível\n• Nível 5: Aura de Vitalidade, Pequeno Refúgio de Leomund\n• Nível 7: Aura de Vida, Invisibilidade Maior\n• Nível 9: Círculo de Poder, Despistar',
+        },
+        {
+          id: 'cle-cr-3-eyes',
+          level: 3,
+          name: 'Olhos da Noite',
+          description:
+            'Você possui Visão no Escuro com alcance de 90 m (enxerga Meia-Luz como Luz Plena e Escuridão como Meia-Luz). Como uma ação, pode compartilhar magicamente essa Visão no Escuro com criaturas voluntárias a até 3 m (até seu modificador de Sabedoria, mínimo 1) por 1 hora. Recuperável após Descanso Longo ou gastando um espaço de magia de qualquer círculo.',
+        },
+        {
+          id: 'cle-cr-3-vigilant',
+          level: 3,
+          name: 'Bênção Vigilante',
+          description:
+            'Como uma ação, toque uma criatura (podendo ser você mesmo) para conceder-lhe Vantagem na próxima jogada de Iniciativa. O benefício termina após a rolagem ou se você usar esta característica novamente.',
+        },
+        {
+          id: 'cle-cr-3-sanctuary',
+          level: 3,
+          name: 'Canalizar Divindade: Santuário do Crepúsculo',
+          description:
+            'Como uma ação, você apresenta seu símbolo sagrado e uma esfera de crepúsculo (raio de 9 m, preenchida com Meia-Luz) emana centrada em você e o acompanha por 1 minuto (ou até ficar Incapacitado ou morrer). Sempre que uma criatura (incluindo você) terminar o turno na esfera, você pode conceder um dos benefícios:\n• Pontos de Vida Temporários iguais a 1d6 + seu nível de Clérigo.\n• Encerrar um efeito que a mantenha Enfeitiçada ou Amedrontada.',
+        },
+        {
+          id: 'cle-cr-6',
+          level: 6,
+          name: 'Passos da Noite',
+          description:
+            'Como uma Ação Bônus enquanto estiver em Meia-Luz ou Escuridão, você recebe magicamente um Deslocamento de Voo igual ao seu Deslocamento de caminhada por 1 minuto. Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'cle-cr-17',
+          level: 17,
+          name: 'Mortalha do Crepúsculo',
+          description:
+            'Você e seus aliados têm Meia Cobertura enquanto estiverem na esfera criada pelo seu Santuário do Crepúsculo.\n\nNota D&D 2024: No nível 7, use Golpes Abençoados do Clérigo 2024.',
+        },
+      ],
+    },
+  ],
+  druida: [
+    {
+      id: 'xge-circulo-sonhos',
+      name: 'Círculo dos Sonhos',
+      source: 'xge',
+      summary:
+        'Ligado à Faéria e à Corte do Verão, oferece cura à distância, abrigo oculto para descansos e caminhos ocultos de teleporte.',
+      features: [
+        {
+          id: 'dru-so-3',
+          level: 3,
+          name: 'Bálsamo da Corte do Verão',
+          description:
+            'Você possui uma reserva de energia feérica representada por um número de d6s igual ao seu nível de Druida. Como uma Ação Bônus, escolha uma criatura que possa ver a até 36 m e gaste até metade do seu nível de Druida em dados. Role os dados gastos: o alvo recupera Pontos de Vida iguais ao total e recebe 1 Ponto de Vida Temporário por dado gasto. Você recupera todos os dados gastos ao completar um Descanso Longo.',
+        },
+        {
+          id: 'dru-so-6',
+          level: 6,
+          name: 'Lareira do Luar e das Sombras',
+          description:
+            'No início de um Descanso Curto ou Longo, toque um ponto no espaço para criar uma esfera mágica invisível de 9 m de raio (bloqueada por cobertura total). Dentro dela, você e seus aliados recebem +5 de bônus em testes de Destreza (Furtividade) e Sabedoria (Percepção), e a luz de chamas abertas (fogueiras, tochas etc.) não é visível do lado de fora. A esfera desaparece ao final do descanso ou quando você sai dela.',
+        },
+        {
+          id: 'dru-so-10',
+          level: 10,
+          name: 'Caminhos Ocultos',
+          description:
+            'Como uma Ação Bônus no seu turno, você pode se teleportar até 18 m para um espaço desocupado que possa ver. Alternativamente, pode usar sua ação para teleportar uma criatura voluntária que tocar até 9 m para um espaço desocupado que possa ver. Usos iguais ao seu modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'dru-so-14',
+          level: 14,
+          name: 'Andarilho dos Sonhos',
+          description:
+            'Ao completar um Descanso Curto, você pode conjurar uma das seguintes magias sem gastar espaço nem componentes Materiais: Sonho (com você como mensageiro), Vidência ou Círculo de Teleporte (esta última abre um portal para o último local onde você completou um Descanso Longo no seu plano atual). Recuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'xge-circulo-pastor',
+      name: 'Círculo do Pastor',
+      source: 'xge',
+      summary:
+        'Comunga com espíritos de feras e feéricos, invocando Totens Espirituais (Urso, Falcão ou Unicórnio) e fortalecendo criaturas conjuradas.',
+      features: [
+        {
+          id: 'dru-pa-3-speech',
+          level: 3,
+          name: 'Fala das Florestas',
+          description:
+            'Você aprende a falar, ler e escrever Silvestre. Além disso, feras compreendem sua fala e você consegue decifrar os ruídos e movimentos delas (embora isso não garanta amizade automática).',
+        },
+        {
+          id: 'dru-pa-3-totem',
+          level: 3,
+          name: 'Totem Espiritual',
+          description:
+            'Como uma Ação Bônus, invoque magicamente um espírito incorpóreo em um ponto que possa ver a até 18 m, criando uma aura de 9 m de raio por 1 minuto (ou até ficar Incapacitado). Você pode movê-lo até 18 m com outra Ação Bônus. Recuperável após Descanso Curto ou Longo:\n\n• Espírito do Urso: Cada criatura à sua escolha na aura quando o espírito surge ganha PV Temporários iguais a 5 + seu nível de Druida. Você e aliados têm Vantagem em testes e salvaguardas de Força na aura.\n• Espírito do Falcão: Quando uma criatura faz uma jogada de ataque contra um alvo na aura, você pode usar sua Reação para conceder Vantagem nesse ataque. Você e aliados têm Vantagem em testes de Sabedoria (Percepção) na aura.\n• Espírito do Unicórnio: Você e aliados têm Vantagem em testes para detectar criaturas na aura. Se conjurar uma magia com espaço que restaure PV, cada criatura à sua escolha na aura também recupera PV iguais ao seu nível de Druida.',
+        },
+        {
+          id: 'dru-pa-6',
+          level: 6,
+          name: 'Invocador Poderoso',
+          description:
+            'Feras e feéricos conjurados ou criados por suas magias aparecem com +2 Pontos de Vida extras por Dado de Vida e o dano de suas armas naturais conta como mágico.',
+        },
+        {
+          id: 'dru-pa-10',
+          level: 10,
+          name: 'Espírito Guardião',
+          description:
+            'Quando uma fera ou feérico invocado ou criado por suas magias termina o turno dentro da aura do seu Totem Espiritual, recupera Pontos de Vida iguais à metade do seu nível de Druida.',
+        },
+        {
+          id: 'dru-pa-14',
+          level: 14,
+          name: 'Invocações Fiéis',
+          description:
+            'Se você cair a 0 PV ou ficar Incapacitado contra sua vontade, pode receber imediatamente os benefícios de Invocar Animais como se conjurado com um espaço de 9º círculo (invoca quatro feras ND 2 ou menor a até 6 m que o protegem sem exigir Concentração, por 1 hora ou até você dispensar). Recuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'tce-circulo-esporos',
+      name: 'Círculo dos Esporos',
+      source: 'tce',
+      summary:
+        'Encontra beleza na decomposição, usando esporos necróticos, Entidade Simbiótica e infestação fúngica para erguer zumbis.',
+      features: [
+        {
+          id: 'dru-es-3-spells',
+          level: 3,
+          name: 'Magias do Círculo',
+          description:
+            'Você aprende o truque Toque Necrótico e passa a ter sempre preparadas as magias abaixo (contam como magias de Druida para você):\n• Nível 3: Cegueira/Surdez, Repouso Tranquilo\n• Nível 5: Animar Mortos, Forma Gasosa\n• Nível 7: Malogro, Confusão\n• Nível 9: Névoa Mortal, Contágio',
+        },
+        {
+          id: 'dru-es-3-halo',
+          level: 3,
+          name: 'Halo de Esporos',
+          description:
+            'Quando uma criatura que você possa ver entrar em um espaço a até 3 m de você ou começar o turno lá, pode usar sua Reação para causar 1d4 pontos de dano Necrótico, a menos que ela passe em uma salvaguarda de Constituição contra sua CD de magia. O dano aumenta nos níveis 6 (1d6), 10 (1d8) e 14 (1d10).',
+        },
+        {
+          id: 'dru-es-3-symbiotic',
+          level: 3,
+          name: 'Entidade Simbiótica',
+          description:
+            'Como uma ação, gaste um uso de Forma Selvagem para despertar seus esporos e ganhar 4 Pontos de Vida Temporários por nível de Druida. Enquanto ativa (10 minutos, até perder os PV Temporários ou usar Forma Selvagem novamente):\n• Ao causar dano com Halo de Esporos, role o dado de dano uma segunda vez e some ao total.\n• Seus ataques corpo a corpo com arma causam 1d6 pontos de dano Necrótico extra.',
+        },
+        {
+          id: 'dru-es-6',
+          level: 6,
+          name: 'Infestação Fúngica',
+          description:
+            'Se uma fera ou humanoide Pequeno ou Médio morrer a até 3 m de você, pode usar sua Reação para animá-lo imediatamente com 1 PV (bloco de Zumbi) por 1 hora. Ele age logo após você e executa apenas a ação Atacar (1 ataque corpo a corpo) sob seu comando mental. Usos iguais ao seu modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'dru-es-10',
+          level: 10,
+          name: 'Espalhar Esporos',
+          description:
+            'Como uma Ação Bônus enquanto Entidade Simbiótica estiver ativa, arremesse esporos a até 9 m em um cubo de 3 m por 1 minuto. Criaturas que entrem ou comecem o turno no cubo sofrem o dano do seu Halo de Esporos (salvaguarda de Constituição nega; máx. uma vez por turno). Enquanto o cubo persistir, não pode usar a Reação de Halo de Esporos.',
+        },
+        {
+          id: 'dru-es-14',
+          level: 14,
+          name: 'Corpo Fúngico',
+          description:
+            'Você não pode ficar Cego, Surdo, Amedrontado ou Envenenado, e qualquer acerto crítico contra você conta como acerto normal, a menos que esteja Incapacitado.',
+        },
+      ],
+    },
+    {
+      id: 'tce-circulo-fogo-selvagem',
+      name: 'Círculo do Fogo Selvagem',
+      source: 'tce',
+      summary:
+        'Vinculado a um espírito primal de chamas criativas e destrutivas que cura, teleporta aliados e potencializa magias de fogo.',
+      features: [
+        {
+          id: 'dru-fs-3-spells',
+          level: 3,
+          name: 'Magias do Círculo',
+          description:
+            'Você passa a ter sempre preparadas as magias abaixo (contam como magias de Druida para você):\n• Nível 2/3: Mãos Flamejantes, Curar Ferimentos, Esfera Flamejante, Raio Ardente\n• Nível 5: Crescimento de Plantas, Revivificar\n• Nível 7: Aura de Vida, Escudo Ardente\n• Nível 9: Coluna de Chamas, Curar Ferimentos em Massa',
+        },
+        {
+          id: 'dru-fs-3-spirit',
+          level: 3,
+          name: 'Invocar Espírito do Fogo Selvagem',
+          description:
+            'Como uma ação, gaste um uso de Forma Selvagem para invocar seu espírito em um espaço desocupado que possa ver a até 9 m por 1 hora (ou até cair a 0 PV, invocar outro ou morrer). Ao aparecer, cada criatura a até 3 m dele (exceto você) faz uma salvaguarda de Destreza contra sua CD de magia ou sofre 2d6 pontos de dano Ígneo. Ele age logo após você e usa apenas Esquivar a menos que você use uma Ação Bônus para comandá-lo.\n\nEspírito do Fogo Selvagem (Elemental Pequeno)\n• CA: 13 (armadura natural) | PV: 5 + 5× nível de Druida | Deslocamento: 9 m, Voo 9 m (pairar)\n• Atributos: FOR 10 (+0), DES 14 (+2), CON 14 (+2), INT 13 (+1), SAB 15 (+2), CAR 11 (+0)\n• Imunidades: Ígneo; Enfeitiçado, Amedrontado, Agarrado, Caído, Contido\n• Sentidos: Visão no Escuro 18 m, Percepção Passiva 12 | BP = seu Bônus de Proficiência\n• Ação — Semente de Fogo: Ataque à Distância com seu modificador de ataque mágico, alcance 18 m. Acerto: 1d6 + BP de dano Ígneo.\n• Ação — Teleporte Flamejante: O espírito e cada criatura voluntária à sua escolha a até 1,5 m dele se teleportam até 4,5 m. Depois, cada criatura a até 1,5 m do espaço que ele deixou faz salvaguarda de Destreza contra sua CD ou sofre 1d6 + BP de dano Ígneo.',
+        },
+        {
+          id: 'dru-fs-6',
+          level: 6,
+          name: 'Vínculo Aprimorado',
+          description:
+            'Enquanto seu Espírito do Fogo Selvagem estiver invocado, sempre que você conjurar uma magia que cause dano Ígneo ou restaure PV, role 1d8 e adicione como bônus a uma rolagem de dano ou cura da magia. Além disso, magias com alcance diferente de Pessoal podem se originar de você ou do espírito.',
+        },
+        {
+          id: 'dru-fs-10',
+          level: 10,
+          name: 'Chamas Cauterizantes',
+          description:
+            'Quando uma criatura Pequena ou maior morre a até 9 m de você ou do espírito, uma chama espectral surge no espaço dela por 1 minuto. Quando uma criatura que possa ver entra nesse espaço, use sua Reação para extinguir a chama e curar ou causar dano Ígneo igual a 2d10 + seu modificador de Sabedoria. Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'dru-fs-14',
+          level: 14,
+          name: 'Renascimento Flamejante',
+          description:
+            'Se o espírito estiver a até 36 m quando você cair a 0 PV e ficar inconsciente, pode fazer o espírito cair a 0 PV para recuperar metade dos seus Pontos de Vida e se levantar imediatamente. Recuperável após Descanso Longo.',
+        },
+      ],
+    },
+  ],
 };

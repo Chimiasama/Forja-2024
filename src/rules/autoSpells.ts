@@ -276,7 +276,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 5, spells: ['Esfera Flamejante', 'Flecha Ácida de Melf'] },
       { level: 9, spells: ['Forma Gasosa', 'Palavra Curativa em Massa'] },
       { level: 13, spells: ['Proteção Contra a Morte', 'Esfera Vitriólica'] },
-      { level: 17, spells: ['Nuvem Mortal', 'Reviver os Mortos'] },
+      { level: 17, spells: ['Névoa Mortal', 'Reviver os Mortos'] },
     ],
   },
   'efa-armeiro': {
@@ -317,6 +317,73 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 9, spells: ['Convocar Relâmpagos', 'Clarividência'] },
       { level: 13, spells: ['Banimento', 'Localizar Criatura'] },
       { level: 17, spells: ['Vidência', 'Círculo de Teleporte'] },
+    ],
+  },
+
+  // === Clérigo (XGE / TCE) ===
+  'xge-dominio-forja': {
+    sourceLabel: 'Domínio da Forja (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Identificar', 'Destruição Cauterizante', 'Esquentar Metal', 'Arma Mágica'] },
+      { level: 5, spells: ['Arma Elemental', 'Proteção Contra Energia'] },
+      { level: 7, spells: ['Fabricar', 'Muralha de Fogo'] },
+      { level: 9, spells: ['Animar Objetos', 'Criação'] },
+    ],
+  },
+  'xge-dominio-sepultura': {
+    sourceLabel: 'Domínio da Sepultura (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Perdição', 'Vitalidade Vazia', 'Repouso Tranquilo', 'Raio do Enfraquecimento'] },
+      { level: 5, spells: ['Revivificar', 'Toque Vampírico'] },
+      { level: 7, spells: ['Malogro', 'Proteção Contra a Morte'] },
+      { level: 9, spells: ['Cúpula Antivida', 'Reviver os Mortos'] },
+    ],
+  },
+  'tce-dominio-ordem': {
+    sourceLabel: 'Domínio da Ordem (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Comando', 'Heroísmo', 'Paralisar Pessoa', 'Zona da Verdade'] },
+      { level: 5, spells: ['Palavra Curativa em Massa', 'Lentidão'] },
+      { level: 7, spells: ['Compulsão', 'Localizar Criatura'] },
+      { level: 9, spells: ['Comunhão', 'Dominar Pessoa'] },
+    ],
+  },
+  'tce-dominio-paz': {
+    sourceLabel: 'Domínio da Paz (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Heroísmo', 'Santuário', 'Auxílio', 'Vínculo de Proteção'] },
+      { level: 5, spells: ['Sinal de Esperança', 'Remeter'] },
+      { level: 7, spells: ['Aura de Pureza', 'Esfera Resiliente de Otiluke'] },
+      { level: 9, spells: ['Restauração Maior', 'Ligação Telepática de Rary'] },
+    ],
+  },
+  'tce-dominio-crepusculo': {
+    sourceLabel: 'Domínio do Crepúsculo (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Fogo das Fadas', 'Sono', 'Raio Lunar', 'Ver o Invisível'] },
+      { level: 5, spells: ['Aura de Vitalidade', 'Pequeno Refúgio de Leomund'] },
+      { level: 7, spells: ['Aura de Vida', 'Invisibilidade Maior'] },
+      { level: 9, spells: ['Círculo de Poder', 'Despistar'] },
+    ],
+  },
+
+  // === Druida (TCE) ===
+  'tce-circulo-esporos': {
+    sourceLabel: 'Círculo dos Esporos (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Toque Necrótico', 'Cegueira/Surdez', 'Repouso Tranquilo'] },
+      { level: 5, spells: ['Animar Mortos', 'Forma Gasosa'] },
+      { level: 7, spells: ['Malogro', 'Confusão'] },
+      { level: 9, spells: ['Névoa Mortal', 'Contágio'] },
+    ],
+  },
+  'tce-circulo-fogo-selvagem': {
+    sourceLabel: 'Círculo do Fogo Selvagem (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Mãos Flamejantes', 'Curar Ferimentos', 'Esfera Flamejante', 'Raio Ardente'] },
+      { level: 5, spells: ['Crescimento de Plantas', 'Revivificar'] },
+      { level: 7, spells: ['Aura de Vida', 'Escudo Ardente'] },
+      { level: 9, spells: ['Coluna de Chamas', 'Curar Ferimentos em Massa'] },
     ],
   },
 };
