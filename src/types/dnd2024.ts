@@ -506,6 +506,10 @@ export interface Character {
   manualAdjustments?: ManualAdjustment[];
   journal?: JournalEntry[];
   levelUpHistory?: LevelUpSnapshot[];
+
+  // Estado de criação (rascunho no wizard até finalizar explicitamente)
+  isDraft?: boolean;
+  wizardStep?: number;
 }
 
 export type ManualAdjustmentStat =

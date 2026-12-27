@@ -209,11 +209,18 @@ export function RosterView({
                           </p>
                         </div>
                       </div>
-                      {isActive && (
-                        <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] shrink-0">
-                          Ativo
-                        </span>
-                      )}
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {char.isDraft && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-md border border-amber-500/40 bg-amber-500/10 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                            Em construção
+                          </span>
+                        )}
+                        {isActive && (
+                          <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                            Ativo
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-4 gap-2.5 pt-2.5 border-t border-[#EFEDE7] dark:border-[#232A37] tabular-nums">
@@ -271,7 +278,7 @@ export function RosterView({
                       onClick={() => onOpenCharacter(char.id)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1C1917] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#33302D] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
                     >
-                      Abrir ficha
+                      {char.isDraft ? 'Continuar criação' : 'Abrir ficha'}
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
 

@@ -247,7 +247,11 @@ export default function App() {
   };
 
   const handleCreateCharacter = () => {
-    const next = createBlankCharacter();
+    const next: Character = {
+      ...createBlankCharacter(),
+      isDraft: true,
+      wizardStep: 0,
+    };
     setCharacters((prev) => [next, ...prev]);
     setActiveId(next.id);
     setView('wizard');
@@ -401,19 +405,23 @@ export default function App() {
               aria-label="Navegação principal"
             >
               {NAV_ITEMS.map((item) => {
-                const active = view === item.id;
+                const targetView =
+                  item.id === 'planner' && activeCharacter?.isDraft ? 'wizard' : item.id;
+                const active = view === targetView;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setView(item.id)}
+                    onClick={() => setView(targetView)}
                     className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 ${
                       active
                         ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46]'
                         : 'border-transparent hover:text-[#1C1917] dark:hover:text-white'
                     }`}
                   >
-                    {item.label}
+                    {item.id === 'planner' && activeCharacter?.isDraft
+                      ? 'Continuar criação'
+                      : item.label}
                   </button>
                 );
               })}
@@ -561,24 +569,64 @@ export default function App() {
             className="md:hidden flex items-center justify-between gap-3 px-3.5 pr-5 py-2 border-t border-[#E5E2DA] dark:border-[#1D2330] overflow-x-auto no-scrollbar text-[12px] font-medium text-[#57534E] dark:text-[#94A3B8]"
             aria-label="Navegação móvel"
           >
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setView(item.id)}
-                className={`whitespace-nowrap shrink-0 py-0.5 border-b-2 cursor-pointer transition-colors ${
-                  view === item.id
-                    ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46] font-semibold'
-                    : 'border-transparent'
-                }`}
-              >
-                {item.id === 'planner' ? 'Ficha' : item.label}
-              </button>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const targetView =
+                item.id === 'planner' && activeCharacter?.isDraft ? 'wizard' : item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setView(targetView)}
+                  className={`whitespace-nowrap shrink-0 py-0.5 border-b-2 cursor-pointer transition-colors ${
+                    view === targetView
+                      ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46] font-semibold'
+                      : 'border-transparent'
+                  }`}
+                >
+                  {item.id === 'planner'
+                    ? activeCharacter?.isDraft
+                      ? 'Criação'
+                      : 'Ficha'
+                    : item.label}
+                </button>
+              );
+            })}
           </nav>
         </header>
 
         <main className="flex-1 w-full px-3.5 sm:px-4 lg:px-6 py-4">
+          {storageReady &&
+            activeCharacter?.isDraft &&
+            view !== 'wizard' &&
+            view !== 'roster' && (
+              <div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+                <span>
+                  Você está criando{' '}
+                  <strong>{activeCharacter.name.trim() || 'um novo personagem'}</strong>. Ele
+                  continua salvo em construção.
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setView('wizard')}
+                    className="px-3 py-1 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-semibold hover:opacity-90 cursor-pointer"
+                  >
+                    Voltar à criação
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleDeleteCharacter(activeCharacter.id);
+                      setView('roster');
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-amber-600/40 dark:border-amber-400/30 font-medium hover:bg-amber-500/15 cursor-pointer"
+                  >
+                    Excluir rascunho
+                  </button>
+                </div>
+              </div>
+            )}
+
           {!storageReady ? (
             <ViewFallback />
           ) : (
@@ -587,8 +635,19 @@ export default function App() {
                 <NewCharacterWizard
                   character={activeCharacter}
                   onUpdateCharacter={handleUpdateActive}
-                  onFinish={() => setView('planner')}
+                  onFinish={() => {
+                    handleUpdateActive((c) => ({
+                      ...c,
+                      isDraft: false,
+                      wizardStep: undefined,
+                    }));
+                    setView('planner');
+                  }}
                   onCancel={() => setView('roster')}
+                  onDiscard={() => {
+                    handleDeleteCharacter(activeCharacter.id);
+                    setView('roster');
+                  }}
                 />
               )}
 
@@ -617,9 +676,10 @@ export default function App() {
                   storageEngine={storageEngine}
                   migratedNotice={migratedNotice}
                   onOpenCharacter={(id, targetIssueId) => {
+                    const target = characters.find((c) => c.id === id);
                     setActiveId(id);
                     setInitialIssueId(targetIssueId ?? null);
-                    setView('planner');
+                    setView(target?.isDraft ? 'wizard' : 'planner');
                   }}
                   onCreateCharacter={handleCreateCharacter}
                   onDuplicateCharacter={handleDuplicateCharacter}

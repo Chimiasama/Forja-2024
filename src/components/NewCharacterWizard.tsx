@@ -12,6 +12,7 @@ import {
   Search,
   Shield,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -93,6 +94,7 @@ interface NewCharacterWizardProps {
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
   onFinish: () => void;
   onCancel: () => void;
+  onDiscard: () => void;
 }
 
 export function NewCharacterWizard({
@@ -100,8 +102,20 @@ export function NewCharacterWizard({
   onUpdateCharacter,
   onFinish,
   onCancel,
+  onDiscard,
 }: NewCharacterWizardProps) {
-  const [stepIdx, setStepIdx] = useState(0);
+  const [stepIdx, setStepIdxState] = useState(() => {
+    const saved = character.wizardStep ?? 0;
+    return Math.max(0, Math.min(WIZARD_STEPS.length - 1, saved));
+  });
+  const setStepIdx = (next: number | ((prev: number) => number)) => {
+    setStepIdxState((prev) => {
+      const target = typeof next === 'function' ? next(prev) : next;
+      const clamped = Math.max(0, Math.min(WIZARD_STEPS.length - 1, target));
+      onUpdateCharacter((c) => (c.wizardStep === clamped ? c : { ...c, wizardStep: clamped }));
+      return clamped;
+    });
+  };
   const [spellPreviewOpen, setSpellPreviewOpen] = useState(false);
   const [subclassPreviewOpen, setSubclassPreviewOpen] = useState(false);
   const [classDetailOpen, setClassDetailOpen] = useState(false);
@@ -623,7 +637,7 @@ export function NewCharacterWizard({
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleFinish}
@@ -634,9 +648,19 @@ export function NewCharacterWizard({
             <button
               type="button"
               onClick={onCancel}
+              title="Salva o rascunho para você consultar classes/magias e continuar depois"
               className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
             >
-              Voltar ao início
+              Salvar e sair
+            </button>
+            <button
+              type="button"
+              onClick={onDiscard}
+              title="Cancelar construção e excluir este personagem em andamento"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-300/60 dark:border-red-500/30 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Excluir rascunho</span>
             </button>
           </div>
         </div>
