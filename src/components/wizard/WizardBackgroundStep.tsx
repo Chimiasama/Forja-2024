@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { AbilityKey, Background, Character } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { ABILITY_LABELS, ABILITY_ORDER } from '../../rules/calculator';
 import { getFeatGrantSpec } from '../../rules/proficiencies';
+import { getBackgroundArt } from '../../utils/backgroundArt';
+import { ImageLightbox } from '../ImageLightbox';
 
 interface WizardBackgroundStepProps {
   character: Character;
@@ -16,6 +19,8 @@ export function WizardBackgroundStep({
   onSelectBackground,
   onUpdateCharacter,
 }: WizardBackgroundStepProps) {
+  const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
+
   return (
     <div className="space-y-6">
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
@@ -26,33 +31,69 @@ export function WizardBackgroundStep({
         {COMPENDIUM.backgrounds.map((bg) => {
           const selected = bg.id === character.backgroundId;
           const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
+          const art = getBackgroundArt(bg.id);
           return (
-            <button
+            <div
               key={bg.id}
-              type="button"
               onClick={() => onSelectBackground(bg.id)}
-              className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-2 ${
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelectBackground(bg.id);
+                }
+              }}
+              className={`rounded-xl border text-left transition-colors cursor-pointer overflow-hidden flex flex-col ${
                 selected
                   ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
                   : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
               }`}
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                  {bg.name}
-                </span>
-                <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
-                  {originFeat?.name ?? ''}
-                </span>
+              {art && (
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161A22]">
+                  <img
+                    src={art}
+                    alt={`Ilustração de ${bg.name}`}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <button
+                    type="button"
+                    aria-label={`Ampliar ilustração de ${bg.name}`}
+                    title={`Ampliar ilustração de ${bg.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLightboxBg({
+                        src: art,
+                        name: bg.name,
+                        subtitle: `${originFeat?.name ?? ''} · ${bg.startingGold} PO`,
+                      });
+                    }}
+                    className="absolute bottom-2 right-2 px-2 py-1 rounded-md bg-black/60 hover:bg-black/80 text-white text-[10px] font-medium backdrop-blur-[2px] cursor-zoom-in"
+                  >
+                    Ampliar
+                  </button>
+                </div>
+              )}
+              <div className="p-4 space-y-2 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                    {bg.name}
+                  </span>
+                  <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                    {originFeat?.name ?? ''}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Atributos: {bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(', ')} · Ouro: {bg.startingGold} PO
+                </p>
+                <p className="text-xs text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Perícias: {bg.skillProficiencies.map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk).join(', ')} · {bg.toolProficiency}
+                </p>
               </div>
-              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                Atributos: {bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(', ')} · Ouro: {bg.startingGold} PO
-              </p>
-              <p className="text-xs text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
-              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                Perícias: {bg.skillProficiencies.map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk).join(', ')} · {bg.toolProficiency}
-              </p>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -230,6 +271,14 @@ export function WizardBackgroundStep({
           })()}
         </div>
       )}
+
+      <ImageLightbox
+        open={Boolean(lightboxBg)}
+        src={lightboxBg?.src}
+        title={lightboxBg?.name ?? ''}
+        subtitle={lightboxBg?.subtitle}
+        onClose={() => setLightboxBg(null)}
+      />
     </div>
   );
 }

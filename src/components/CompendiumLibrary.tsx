@@ -10,6 +10,7 @@ import {
 import { matchesSearch } from '../utils/search';
 import { getClassPortrait } from '../utils/classPortraits';
 import { getSpeciesPortrait } from '../utils/speciesPortraits';
+import { getBackgroundArt } from '../utils/backgroundArt';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 
@@ -527,6 +528,7 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
   );
   const [query, setQuery] = useState('');
   const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
+  const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
 
   const activeClass =
     COMPENDIUM.classes.find((c) => c.id === selectedClassId) ?? COMPENDIUM.classes[0];
@@ -773,48 +775,80 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredBackgrounds.map((bg) => {
               const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
+              const art = getBackgroundArt(bg.id);
+              const abSummary = bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(' · ');
               return (
                 <article
                   key={bg.id}
-                  className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 space-y-2.5 text-xs"
+                  className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden text-xs flex flex-col"
                 >
-                  <div className="flex items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
-                    <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                      {bg.name}
-                    </h2>
-                    <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
-                      {bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(' · ')}
-                    </span>
+                  {art && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxBg({
+                          src: art,
+                          name: bg.name,
+                          subtitle: `${originFeat?.name ?? bg.originFeatId} · ${abSummary}`,
+                        })
+                      }
+                      title={`Ampliar ilustração de ${bg.name}`}
+                      className="block w-full aspect-[4/3] overflow-hidden bg-[#161A22] cursor-zoom-in group"
+                    >
+                      <img
+                        src={art}
+                        alt={`Ilustração de ${bg.name}`}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    </button>
+                  )}
+                  <div className="p-5 space-y-2.5 flex-1">
+                    <div className="flex items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
+                      <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {bg.name}
+                      </h2>
+                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                        {abSummary}
+                      </span>
+                    </div>
+                    <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
+                    <p>
+                      <strong>Talento de Origem:</strong>{' '}
+                      <span className="text-[#7F1D1D] dark:text-[#F87171] font-medium">
+                        {originFeat?.name ?? bg.originFeatId}
+                      </span>
+                    </p>
+                    <p>
+                      <strong>Perícias:</strong>{' '}
+                      {bg.skillProficiencies
+                        .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
+                        .join(', ')}
+                    </p>
+                    <p>
+                      <strong>Ferramenta:</strong> {bg.toolProficiency}
+                    </p>
+                    <p>
+                      <strong>Equipamento (Escolha A ou B):</strong>{' '}
+                      <span className="font-semibold">A:</span>{' '}
+                      {bg.startingEquipment.length > 0 ? bg.startingEquipment.join(', ') : '—'} ·{' '}
+                      <span className="font-mono">{bg.startingGold} PO</span>{' '}
+                      <span className="text-[#78716C] dark:text-[#94A3B8]">|</span>{' '}
+                      <span className="font-semibold">B:</span>{' '}
+                      <span className="font-mono">50 PO</span>
+                    </p>
                   </div>
-                  <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
-                  <p>
-                    <strong>Talento de Origem:</strong>{' '}
-                    <span className="text-[#7F1D1D] dark:text-[#F87171] font-medium">
-                      {originFeat?.name ?? bg.originFeatId}
-                    </span>
-                  </p>
-                  <p>
-                    <strong>Perícias:</strong>{' '}
-                    {bg.skillProficiencies
-                      .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
-                      .join(', ')}
-                  </p>
-                  <p>
-                    <strong>Ferramenta:</strong> {bg.toolProficiency}
-                  </p>
-                  <p>
-                    <strong>Equipamento (Escolha A ou B):</strong>{' '}
-                    <span className="font-semibold">A:</span>{' '}
-                    {bg.startingEquipment.length > 0 ? bg.startingEquipment.join(', ') : '—'} ·{' '}
-                    <span className="font-mono">{bg.startingGold} PO</span>{' '}
-                    <span className="text-[#78716C] dark:text-[#94A3B8]">|</span>{' '}
-                    <span className="font-semibold">B:</span>{' '}
-                    <span className="font-mono">50 PO</span>
-                  </p>
                 </article>
               );
             })}
           </div>
+          <ImageLightbox
+            open={Boolean(lightboxBg)}
+            src={lightboxBg?.src}
+            title={lightboxBg?.name ?? ''}
+            subtitle={lightboxBg?.subtitle}
+            onClose={() => setLightboxBg(null)}
+          />
         </div>
       )}
 
