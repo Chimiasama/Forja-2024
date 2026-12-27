@@ -1743,8 +1743,8 @@ export const SPELLS_PART_2: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 275–310)",
     "sourceStatus": "doc",
     "summary": "Invoca Espírito Ínfero Grande (Demônio, Diabo ou Yugoloth).",
-    "description": "Invoca um Espírito Ínfero aliado (Demônio, Diabo ou Yugoloth) que age logo após seu turno obedecendo comandos verbais.",
-    "higherLevels": "Usa o círculo do espaço gasto no bloco de estatísticas."
+    "description": "Você invoca um Espírito Ínfero. Ele se manifesta em um espaço desocupado à sua vista e no alcance da magia e usa o bloco de estatísticas do Espírito Ínfero. Ao conjurar a magia, escolha Demônio, Diabo ou Yugoloth. A criatura se assemelha a um Ínfero do tipo escolhido, o que determina certos detalhes no bloco de estatísticas da criatura. A criatura desaparece ao ser reduzida a 0 Pontos de Vida ou quando a magia termina.\n\nA criatura é uma aliada sua e de seus aliados. Em combate, ela compartilha sua contagem de Iniciativa, mas o turno dela é imediatamente após o seu. Ela obedece aos seus comandos verbais (nenhuma ação é necessária). Se você não emitir nenhum, ela executa a ação Esquivar e usa o movimento dela para evitar o perigo.",
+    "higherLevels": "Use o círculo da magia para as estatísticas da criatura."
   },
   {
     "id": "invocar-morto-vivo",
@@ -2244,7 +2244,7 @@ export const SPELLS_PART_2: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 275–310)",
     "sourceStatus": "doc",
     "summary": "Cria até 4 luzes móveis (Meia-luz 3 m cada) ou 1 silhueta humana.",
-    "description": "Cria até 4 luzes flutuantes (ou uma forma vagamente humanoide Média). Com Ação Bônus, mova-as até 18 m dentro do alcance."
+    "description": "Você cria até quatro luzes do tamanho de tochas no alcance da magia, fazendo com que elas pareçam tochas, lanternas ou esferas brilhantes que pairam pela duração da magia. Como alternativa, você combina as quatro luzes em uma forma Média, brilhante, a qual é vagamente humanoide. Seja qual for a forma que você escolher, cada luz emite Meia-luz em um raio de 3 metros.\n\nComo uma Ação Bônus, você pode mover as luzes até 18 metros para um espaço no alcance da magia. Uma luz deve estar a até 6 metros de outra luz criada por esta magia, e uma luz desaparece se ultrapassar o alcance da magia."
   },
   {
     "id": "malogro",

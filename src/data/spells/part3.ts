@@ -369,8 +369,8 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Cura até 6 criaturas à vista em 2d4 + modif. PV (Ação Bônus).",
-    "description": "Até seis criaturas à sua escolha à vista no alcance recuperam 2d4 + seu modificador de atributo de conjuração em PV.",
-    "higherLevels": "A cura aumenta em 1d4 para cada círculo acima do 3º."
+    "description": "Até seis criaturas à sua escolha, à sua vista e no alcance da magia, recuperam Pontos de Vida iguais a 2d4 mais o seu modificador de atributo de conjuração.",
+    "higherLevels": "A cura aumenta em 1d4 para cada círculo de espaço de magia acima de 3."
   },
   {
     "id": "palavra-de-poder-atordoar",
@@ -3390,7 +3390,7 @@ export const SPELLS_PART_3: Spell[] = [
     "sourceStatus": "doc",
     "summary": "Concede 2d4 + 4 Pontos de Vida Temporários.",
     "description": "Você obtém 2d4 + 4 Pontos de Vida Temporários.",
-    "higherLevels": "Você obtém 5 Pontos de Vida Temporários adicionais para cada círculo de espaço de magia acima de 1.\n\nUm gnomo Bardo conjura Zombaria Perversa para aborrecer um kobold com insultos mágicos."
+    "higherLevels": "Você obtém 5 Pontos de Vida Temporários adicionais para cada círculo de espaço de magia acima de 1."
   },
   {
     "id": "voo",
