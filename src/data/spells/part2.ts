@@ -1622,7 +1622,7 @@ export const SPELLS_PART_2: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 275–310)",
     "sourceStatus": "doc",
     "summary": "Invoca Espírito Dracônico aliado que compartilha uma Resistência.",
-    "description": "HECTOR ORTIZ, POLAR ENGINE Você invoca um Espírito Dracônico. Ele se manifesta em um espaço desocupado à sua vista e no alcance da magia e usa o bloco de estatísticas do Espírito Dracônico. A criatura desaparece ao ser reduzida a 0 Pontos de Vida ou quando a magia termina. A criatura é uma aliada sua e de seus aliados. Em combate, ela compartilha sua contagem de Iniciativa, mas o turno dela é imediatamente após o seu. Ele obedece aos seus comandos verbais (nenhuma ação é necessária). Se você não emitir nenhum, ela executa a ação Esquivar e usa o movimento dela para evitar o perigo.",
+    "description": "HECTOR ORTIZ, Você invoca um Espírito Dracônico. Ele se manifesta em um espaço desocupado à sua vista e no alcance da magia e usa o bloco de estatísticas do Espírito Dracônico. A criatura desaparece ao ser reduzida a 0 Pontos de Vida ou quando a magia termina. A criatura é uma aliada sua e de seus aliados. Em combate, ela compartilha sua contagem de Iniciativa, mas o turno dela é imediatamente após o seu. Ele obedece aos seus comandos verbais (nenhuma ação é necessária). Se você não emitir nenhum, ela executa a ação Esquivar e usa o movimento dela para evitar o perigo.",
     "higherLevels": "Use o círculo do espaço de magia para o círculo da magia no bloco de estatísticas."
   },
   {
