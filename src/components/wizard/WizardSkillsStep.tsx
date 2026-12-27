@@ -123,7 +123,7 @@ export function WizardSkillsStep({
                     checked
                       ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
                       : ownedElsewhere
-                        ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through'
+                        ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through opacity-50'
                         : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632]'
                   }`}
                 >
@@ -182,7 +182,7 @@ export function WizardSkillsStep({
                     checked
                       ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
                       : otherOwned
-                        ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through'
+                        ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] line-through opacity-50'
                         : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0]'
                   }`}
                 >

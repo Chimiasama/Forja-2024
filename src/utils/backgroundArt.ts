@@ -10,10 +10,13 @@ import fazendeiro from '../assets/backgrounds/fazendeiro.webp';
 import guarda from '../assets/backgrounds/guarda.webp';
 import guia from '../assets/backgrounds/guia.webp';
 import marinheiro from '../assets/backgrounds/marinheiro.webp';
+import mercador from '../assets/backgrounds/mercador.webp';
+import nobre from '../assets/backgrounds/nobre.webp';
+import sabio from '../assets/backgrounds/sabio.webp';
 
 /**
  * Vinhetas ilustradas dos antecedentes D&D 2024 (WebP otimizado, 640×480).
- * 12/16 concluídos (faltam: mercador, nobre, sabio, soldado).
+ * 15/16 concluídos (falta apenas: soldado).
  */
 export const BACKGROUND_ART: Record<string, string | undefined> = {
   acolito,
@@ -28,6 +31,9 @@ export const BACKGROUND_ART: Record<string, string | undefined> = {
   guarda,
   guia,
   marinheiro,
+  mercador,
+  nobre,
+  sabio,
 };
 
 export function getBackgroundArt(backgroundId: string | undefined): string | undefined {

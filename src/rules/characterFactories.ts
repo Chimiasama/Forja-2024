@@ -22,8 +22,8 @@ export function createBlankCharacter(): Character {
     baseAbilities: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
     hpMode: 'average',
     manualHpRolls: {},
-    classSkillChoices: ['athletics', 'perception'],
-    speciesSkillChoices: ['insight'],
+    classSkillChoices: [],
+    speciesSkillChoices: [],
     expertiseSkills: [],
     languages: ['Comum', 'Élfico', 'Anão'],
     featSelections: [

@@ -637,6 +637,7 @@ export default function App() {
             <Suspense fallback={<ViewFallback />}>
               {view === 'wizard' && activeCharacter && (
                 <NewCharacterWizard
+                  key={activeCharacter.id}
                   character={activeCharacter}
                   onUpdateCharacter={handleUpdateActive}
                   onFinish={() => {

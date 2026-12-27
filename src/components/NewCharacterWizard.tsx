@@ -396,6 +396,8 @@ export function NewCharacterWizard({
         level: 1,
         classId: nextCls.id,
         subclassId: undefined,
+        multiclass: [{ classId: nextCls.id, level: 1, subclassId: undefined }],
+        levelClassOrder: [nextCls.id],
         baseAbilities: suggestedArray,
         classSkillChoices: prev.classSkillChoices
           .filter((sk) => nextCls.skillOptions.includes(sk))
@@ -802,6 +804,7 @@ export function NewCharacterWizard({
         {step.id === 'especie' && (
           <WizardSpeciesStep
             character={character}
+            computed={computed}
             species={species}
             enabledSources={enabledSources}
             onSelectSpecies={handleSelectSpecies}
