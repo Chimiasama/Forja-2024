@@ -13,7 +13,12 @@ import {
   pdfSafe,
 } from './pdf/palette';
 import { loadSchoolArtDataUrls } from './schoolArt';
-import { buildGrimoireGroups, renderGrimoirePages, renderSpellCardsPages } from './pdf/grimoirePages';
+import {
+  buildGrimoireGroups,
+  loadGrimoireCoverDataUrl,
+  renderGrimoirePages,
+  renderSpellCardsPages,
+} from './pdf/grimoirePages';
 import {
   drawAbilityWithGroupedSkillsColumn,
   drawCombatStrip,
@@ -108,9 +113,19 @@ export async function generateCharacterPdf(
       }
       break;
 
-    case 'grimorio-bolso':
-      renderGrimoirePages(doc, palette, character, computed, options.includeLineageSpellsInGrimoire, true);
+    case 'grimorio-bolso': {
+      const coverDataUrl = await loadGrimoireCoverDataUrl();
+      renderGrimoirePages(
+        doc,
+        palette,
+        character,
+        computed,
+        options.includeLineageSpellsInGrimoire,
+        true,
+        coverDataUrl
+      );
       break;
+    }
   }
 
   if (options.includeSpellCards && computed.spellcasting.hasSpellcasting) {

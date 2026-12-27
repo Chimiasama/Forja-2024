@@ -1,4 +1,5 @@
 import type { jsPDF } from 'jspdf';
+import grimoireCoverWebp from '../../assets/grimoire_cover.webp';
 import { Character, ComputedCharacter, Spell } from '../../types/dnd2024';
 import { getCachedSpells } from '../../data/spellsLoader';
 import { getAutoGrantedClassAndSubclassSpells } from '../../rules/autoSpells';
@@ -6,12 +7,14 @@ import { getSchoolDataUrlFromMap } from '../schoolArt';
 import {
   CONTENT_W,
   MARGIN,
+  PAGE_H,
   PAGE_W,
   Palette,
   SAFE_BOTTOM,
   drawCard,
   drawSectionHeader,
   formatSpellComponents,
+  getCharacterMeta,
   paintPageBackground,
   pdfSafe,
 } from './palette';
@@ -20,6 +23,106 @@ import {
   drawSpellcastingHeaderBar,
   drawTopBanner,
 } from './templates/shared';
+
+let cachedCoverDataUrl: string | undefined;
+
+/**
+ * Converte a capa WebP do Grimório em JPEG Data URL (via canvas) para uso seguro no jsPDF.
+ * Em ambientes sem DOM/canvas (ex.: testes Node), retorna undefined graciosamente.
+ */
+export async function loadGrimoireCoverDataUrl(): Promise<string | undefined> {
+  if (cachedCoverDataUrl) return cachedCoverDataUrl;
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return undefined;
+  }
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 600;
+          canvas.height = 800;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas context unavailable'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, 600, 800);
+          resolve(canvas.toDataURL('image/jpeg', 0.88));
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => reject(new Error('Failed to load grimoire cover'));
+      img.src = grimoireCoverWebp;
+    });
+    cachedCoverDataUrl = dataUrl;
+    return dataUrl;
+  } catch {
+    return undefined;
+  }
+}
+
+function renderGrimoireCoverPage(
+  doc: jsPDF,
+  p: Palette,
+  character: Character,
+  computed: ComputedCharacter,
+  coverDataUrl: string
+) {
+  paintPageBackground(doc, p);
+
+  // Moldura externa sutil para harmonizar com o tema do papel
+  doc.setDrawColor(...p.accent);
+  doc.setLineWidth(0.6);
+  doc.rect(MARGIN, MARGIN, PAGE_W - MARGIN * 2, PAGE_H - MARGIN * 2 - 4);
+  doc.setLineWidth(0.2);
+  doc.rect(MARGIN + 2, MARGIN + 2, PAGE_W - (MARGIN + 2) * 2, PAGE_H - (MARGIN + 2) * 2 - 4);
+
+  // Imagem 3:4 centralizada, preservando o emblema central desobstruído
+  const innerW = PAGE_W - MARGIN * 2 - 12;
+  const imgW = innerW;
+  const imgH = (imgW * 4) / 3; // proporção 3:4 exata
+  const imgX = (PAGE_W - imgW) / 2;
+  const imgY = 34;
+
+  doc.addImage(coverDataUrl, 'JPEG', imgX, imgY, imgW, imgH, undefined, 'FAST');
+
+  // Borda dourada/acento ao redor da ilustração
+  doc.setDrawColor(...p.accent);
+  doc.setLineWidth(0.45);
+  doc.rect(imgX, imgY, imgW, imgH);
+
+  // Título superior acima da capa
+  doc.setFont('times', 'bold');
+  doc.setFontSize(22);
+  doc.setTextColor(...p.accent);
+  doc.text(pdfSafe('GRIMÓRIO DE MAGIAS'), PAGE_W / 2, 22, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...p.muted);
+  doc.text(pdfSafe('FORJA 2024 · D&D 2024'), PAGE_W / 2, 28, { align: 'center' });
+
+  // Faixa inferior com identificação do personagem
+  const labelY = imgY + imgH + 10;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(17);
+  doc.setTextColor(...p.ink);
+  doc.text(pdfSafe(character.name || 'Personagem'), PAGE_W / 2, labelY, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...p.muted);
+  const classSummary = getCharacterMeta(character, computed).classSummary || 'Conjurador';
+  doc.text(
+    pdfSafe(`${classSummary} · Nível ${character.level}`),
+    PAGE_W / 2,
+    labelY + 6,
+    { align: 'center' }
+  );
+}
 
 /** Agrupa todas as magias do personagem (truques, preparadas e opcionalmente linhagem) por círculo em ordem alfabética pt-BR. */
 export interface GrimoireGroup {
@@ -94,7 +197,8 @@ export function renderGrimoirePages(
   character: Character,
   computed: ComputedCharacter,
   includeLineageSpells: boolean,
-  includeHeaderCover: boolean
+  includeHeaderCover: boolean,
+  coverDataUrl?: string
 ) {
   const groups = buildGrimoireGroups(character, computed, includeLineageSpells);
   if (groups.length === 0 && !includeHeaderCover) return;
@@ -107,8 +211,13 @@ export function renderGrimoirePages(
 
   let y = 0;
   if (includeHeaderCover) {
-    paintPageBackground(doc, p);
-    y = drawTopBanner(doc, p, character, computed, 'Grimório');
+    if (coverDataUrl) {
+      renderGrimoireCoverPage(doc, p, character, computed, coverDataUrl);
+      y = newGrimoirePage('Grimório de Magias');
+    } else {
+      paintPageBackground(doc, p);
+      y = drawTopBanner(doc, p, character, computed, 'Grimório');
+    }
   } else {
     y = newGrimoirePage('Grimório de Magias');
   }
