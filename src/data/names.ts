@@ -31,7 +31,8 @@ export type NameSpeciesFilter =
   | 'dndu-corvian'
   | 'dndu-crystalkin'
   | 'dndu-deepling'
-  | 'dndu-fairy';
+  | 'dndu-fairy'
+  | 'dndu-genasi';
 
 export type NameTheme =
   | 'qualquer'
@@ -117,6 +118,7 @@ export const NAME_SPECIES_OPTIONS: { id: NameSpeciesFilter; label: string }[] = 
   { id: 'dndu-crystalkin', label: 'Cristalino (D&DU)' },
   { id: 'dndu-deepling', label: 'Abissal (D&DU)' },
   { id: 'dndu-fairy', label: 'Fada (D&DU)' },
+  { id: 'dndu-genasi', label: 'Genasi (D&DU)' },
 ];
 
 export const NAME_THEME_OPTIONS: { id: NameTheme; label: string }[] = [
@@ -806,6 +808,26 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
       'Asa-de-Orvalho', 'Brilho-de-Pólen', 'Canto-do-Prado', 'da Clareira', 'da Flor-Azul',
       'Dança-no-Ar', 'Folha-de-Mel', 'Gota-de-Luz', 'Lua-de-Seda', 'Ninho-de-Musgo',
       'Pétala-Fina', 'Pó-de-Estrela', 'Riso-Leve', 'Sopro-Doce', 'Vento-Fino', 'Voa-Baixo',
+    ],
+  },
+  'dndu-genasi': {
+    label: 'Genasi',
+    masculino: [
+      'Aethel', 'Brasa', 'Calim', 'Ciclone', 'Corisco', 'Cratera', 'Fulgor', 'Gelo', 'Ignis', 'Kael',
+      'Magma', 'Memnon', 'Nebul', 'Onda', 'Pólo', 'Raio', 'Siroco', 'Tempest', 'Vórtice', 'Zéfiro',
+    ],
+    feminino: [
+      'Alva', 'Aurélia', 'Brisa', 'Chama', 'Cinza', 'Cristal', 'Escama', 'Faísca', 'Garoa', 'Geada',
+      'Lagoa', 'Lava', 'Luma', 'Maré', 'Névoa', 'Nuvem', 'Onda', 'Solara', 'Trovão', 'Vaga',
+    ],
+    neutro: [
+      'Água', 'Âmbar', 'Ar', 'Brasa', 'Chuva', 'Cinza', 'Eco', 'Éter', 'Fogo',
+      'Fumo', 'Gelo', 'Lodo', 'Nuvem', 'Pedra', 'Raio', 'Sal', 'Tempestade', 'Vento',
+    ],
+    sobrenomes: [
+      'da Brasa-Viva', 'da Cinza-Fria', 'da Maré-Alta', 'da Tempestade', 'do Cristal-Puro', 'do Fulgor',
+      'do Gelo-Eterno', 'do Lodo-Antigo', 'do Trovão', 'do Vendaval', 'Fio-de-Raio',
+      'Mão-de-Fogo', 'Olho-de-Gelo', 'Passo-de-Nuvem', 'Sangue-Elemental', 'Voz-de-Vento',
     ],
   },
 };
