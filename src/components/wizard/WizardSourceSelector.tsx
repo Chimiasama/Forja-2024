@@ -30,6 +30,12 @@ const GROUPS: {
     hint: 'Compatível com 5.5e seguindo o Guia de Edição — confirme com o Mestre antes de usar.',
     filter: (b) => b.category === 'legacy',
   },
+  {
+    key: 'homebrew',
+    title: 'Homebrew (opcional)',
+    hint: 'Conteúdo não oficial criado por fãs — desativado por padrão; ative apenas se o Mestre permitir.',
+    filter: (b) => b.category === 'homebrew',
+  },
 ];
 
 export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceSelectorProps) {
@@ -91,7 +97,7 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
       </div>
 
       {open && (
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           {GROUPS.map((group) => {
             const books = SOURCE_BOOK_LIST.filter(group.filter);
             if (books.length === 0) return null;

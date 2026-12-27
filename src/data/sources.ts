@@ -87,7 +87,7 @@ export const SOURCE_BOOKS: Record<SourceBookId, SourceBookMeta> = {
     id: 'dndu-eab',
     shortLabel: 'D&DU',
     fullName: 'D&D Unleashed: Elementos e Além',
-    category: 'official-supplement',
+    category: 'homebrew',
   },
 };
 
