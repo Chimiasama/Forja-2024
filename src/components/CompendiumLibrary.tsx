@@ -14,6 +14,7 @@ import { getBackgroundArt } from '../utils/backgroundArt';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
+import { SourceLegend } from './SourceLegend';
 
 type LibraryTab = 'classes' | 'especies' | 'antecedentes' | 'criaturas';
 
@@ -600,6 +601,8 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
           ))}
         </div>
       </header>
+
+      <SourceLegend />
 
       {tab === 'classes' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">

@@ -22,6 +22,7 @@ export interface MulticlassGainedProficiencies {
  * Para multiclassear, é preciso ter 13+ tanto na classe atual quanto na nova classe.
  */
 export const MULTICLASS_PREREQS: Record<string, MulticlassPrereq> = {
+  artifice: { all: ['int'], label: 'INT 13+' },
   barbaro: { all: ['str'], label: 'FOR 13+' },
   bardo: { all: ['cha'], label: 'CAR 13+' },
   bruxo: { all: ['cha'], label: 'CAR 13+' },
@@ -40,6 +41,7 @@ export const MULTICLASS_PREREQS: Record<string, MulticlassPrereq> = {
  * Proficiências adquiridas ao entrar em uma classe por Multiclasse — D&D 2024 (Cap. 2, p. 45).
  */
 export const MULTICLASS_PROFICIENCIES: Record<string, MulticlassGainedProficiencies> = {
+  artifice: { armor: ['Leves', 'Médias', 'Escudos'], weapons: [], tools: ['Ferramentas de Funileiro'], skillChoiceCount: 1 },
   barbaro: { armor: ['Escudos'], weapons: ['Armas Marciais'], tools: [], skillChoiceCount: 0 },
   bardo: { armor: ['Leves'], weapons: [], tools: ['1 Instrumento Musical'], skillChoiceCount: 1 },
   bruxo: { armor: ['Leves'], weapons: [], tools: [], skillChoiceCount: 0 },

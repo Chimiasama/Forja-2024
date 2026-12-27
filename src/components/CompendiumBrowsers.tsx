@@ -9,6 +9,7 @@ import { matchesSearch } from '../utils/search';
 import { getSchoolArt } from '../utils/schoolArt';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
+import { SourceLegend } from './SourceLegend';
 
 interface SpellsBrowserProps {
   character: Character;
@@ -202,6 +203,8 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
           </div>
         )}
       </header>
+
+      <SourceLegend />
 
       {showRules && (
         <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
@@ -694,6 +697,8 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
             </button>
           ))}
         </div>
+
+        <SourceLegend />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">

@@ -3,15 +3,17 @@ import { MARTIAL_CLASSES, MANOBRAS_MESTRE_BATALHA } from './classes/martials';
 import { DIVINE_CLASSES } from './classes/divine';
 import { ARCANE_CLASSES, INVOCACOES_MISTICAS } from './classes/arcane';
 import { AU_2026_SUBCLASSES_BY_CLASS } from './supplements/arcanaUnleashedSubclasses';
+import { ARTIFICER_CLASS } from './supplements/artificerEfa';
 
 /**
- * Catálogo das 12 Classes oficiais de D&D 2024 + subclasses de suplementos (com selo de origem).
+ * Catálogo das 12 Classes oficiais de D&D 2024 + Artífice (EFA) + subclasses de suplementos (com selo de origem).
  * Combinadas e ordenadas alfabeticamente em português.
  */
 export const CLASSES: CharacterClass[] = [
   ...MARTIAL_CLASSES,
   ...DIVINE_CLASSES,
   ...ARCANE_CLASSES,
+  ARTIFICER_CLASS,
 ]
   .map((cls) => ({
     ...cls,

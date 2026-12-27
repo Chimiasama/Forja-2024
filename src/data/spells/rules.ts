@@ -13,6 +13,7 @@ export interface SpellSchoolRule {
 }
 
 export const SPELL_CLASS_LABELS: Record<string, string> = {
+  artifice: 'Artífice',
   bardo: 'Bardo',
   bruxo: 'Bruxo',
   clerigo: 'Clérigo',
@@ -25,6 +26,7 @@ export const SPELL_CLASS_LABELS: Record<string, string> = {
 
 /** Tabela Magias Preparadas por Classe — Livro do Jogador 2024, pág. 235 */
 export const MAGIAS_PREPARADAS_POR_CLASSE: SpellPreparedRule[] = [
+  { classId: 'artifice', className: 'Artífice', when: 'Termina um Descanso Longo', count: 'Qualquer uma' },
   { classId: 'bardo', className: 'Bardo', when: 'Avança um nível', count: 'Uma' },
   { classId: 'bruxo', className: 'Bruxo', when: 'Avança um nível', count: 'Uma' },
   { classId: 'clerigo', className: 'Clérigo', when: 'Termina um Descanso Longo', count: 'Qualquer uma' },

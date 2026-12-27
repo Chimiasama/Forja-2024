@@ -267,6 +267,58 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 6, spells: ['Comando'] },
     ],
   },
+
+  // === Artífice (EFA) ===
+  'efa-alquimista': {
+    sourceLabel: 'Alquimista (EFA)',
+    byLevel: [
+      { level: 3, spells: ['Palavra Curativa', 'Raio Nauseante'] },
+      { level: 5, spells: ['Esfera Flamejante', 'Flecha Ácida de Melf'] },
+      { level: 9, spells: ['Forma Gasosa', 'Palavra Curativa em Massa'] },
+      { level: 13, spells: ['Proteção Contra a Morte', 'Esfera Vitriólica'] },
+      { level: 17, spells: ['Nuvem Mortal', 'Reviver os Mortos'] },
+    ],
+  },
+  'efa-armeiro': {
+    sourceLabel: 'Armeiro (EFA)',
+    byLevel: [
+      { level: 3, spells: ['Mísseis Mágicos', 'Onda Trovejante'] },
+      { level: 5, spells: ['Reflexos', 'Despedaçar'] },
+      { level: 9, spells: ['Padrão Hipnótico', 'Relâmpago'] },
+      { level: 13, spells: ['Escudo Ardente', 'Invisibilidade Maior'] },
+      { level: 17, spells: ['Criar Passagem', 'Muralha de Energia'] },
+    ],
+  },
+  'efa-artilheiro': {
+    sourceLabel: 'Artilheiro (EFA)',
+    byLevel: [
+      { level: 3, spells: ['Escudo Arcano', 'Onda Trovejante'] },
+      { level: 5, spells: ['Raio Ardente', 'Despedaçar'] },
+      { level: 9, spells: ['Bola de Fogo', 'Muralha de Vento'] },
+      { level: 13, spells: ['Tempestade Glacial', 'Muralha de Fogo'] },
+      { level: 17, spells: ['Cone de Frio', 'Muralha de Energia'] },
+    ],
+  },
+  'efa-ferreiro-batalha': {
+    sourceLabel: 'Ferreiro de Batalha (EFA)',
+    byLevel: [
+      { level: 3, spells: ['Heroísmo', 'Escudo Arcano'] },
+      { level: 5, spells: ['Destruição Radiante', 'Vínculo de Proteção'] },
+      { level: 9, spells: ['Aura de Vitalidade', 'Invocar Saraivada'] },
+      { level: 13, spells: ['Aura de Pureza', 'Escudo Ardente'] },
+      { level: 17, spells: ['Destruição Banidora', 'Curar Ferimentos em Massa'] },
+    ],
+  },
+  'efa-cartografo': {
+    sourceLabel: 'Cartógrafo (EFA)',
+    byLevel: [
+      { level: 3, spells: ['Fogo das Fadas', 'Raio Guia', 'Palavra Curativa'] },
+      { level: 5, spells: ['Localizar Objeto', 'Espinho Mental'] },
+      { level: 9, spells: ['Convocar Relâmpagos', 'Clarividência'] },
+      { level: 13, spells: ['Banimento', 'Localizar Criatura'] },
+      { level: 17, spells: ['Vidência', 'Círculo de Teleporte'] },
+    ],
+  },
 };
 
 export interface ResolvedAutoSpell {

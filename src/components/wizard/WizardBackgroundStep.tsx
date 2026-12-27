@@ -6,6 +6,7 @@ import { getFeatGrantSpec } from '../../rules/proficiencies';
 import { getBackgroundArt } from '../../utils/backgroundArt';
 import { ImageLightbox } from '../ImageLightbox';
 import { SourceBadge } from '../SourceBadge';
+import { SourceLegend } from '../SourceLegend';
 
 interface WizardBackgroundStepProps {
   character: Character;
@@ -27,6 +28,8 @@ export function WizardBackgroundStep({
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
         Na edição 2024, sua profissão/biografia se chama <strong className="text-[#1C1917] dark:text-white">Antecedente</strong>. Ele define seu bônus de atributos (+2/+1 ou +1/+1/+1), um Talento de Origem, duas perícias e ouro inicial.
       </p>
+
+      <SourceLegend />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {COMPENDIUM.backgrounds.map((bg) => {

@@ -28,6 +28,7 @@ export const XP_BY_LEVEL: { level: number; xp: number; proficiency: number }[] =
 ];
 
 export const STANDARD_ARRAY_BY_CLASS: Record<string, Record<AbilityKey, number>> = {
+  artifice: { str: 8, dex: 13, con: 14, int: 15, wis: 12, cha: 10 },
   barbaro: { str: 15, dex: 13, con: 14, int: 10, wis: 12, cha: 8 },
   bardo: { str: 8, dex: 14, con: 12, int: 13, wis: 10, cha: 15 },
   bruxo: { str: 8, dex: 14, con: 13, int: 12, wis: 10, cha: 15 },
