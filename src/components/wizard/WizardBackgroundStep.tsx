@@ -5,6 +5,7 @@ import { ABILITY_LABELS, ABILITY_ORDER } from '../../rules/calculator';
 import { getFeatGrantSpec } from '../../rules/proficiencies';
 import { getBackgroundArt } from '../../utils/backgroundArt';
 import { ImageLightbox } from '../ImageLightbox';
+import { SourceBadge } from '../SourceBadge';
 
 interface WizardBackgroundStepProps {
   character: Character;
@@ -78,10 +79,13 @@ export function WizardBackgroundStep({
               )}
               <div className="p-4 space-y-2 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                    {bg.name}
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                      {bg.name}
+                    </span>
+                    <SourceBadge source={bg.source} />
                   </span>
-                  <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                  <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] shrink-0">
                     {originFeat?.name ?? ''}
                   </span>
                 </div>

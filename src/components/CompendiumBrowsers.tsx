@@ -8,6 +8,7 @@ import { canCharacterLearnSpell } from '../rules/spellAccess';
 import { matchesSearch } from '../utils/search';
 import { getSchoolArt } from '../utils/schoolArt';
 import { ImageLightbox } from './ImageLightbox';
+import { SourceBadge } from './SourceBadge';
 
 interface SpellsBrowserProps {
   character: Character;
@@ -498,6 +499,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                     <span className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                       {spell.name}
                     </span>
+                    <SourceBadge source={spell.source} />
                     <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
                       {spell.level === 0 ? 'Truque' : `${spell.level}º círculo`} · {spell.school}
                       {spell.concentration ? ' · Conc.' : ''}
@@ -711,9 +713,12 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
-                    {feat.name}
-                  </h2>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                      {feat.name}
+                    </h2>
+                    <SourceBadge source={feat.source} />
+                  </div>
                   <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
                     {feat.category}
                     {feat.prerequisiteText ? ` · ${feat.prerequisiteText}` : ' · Sem pré-requisito'}

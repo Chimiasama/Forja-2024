@@ -94,6 +94,7 @@ export interface SpeciesLineage {
   overrideDarkvisionFeet?: number;
   allowsSpellcastingAbilityChoice?: boolean;
   spellsByLevel?: LineageSpellEntry[];
+  source?: string;
 }
 
 export interface Species extends CompendiumMeta {
@@ -129,6 +130,7 @@ export interface Subclass {
   name: string;
   summary: string;
   features: FeatureEntry[];
+  source?: string;
 }
 
 export interface ClassProgressionRow {

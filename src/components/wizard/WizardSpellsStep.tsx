@@ -5,6 +5,7 @@ import {
   ComputedCharacter,
   Spell,
 } from '../../types/dnd2024';
+import { SourceBadge } from '../SourceBadge';
 
 interface WizardSpellsStepProps {
   character: Character;
@@ -144,8 +145,11 @@ export function WizardSpellsStep({
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                        {sp.name}
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9] truncate">
+                          {sp.name}
+                        </span>
+                        <SourceBadge source={sp.source} hideCore />
                       </span>
                       <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8] shrink-0">
                         {featTag ? `${featTag} · ` : ''}
@@ -187,8 +191,11 @@ export function WizardSpellsStep({
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                        {sp.name}
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9] truncate">
+                          {sp.name}
+                        </span>
+                        <SourceBadge source={sp.source} hideCore />
                       </span>
                       <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8] shrink-0">
                         {featTag ? `${featTag} · ` : ''}

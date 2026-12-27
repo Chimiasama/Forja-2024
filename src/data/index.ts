@@ -2,6 +2,7 @@ import { SPECIES } from './species';
 import { BACKGROUNDS } from './backgrounds';
 import { CLASSES, INVOCACOES_MISTICAS, MANOBRAS_MESTRE_BATALHA } from './classes';
 import { FEATS } from './feats';
+import { AU_2026_BACKGROUNDS, AU_2026_ORIGIN_FEATS } from './supplements/arcanaUnleashed2026';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -64,9 +65,9 @@ import {
  */
 export const COMPENDIUM = {
   species: SPECIES,
-  backgrounds: BACKGROUNDS,
+  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS],
   classes: CLASSES,
-  feats: FEATS,
+  feats: [...FEATS, ...AU_2026_ORIGIN_FEATS],
   creatures: CREATURES,
   weapons: WEAPONS,
   armors: ARMORS,

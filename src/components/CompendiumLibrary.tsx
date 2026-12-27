@@ -13,6 +13,7 @@ import { getSpeciesPortrait } from '../utils/speciesPortraits';
 import { getBackgroundArt } from '../utils/backgroundArt';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
+import { SourceBadge } from './SourceBadge';
 
 type LibraryTab = 'classes' | 'especies' | 'antecedentes' | 'criaturas';
 
@@ -300,9 +301,12 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
               className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5"
             >
               <div>
-                <h4 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                  {sc.name}
-                </h4>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                    {sc.name}
+                  </h4>
+                  <SourceBadge source={sc.source} />
+                </div>
                 <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5">{sc.summary}</p>
               </div>
               <div className="space-y-2 pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-xs">
@@ -697,9 +701,12 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
                   )}
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-baseline justify-between gap-2">
-                      <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                        {sp.name}
-                      </h2>
+                      <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
+                        <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                          {sp.name}
+                        </h2>
+                        <SourceBadge source={sp.source} />
+                      </span>
                       <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171] shrink-0">
                         {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
                       </span>
@@ -805,10 +812,13 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
                   )}
                   <div className="p-5 space-y-2.5 flex-1">
                     <div className="flex items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
-                      <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                        {bg.name}
-                      </h2>
-                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                      <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
+                        <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                          {bg.name}
+                        </h2>
+                        <SourceBadge source={bg.source} />
+                      </span>
+                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171] shrink-0">
                         {abSummary}
                       </span>
                     </div>
