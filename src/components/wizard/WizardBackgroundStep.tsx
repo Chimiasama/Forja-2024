@@ -7,10 +7,12 @@ import { getBackgroundArt } from '../../utils/backgroundArt';
 import { ImageLightbox } from '../ImageLightbox';
 import { SourceBadge } from '../SourceBadge';
 import { SourceLegend } from '../SourceLegend';
+import { SourceBookId, isSourceEnabled } from '../../data/sources';
 
 interface WizardBackgroundStepProps {
   character: Character;
   background?: Background;
+  enabledSources: SourceBookId[];
   onSelectBackground: (backgroundId: string) => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
 }
@@ -18,10 +20,14 @@ interface WizardBackgroundStepProps {
 export function WizardBackgroundStep({
   character,
   background,
+  enabledSources,
   onSelectBackground,
   onUpdateCharacter,
 }: WizardBackgroundStepProps) {
   const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
+  const visibleBackgrounds = COMPENDIUM.backgrounds.filter(
+    (bg) => bg.id === character.backgroundId || isSourceEnabled(bg.source, enabledSources)
+  );
 
   return (
     <div className="space-y-6">
@@ -32,7 +38,7 @@ export function WizardBackgroundStep({
       <SourceLegend />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {COMPENDIUM.backgrounds.map((bg) => {
+        {visibleBackgrounds.map((bg) => {
           const selected = bg.id === character.backgroundId;
           const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
           const art = getBackgroundArt(bg.id);

@@ -6,10 +6,12 @@ import { ABILITY_LABELS, buildFeatSelectionForSlot } from '../../rules/calculato
 import { getFeatGrantSpec } from '../../rules/proficiencies';
 import { getSpeciesPortrait } from '../../utils/speciesPortraits';
 import { ImageLightbox } from '../ImageLightbox';
+import { SourceBookId, isSourceEnabled } from '../../data/sources';
 
 interface WizardSpeciesStepProps {
   character: Character;
   species?: Species;
+  enabledSources: SourceBookId[];
   onSelectSpecies: (speciesId: string) => void;
   onToggleSpeciesSkill: (skill: SkillKey) => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
@@ -19,12 +21,16 @@ interface WizardSpeciesStepProps {
 export function WizardSpeciesStep({
   character,
   species,
+  enabledSources,
   onSelectSpecies,
   onToggleSpeciesSkill,
   onUpdateCharacter,
   onApplySanitizedUpdate,
 }: WizardSpeciesStepProps) {
   const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
+  const visibleSpecies = COMPENDIUM.species.filter(
+    (sp) => sp.id === character.speciesId || isSourceEnabled(sp.source, enabledSources)
+  );
 
   return (
     <div className="space-y-6">
@@ -33,7 +39,7 @@ export function WizardSpeciesStep({
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {COMPENDIUM.species.map((sp) => {
+        {visibleSpecies.map((sp) => {
           const selected = sp.id === character.speciesId;
           const portrait = getSpeciesPortrait(sp.id);
           const subtitle = `${sp.sizes.join(' / ')}${sp.darkvision ? ` · Visão no escuro ${sp.darkvision * 0.3} m` : ''}`;

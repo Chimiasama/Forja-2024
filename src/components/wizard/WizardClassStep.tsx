@@ -5,11 +5,14 @@ import { COMPENDIUM } from '../../data';
 import { ABILITY_LABELS } from '../../rules/calculator';
 import { getClassPortrait } from '../../utils/classPortraits';
 import { ImageLightbox } from '../ImageLightbox';
+import { SourceBookId, isSourceEnabled } from '../../data/sources';
+import { SourceBadge } from '../SourceBadge';
 
 interface WizardClassStepProps {
   character: Character;
   cls?: CharacterClass;
   progRow1?: ClassProgressionRow;
+  enabledSources: SourceBookId[];
   onSelectClass: (classId: string) => void;
   onOpenClassDetail: () => void;
   onOpenSubclassPreview: () => void;
@@ -20,12 +23,16 @@ export function WizardClassStep({
   character,
   cls,
   progRow1,
+  enabledSources,
   onSelectClass,
   onOpenClassDetail,
   onOpenSubclassPreview,
   onUpdateCharacter,
 }: WizardClassStepProps) {
   const [lightboxClass, setLightboxClass] = useState<{ src: string; name: string; summary: string } | null>(null);
+  const visibleClasses = COMPENDIUM.classes.filter(
+    (c) => c.id === character.classId || isSourceEnabled(c.source, enabledSources)
+  );
 
   return (
     <div className="space-y-6">
@@ -56,7 +63,7 @@ export function WizardClassStep({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {COMPENDIUM.classes.map((c) => {
+        {visibleClasses.map((c) => {
           const selected = c.id === character.classId;
           const portrait = getClassPortrait(c.id);
           return (
@@ -105,10 +112,13 @@ export function WizardClassStep({
                 </div>
               )}
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-display text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
-                    {c.name}
-                  </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-display text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                      {c.name}
+                    </span>
+                    <SourceBadge source={c.source} />
+                  </div>
                   <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171] shrink-0">
                     d{c.hitDie}
                   </span>

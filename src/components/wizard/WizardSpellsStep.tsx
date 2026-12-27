@@ -6,6 +6,7 @@ import {
   Spell,
 } from '../../types/dnd2024';
 import { SourceBadge } from '../SourceBadge';
+import { SourceBookId, isSourceEnabled } from '../../data/sources';
 
 interface WizardSpellsStepProps {
   character: Character;
@@ -13,6 +14,7 @@ interface WizardSpellsStepProps {
   cls?: CharacterClass;
   isSpellcaster: boolean;
   spellsCatalog: Spell[] | null;
+  enabledSources: SourceBookId[];
   onToggleCantrip: (spellId: string) => void;
   onTogglePreparedSpell: (spellId: string) => void;
   onOpenSpellPreview: () => void;
@@ -30,6 +32,7 @@ export function WizardSpellsStep({
   cls,
   isSpellcaster,
   spellsCatalog,
+  enabledSources,
   onToggleCantrip,
   onTogglePreparedSpell,
   onOpenSpellPreview,
@@ -51,10 +54,16 @@ export function WizardSpellsStep({
   };
 
   const cantripOptions = (spellsCatalog ?? []).filter(
-    (s) => s.level === 0 && s.classIds.some((cid) => allowedClassIds.has(cid))
+    (s) =>
+      s.level === 0 &&
+      s.classIds.some((cid) => allowedClassIds.has(cid)) &&
+      (character.selectedCantripIds.includes(s.id) || isSourceEnabled(s.source, enabledSources))
   );
   const firstCircleOptions = (spellsCatalog ?? []).filter(
-    (s) => s.level === 1 && s.classIds.some((cid) => allowedClassIds.has(cid))
+    (s) =>
+      s.level === 1 &&
+      s.classIds.some((cid) => allowedClassIds.has(cid)) &&
+      (character.preparedSpellIds.includes(s.id) || isSourceEnabled(s.source, enabledSources))
   );
 
   return (

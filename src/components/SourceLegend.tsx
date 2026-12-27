@@ -44,27 +44,34 @@ export function SourceLegend({ className = '' }: SourceLegendProps) {
       </button>
 
       {open && (
-        <div className="mt-2 p-3 rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
-          {SOURCE_BOOK_LIST.map((book) => {
-            const colorCls = STYLE_BY_CATEGORY[book.category] ?? STYLE_BY_CATEGORY.core;
-            return (
-              <div key={book.id} className="flex items-start gap-2 min-w-0">
-                <span
-                  className={`inline-flex items-center justify-center min-w-[2.9rem] px-1.5 py-[1px] rounded border text-[9px] font-mono font-semibold uppercase tracking-wide shrink-0 mt-0.5 ${colorCls}`}
-                >
-                  {book.shortLabel}
-                </span>
-                <div className="min-w-0 leading-snug">
-                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9] block">
-                    {book.fullName}
+        <div className="mt-2 p-3 rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-2">
+            {SOURCE_BOOK_LIST.map((book) => {
+              const colorCls = STYLE_BY_CATEGORY[book.category] ?? STYLE_BY_CATEGORY.core;
+              return (
+                <div key={book.id} className="flex items-start gap-2 min-w-0">
+                  <span
+                    className={`inline-flex items-center justify-center min-w-[2.9rem] px-1.5 py-[1px] rounded border text-[9px] font-mono font-semibold uppercase tracking-wide shrink-0 mt-0.5 ${colorCls}`}
+                  >
+                    {book.shortLabel}
                   </span>
-                  <span className="text-[10px] text-[#78716C] dark:text-[#64748B]">
-                    {CATEGORY_LABEL[book.category] ?? book.category}
-                  </span>
+                  <div className="min-w-0 leading-snug">
+                    <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9] block">
+                      {book.fullName}
+                    </span>
+                    <span className="text-[10px] text-[#78716C] dark:text-[#64748B]">
+                      {CATEGORY_LABEL[book.category] ?? book.category}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          <div className="pt-2.5 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+            <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Guia rápido de compatibilidade 5.5e:</strong>{' '}
+            use sempre a classe base e a espécie de D&amp;D 2024; subclasses legadas (<strong>XGE</strong>, <strong>TCE</strong>, <strong>SCAG</strong> etc.) entram no <strong className="text-[#1C1917] dark:text-[#F1F5F9]">nível 3</strong> (Clérigos usam <em>Golpes Abençoados</em> no nv. 7; Monges usam <em>Pontos de Foco</em> no lugar de <em>ki</em>). Materiais legados e homebrew ficam <strong>ocultos por padrão</strong> na criação e devem ser ativados apenas se o Mestre permitir.
+          </div>
         </div>
       )}
     </div>

@@ -105,3 +105,21 @@ export function resolveSourceBookId(source?: string): SourceBookId {
 export function resolveSourceBook(source?: string): SourceBookMeta {
   return SOURCE_BOOKS[resolveSourceBookId(source)];
 }
+
+/**
+ * Fontes ativas por padrão na criação de personagem: apenas material D&D 2024 atual
+ * (Livro Básico + suplementos oficiais 2024). Materiais legado e homebrew são opt-in.
+ */
+export const DEFAULT_ENABLED_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.filter(
+  (b) => b.category === 'core' || b.category === 'official-supplement'
+).map((b) => b.id);
+
+export function isSourceEnabled(
+  source: string | undefined,
+  enabledSources: readonly SourceBookId[]
+): boolean {
+  const id = resolveSourceBookId(source);
+  if (id === 'phb-2024') return true;
+  return enabledSources.includes(id);
+}
+

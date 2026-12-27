@@ -59,6 +59,13 @@ import { getFeatGrantSpec } from '../rules/proficiencies';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { ClassFullDetail } from './CompendiumLibrary';
 import { FeatGrantPicker } from './FeatGrantPicker';
+import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import {
+  DEFAULT_ENABLED_SOURCE_IDS,
+  SourceBookId,
+  isSourceEnabled,
+  resolveSourceBookId,
+} from '../data/sources';
 
 type WizardStepId =
   | 'atributos'
@@ -99,6 +106,16 @@ export function NewCharacterWizard({
   const [subclassPreviewOpen, setSubclassPreviewOpen] = useState(false);
   const [classDetailOpen, setClassDetailOpen] = useState(false);
   const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
+  const [enabledSources, setEnabledSources] = useState<SourceBookId[]>(() => {
+    const initial = new Set<SourceBookId>(DEFAULT_ENABLED_SOURCE_IDS);
+    const curCls = COMPENDIUM.classes.find((c) => c.id === character.classId);
+    const curBg = COMPENDIUM.backgrounds.find((b) => b.id === character.backgroundId);
+    const curSp = COMPENDIUM.species.find((s) => s.id === character.speciesId);
+    if (curCls?.source) initial.add(resolveSourceBookId(curCls.source));
+    if (curBg?.source) initial.add(resolveSourceBookId(curBg.source));
+    if (curSp?.source) initial.add(resolveSourceBookId(curSp.source));
+    return Array.from(initial);
+  });
   const [rolledTrinket, setRolledTrinket] = useState<{ roll: number; text: string } | null>(null);
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
   const [weaponSearch, setWeaponSearch] = useState('');
@@ -542,7 +559,12 @@ export function NewCharacterWizard({
 
   const futureSpellItems: ChoiceOptionItem[] = useMemo(() => {
     return (spellsCatalog ?? [])
-      .filter((s) => s.level > 1 && (!cls || s.classIds.includes(cls.id)))
+      .filter(
+        (s) =>
+          s.level > 1 &&
+          (!cls || s.classIds.includes(cls.id)) &&
+          isSourceEnabled(s.source, enabledSources)
+      )
       .sort((a, b) => a.level - b.level)
       .map((s) => ({
         id: s.id,
@@ -552,7 +574,7 @@ export function NewCharacterWizard({
         description: s.description,
         extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
       }));
-  }, [cls, spellsCatalog]);
+  }, [cls, spellsCatalog, enabledSources]);
 
   const groupedWeapons = useMemo(() => {
     const q = weaponSearch.trim();
@@ -576,14 +598,16 @@ export function NewCharacterWizard({
   }, [weaponSearch, weaponFilter]);
 
   const futureSubclassItems: ChoiceOptionItem[] = useMemo(() => {
-    return (cls?.subclasses ?? []).map((sc) => ({
-      id: sc.id,
-      title: sc.name,
-      subtitle: `Subclasse de ${cls?.name ?? ''} · Nível ${cls?.subclassUnlockLevel ?? 3}`,
-      description: sc.summary,
-      bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
-    }));
-  }, [cls]);
+    return (cls?.subclasses ?? [])
+      .filter((sc) => isSourceEnabled(sc.source, enabledSources))
+      .map((sc) => ({
+        id: sc.id,
+        title: sc.name,
+        subtitle: `Subclasse de ${cls?.name ?? ''} · Nível ${cls?.subclassUnlockLevel ?? 3}`,
+        description: sc.summary,
+        bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
+      }));
+  }, [cls, enabledSources]);
 
   return (
     <div className="space-y-5 w-full">
@@ -616,6 +640,11 @@ export function NewCharacterWizard({
             </button>
           </div>
         </div>
+
+        <WizardSourceSelector
+          enabledSources={enabledSources}
+          onChange={setEnabledSources}
+        />
 
         {/* Step Navigation Bar com centralização automática e indicadores laterais */}
         <div className="relative bg-[#FAF9F6] dark:bg-[#12161D]">
@@ -726,6 +755,7 @@ export function NewCharacterWizard({
             character={character}
             cls={cls}
             progRow1={progRow1}
+            enabledSources={enabledSources}
             onSelectClass={handleSelectClass}
             onOpenClassDetail={() => setClassDetailOpen(true)}
             onOpenSubclassPreview={() => setSubclassPreviewOpen(true)}
@@ -738,6 +768,7 @@ export function NewCharacterWizard({
           <WizardBackgroundStep
             character={character}
             background={background}
+            enabledSources={enabledSources}
             onSelectBackground={handleSelectBackground}
             onUpdateCharacter={onUpdateCharacter}
           />
@@ -748,6 +779,7 @@ export function NewCharacterWizard({
           <WizardSpeciesStep
             character={character}
             species={species}
+            enabledSources={enabledSources}
             onSelectSpecies={handleSelectSpecies}
             onToggleSpeciesSkill={toggleSpeciesSkill}
             onUpdateCharacter={onUpdateCharacter}
@@ -807,6 +839,7 @@ export function NewCharacterWizard({
             cls={cls}
             isSpellcaster={isSpellcaster}
             spellsCatalog={spellsCatalog}
+            enabledSources={enabledSources}
             onToggleCantrip={toggleCantrip}
             onTogglePreparedSpell={togglePreparedSpell}
             onOpenSpellPreview={() => setSpellPreviewOpen(true)}
