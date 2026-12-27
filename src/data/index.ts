@@ -9,6 +9,7 @@ import {
   EFA_DRAGONMARK_FEATS,
   EFA_GREATER_DRAGONMARK_FEATS,
 } from './supplements/eberronEfa';
+import { COMPENDIUM_EXTRA_FEATS } from './supplements/compendiumFeats';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -79,6 +80,7 @@ export const COMPENDIUM = {
     ...AU_2026_EXTRA_FEATS,
     ...EFA_DRAGONMARK_FEATS,
     ...EFA_GREATER_DRAGONMARK_FEATS,
+    ...COMPENDIUM_EXTRA_FEATS,
   ],
   creatures: CREATURES,
   weapons: WEAPONS,
