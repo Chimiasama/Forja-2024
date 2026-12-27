@@ -481,6 +481,8 @@ export interface Character {
 
   selectedCantripIds: string[];
   preparedSpellIds: string[];
+  /** Seleções rastreadas por fonte (classe, subclasse 1/3 ou talento Iniciado em Magia) — D&D 2024. */
+  spellSourceSelections?: Record<string, { cantripIds: string[]; spellIds: string[] }>;
   favoriteSpellIds?: string[];
 
   // Estado vivo da ficha

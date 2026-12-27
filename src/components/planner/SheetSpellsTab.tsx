@@ -21,6 +21,10 @@ import {
   LAND_TERRAINS,
   getAutoGrantedClassAndSubclassSpells,
 } from '../../rules/autoSpells';
+import {
+  getSpellSourceQuotas,
+  resolveSpellSourceSelections,
+} from '../../rules/spellSources';
 
 export interface SheetSpellsTabProps {
   character: Character;
@@ -43,8 +47,8 @@ export interface SheetSpellsTabProps {
   ) => RollLogEntry;
   toggleSpellSlot: (circle: number, index: number) => void;
   togglePactSpellSlot: (circle: number, index: number) => void;
-  onOpenCantrips: () => void;
-  onOpenPreparedSpells: () => void;
+  onOpenCantrips: (sourceId?: string) => void;
+  onOpenPreparedSpells: (sourceId?: string) => void;
   onOpenFutureSpells: () => void;
 }
 
@@ -72,6 +76,8 @@ export function SheetSpellsTab({
     setExpandedSpellIds((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const catalog = spellsCatalog ?? [];
+  const spellSourceQuotas = getSpellSourceQuotas(character, computed);
+  const spellSourceMap = resolveSpellSourceSelections(character, spellSourceQuotas, catalog);
   const hasRangerLevel = getEffectiveClassEntries(character).some(
     (entry) => entry.classId === 'guardiao' && entry.level >= 1
   );
@@ -258,7 +264,7 @@ export function SheetSpellsTab({
 
           {/* Truques */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
               <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
                 Truques ({character.selectedCantripIds.length}/{computed.spellcasting.maxCantrips})
                 {lineageCantrips.length > 0 && (
@@ -267,13 +273,33 @@ export function SheetSpellsTab({
                   </span>
                 )}
               </h3>
-              <button
-                type="button"
-                onClick={onOpenCantrips}
-                className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
-              >
-                + Escolher truques
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                {spellSourceQuotas.filter((q) => q.maxCantrips > 0).length > 1 ? (
+                  spellSourceQuotas
+                    .filter((q) => q.maxCantrips > 0)
+                    .map((q) => {
+                      const count = spellSourceMap[q.id]?.cantripIds.length ?? 0;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => onOpenCantrips(q.id)}
+                          className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-[#7F1D1D]/30 dark:border-[#F87171]/30 text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D]/10 cursor-pointer"
+                        >
+                          {q.shortLabel} ({count}/{q.maxCantrips})
+                        </button>
+                      );
+                    })
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCantrips(spellSourceQuotas.find((q) => q.maxCantrips > 0)?.id)}
+                    className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+                  >
+                    + Escolher truques
+                  </button>
+                )}
+              </div>
             </div>
             <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">
               {character.selectedCantripIds.map((id) => {
@@ -410,7 +436,7 @@ export function SheetSpellsTab({
 
           {/* Preparadas */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5">
               <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
                 Preparadas ({character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells})
                 {(autoClassSpells.length + lineageLeveledSpells.length) > 0 && (
@@ -419,7 +445,7 @@ export function SheetSpellsTab({
                   </span>
                 )}
               </h3>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={onOpenFutureSpells}
@@ -428,13 +454,33 @@ export function SheetSpellsTab({
                   <Lock className="w-3 h-3" />
                   Consultar círculos futuros
                 </button>
-                <button
-                  type="button"
-                  onClick={onOpenPreparedSpells}
-                  className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
-                >
-                  + Preparar magias
-                </button>
+                {spellSourceQuotas.filter((q) => q.maxSpells > 0).length > 1 ? (
+                  spellSourceQuotas
+                    .filter((q) => q.maxSpells > 0)
+                    .map((q) => {
+                      const count = spellSourceMap[q.id]?.spellIds.length ?? 0;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          onClick={() => onOpenPreparedSpells(q.id)}
+                          className="text-[11px] font-medium px-2 py-0.5 rounded-md border border-[#7F1D1D]/30 dark:border-[#F87171]/30 text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D]/10 cursor-pointer"
+                        >
+                          {q.shortLabel} ({count}/{q.maxSpells})
+                        </button>
+                      );
+                    })
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenPreparedSpells(spellSourceQuotas.find((q) => q.maxSpells > 0)?.id)
+                    }
+                    className="text-xs font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+                  >
+                    + Preparar magias
+                  </button>
+                )}
               </div>
             </div>
             <div className="divide-y divide-[#F0EDE6] dark:divide-[#1D2330]">

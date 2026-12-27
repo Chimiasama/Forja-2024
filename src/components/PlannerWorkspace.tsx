@@ -58,6 +58,12 @@ import {
   getEffectiveLevelClassOrder,
 } from '../rules/multiclass';
 import {
+  getSpellSourceQuotas,
+  replaceSourceSpellList,
+  resolveSpellSourceSelections,
+  spellMatchesQuota,
+} from '../rules/spellSources';
+import {
   CharacterResource,
   applyRestToResources,
   computeCharacterResources,
@@ -98,8 +104,8 @@ type ActivePicker =
   | { kind: 'languages'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'weapon_masteries'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'equip_weapons'; readOnly?: boolean; lockLevel?: number }
-  | { kind: 'cantrips'; readOnly?: boolean; lockLevel?: number }
-  | { kind: 'prepared_spells'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'cantrips'; sourceId?: string; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'prepared_spells'; sourceId?: string; readOnly?: boolean; lockLevel?: number }
   | { kind: 'future_spells'; readOnly: true }
   | {
       kind: 'feat_slot';
@@ -1112,17 +1118,38 @@ export function PlannerWorkspace({
         };
 
       case 'cantrips': {
-        const spellClassIds = allResolvedClassEntries
-          .filter((e) => Boolean(e.cls.spellcasting))
-          .map((e) => e.cls.id);
+        const quotas = getSpellSourceQuotas(character, computed);
+        const targetQuota =
+          (picker.sourceId ? quotas.find((q) => q.id === picker.sourceId) : undefined) ??
+          quotas[0];
+        if (!targetQuota) {
+          return {
+            title: 'Escolher Truques',
+            subtitle: 'Nenhuma fonte de truques disponível.',
+            multiSelect: true,
+            maxSelect: 0,
+            selectedIds: [],
+            items: [],
+            onConfirm: () => {},
+          };
+        }
+        const catalog = spellsCatalog ?? [];
+        const resolvedMap = resolveSpellSourceSelections(character, quotas, catalog);
+        const selectedForSource = resolvedMap[targetQuota.id]?.cantripIds ?? [];
+        const otherSourcesTaken = new Set(
+          Object.entries(resolvedMap)
+            .filter(([id]) => id !== targetQuota.id)
+            .flatMap(([, bucket]) => bucket.cantripIds)
+        );
         return {
-          title: 'Escolher Truques',
-          subtitle: `Limite atual: ${computed.spellcasting.maxCantrips} truques.`,
+          title: `Escolher Truques — ${targetQuota.label}`,
+          subtitle: `Limite desta fonte: ${targetQuota.maxCantrips} truque(s).${targetQuota.ruleNote ? ` ${targetQuota.ruleNote}.` : ''}`,
           multiSelect: true,
-          maxSelect: computed.spellcasting.maxCantrips,
-          selectedIds: character.selectedCantripIds,
-          items: (spellsCatalog ?? [])
-            .filter((s) => s.level === 0 && s.classIds.some((cid) => spellClassIds.includes(cid)))
+          maxSelect: targetQuota.maxCantrips,
+          selectedIds: selectedForSource,
+          items: catalog
+            .filter((s) => spellMatchesQuota(s, targetQuota, 'cantrip') && !otherSourcesTaken.has(s.id))
+            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
             .map((s) => {
               const comps = [
                 s.components.v ? 'V' : null,
@@ -1144,35 +1171,48 @@ export function PlannerWorkspace({
                 extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
               };
             }),
-          onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, selectedCantripIds: ids })),
+          onConfirm: (ids) =>
+            onUpdateCharacter((p) => {
+              const comp = computeCharacter(p);
+              const qList = getSpellSourceQuotas(p, comp);
+              return replaceSourceSpellList(p, qList, catalog, targetQuota.id, 'cantrip', ids);
+            }),
         };
       }
 
       case 'prepared_spells': {
-        const spellClassIds = allResolvedClassEntries
-          .filter((e) => Boolean(e.cls.spellcasting))
-          .map((e) => e.cls.id);
-        const availableMaxCircle = Math.max(
-          0,
-          ...Object.keys(computed.spellcasting.slots).map(Number),
-          ...Object.keys(computed.spellcasting.pactSlots ?? {}).map(Number)
+        const quotas = getSpellSourceQuotas(character, computed);
+        const targetQuota =
+          (picker.sourceId ? quotas.find((q) => q.id === picker.sourceId) : undefined) ??
+          quotas[0];
+        if (!targetQuota) {
+          return {
+            title: 'Preparar Magias',
+            subtitle: 'Nenhuma fonte de magias disponível.',
+            multiSelect: true,
+            maxSelect: 0,
+            selectedIds: [],
+            items: [],
+            onConfirm: () => {},
+          };
+        }
+        const catalog = spellsCatalog ?? [];
+        const resolvedMap = resolveSpellSourceSelections(character, quotas, catalog);
+        const selectedForSource = resolvedMap[targetQuota.id]?.spellIds ?? [];
+        const otherSourcesTaken = new Set(
+          Object.entries(resolvedMap)
+            .filter(([id]) => id !== targetQuota.id)
+            .flatMap(([, bucket]) => bucket.spellIds)
         );
         return {
-          title: 'Preparar Magias',
-          subtitle: `Limite atual: ${computed.spellcasting.maxPreparedSpells} magias preparadas.`,
+          title: `Preparar Magias — ${targetQuota.label}`,
+          subtitle: `Limite desta fonte: ${targetQuota.maxSpells} magia(s) até ${targetQuota.maxSpellCircle}º círculo.${targetQuota.ruleNote ? ` ${targetQuota.ruleNote}.` : ''}`,
           multiSelect: true,
-          maxSelect: computed.spellcasting.maxPreparedSpells,
-          selectedIds: character.preparedSpellIds,
-          items: (spellsCatalog ?? [])
-            .filter(
-              (s) =>
-                s.level > 0 &&
-                s.classIds.some((cid) => spellClassIds.includes(cid)) &&
-                ((computed.spellcasting.slots[s.level] ?? 0) > 0 ||
-                  (computed.spellcasting.pactSlots?.[s.level] ?? 0) > 0 ||
-                  s.level <= availableMaxCircle)
-            )
-            .sort((a, b) => a.level - b.level)
+          maxSelect: targetQuota.maxSpells,
+          selectedIds: selectedForSource,
+          items: catalog
+            .filter((s) => spellMatchesQuota(s, targetQuota, 'spell') && !otherSourcesTaken.has(s.id))
+            .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'))
             .map((s) => {
               const comps = [
                 s.components.v ? 'V' : null,
@@ -1194,7 +1234,12 @@ export function PlannerWorkspace({
                 extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
               };
             }),
-          onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, preparedSpellIds: ids })),
+          onConfirm: (ids) =>
+            onUpdateCharacter((p) => {
+              const comp = computeCharacter(p);
+              const qList = getSpellSourceQuotas(p, comp);
+              return replaceSourceSpellList(p, qList, catalog, targetQuota.id, 'spell', ids);
+            }),
         };
       }
 
@@ -2034,8 +2079,8 @@ export function PlannerWorkspace({
                 rollD20WithRules={rollD20WithRules}
                 toggleSpellSlot={toggleSpellSlot}
                 togglePactSpellSlot={togglePactSpellSlot}
-                onOpenCantrips={() => setPicker({ kind: 'cantrips' })}
-                onOpenPreparedSpells={() => setPicker({ kind: 'prepared_spells' })}
+                onOpenCantrips={(sourceId) => setPicker({ kind: 'cantrips', sourceId })}
+                onOpenPreparedSpells={(sourceId) => setPicker({ kind: 'prepared_spells', sourceId })}
                 onOpenFutureSpells={() => setPicker({ kind: 'future_spells', readOnly: true })}
               />
             )}

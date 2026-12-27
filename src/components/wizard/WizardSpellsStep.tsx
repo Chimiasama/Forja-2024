@@ -9,6 +9,12 @@ import {
 import { SourceBadge } from '../SourceBadge';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
 import { COMPENDIUM } from '../../data';
+import {
+  SpellSourceQuota,
+  getSpellSourceQuotas,
+  resolveSpellSourceSelections,
+  spellMatchesQuota,
+} from '../../rules/spellSources';
 
 interface WizardSpellsStepProps {
   character: Character;
@@ -17,21 +23,26 @@ interface WizardSpellsStepProps {
   isSpellcaster: boolean;
   spellsCatalog: Spell[] | null;
   enabledSources: SourceBookId[];
-  onToggleCantrip: (spellId: string) => void;
-  onTogglePreparedSpell: (spellId: string) => void;
+  onPickSpellForSource: (
+    sourceId: string,
+    kind: 'cantrip' | 'spell',
+    newSpellId: string,
+    currentSpellId?: string
+  ) => void;
+  onRemoveSpellFromSource: (
+    sourceId: string,
+    kind: 'cantrip' | 'spell',
+    spellId: string
+  ) => void;
   onOpenSpellPreview: () => void;
 }
 
-const MAGIC_INITIATE_MAP: Record<string, { classId: string; label: string }> = {
-  'iniciado-em-magia-clerigo': { classId: 'clerigo', label: 'Clérigo' },
-  'iniciado-em-magia-druida': { classId: 'druida', label: 'Druida' },
-  'iniciado-em-magia-mago': { classId: 'mago', label: 'Mago' },
-};
-
-type PickerState =
-  | { kind: 'cantrip'; slotIndex: number; currentSpellId?: string }
-  | { kind: 'spell1'; slotIndex: number; currentSpellId?: string }
-  | null;
+type PickerState = {
+  sourceId: string;
+  kind: 'cantrip' | 'spell';
+  slotIndex: number;
+  currentSpellId?: string;
+} | null;
 
 export function WizardSpellsStep({
   character,
@@ -40,33 +51,26 @@ export function WizardSpellsStep({
   isSpellcaster,
   spellsCatalog,
   enabledSources,
-  onToggleCantrip,
-  onTogglePreparedSpell,
+  onPickSpellForSource,
+  onRemoveSpellFromSource,
   onOpenSpellPreview,
 }: WizardSpellsStepProps) {
   const [picker, setPicker] = useState<PickerState>(null);
   const [pickerSearch, setPickerSearch] = useState('');
-  const [pickerSourceFilter, setPickerSourceFilter] = useState<'all' | 'class' | 'feat'>('all');
   const [detailSpell, setDetailSpell] = useState<Spell | null>(null);
 
-  const magicInitiateGrants = computed.activeFeats
-    .map((f) => MAGIC_INITIATE_MAP[f.id])
-    .filter((entry): entry is { classId: string; label: string } => Boolean(entry));
-  const hasMagicInitiate = magicInitiateGrants.length > 0;
-  const canPickSpells = isSpellcaster || hasMagicInitiate;
+  const quotas = useMemo(
+    () => getSpellSourceQuotas(character, computed),
+    [character, computed]
+  );
 
-  const allowedClassIds = useMemo(() => {
-    const set = new Set<string>();
-    if (isSpellcaster && character.classId) set.add(character.classId);
-    for (const grant of magicInitiateGrants) set.add(grant.classId);
-    return set;
-  }, [isSpellcaster, character.classId, magicInitiateGrants]);
+  const sourceSelections = useMemo(
+    () => resolveSpellSourceSelections(character, quotas, spellsCatalog ?? []),
+    [character, quotas, spellsCatalog]
+  );
 
-  const getFeatSourceTag = (spell: Spell): string | null => {
-    if (isSpellcaster && spell.classIds.includes(character.classId)) return null;
-    const match = magicInitiateGrants.find((g) => spell.classIds.includes(g.classId));
-    return match ? `Iniciado: ${match.label}` : null;
-  };
+  const hasMagicInitiate = quotas.some((q) => q.kind === 'feat');
+  const canPickSpells = quotas.length > 0;
 
   const spellById = useMemo(() => {
     const map = new Map<string, Spell>();
@@ -74,90 +78,169 @@ export function WizardSpellsStep({
     return map;
   }, [spellsCatalog]);
 
-  const cantripOptions = useMemo(
-    () =>
-      (spellsCatalog ?? [])
-        .filter(
-          (s) =>
-            s.level === 0 &&
-            s.classIds.some((cid) => allowedClassIds.has(cid)) &&
-            (character.selectedCantripIds.includes(s.id) || isSourceEnabled(s.source, enabledSources))
-        )
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
-    [spellsCatalog, allowedClassIds, character.selectedCantripIds, enabledSources]
-  );
+  const activeQuota: SpellSourceQuota | undefined = picker
+    ? quotas.find((q) => q.id === picker.sourceId)
+    : undefined;
 
-  const firstCircleOptions = useMemo(
-    () =>
-      (spellsCatalog ?? [])
-        .filter(
-          (s) =>
-            s.level === 1 &&
-            s.classIds.some((cid) => allowedClassIds.has(cid)) &&
-            (character.preparedSpellIds.includes(s.id) || isSourceEnabled(s.source, enabledSources))
-        )
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
-    [spellsCatalog, allowedClassIds, character.preparedSpellIds, enabledSources]
-  );
+  const activePickerOptions = useMemo(() => {
+    if (!picker || !activeQuota) return [];
+    const currentBucket = sourceSelections[activeQuota.id] ?? { cantripIds: [], spellIds: [] };
+    const selectedInSource =
+      picker.kind === 'cantrip' ? currentBucket.cantripIds : currentBucket.spellIds;
+    const q = pickerSearch.trim().toLowerCase();
+
+    return (spellsCatalog ?? [])
+      .filter((sp) => {
+        if (!spellMatchesQuota(sp, activeQuota, picker.kind)) return false;
+        if (!selectedInSource.includes(sp.id) && !isSourceEnabled(sp.source, enabledSources)) {
+          return false;
+        }
+        if (!q) return true;
+        return (
+          sp.name.toLowerCase().includes(q) ||
+          sp.summary.toLowerCase().includes(q) ||
+          sp.description.toLowerCase().includes(q) ||
+          (sp.components.m ?? '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  }, [picker, activeQuota, sourceSelections, pickerSearch, spellsCatalog, enabledSources]);
 
   const openPicker = (next: PickerState) => {
     setPickerSearch('');
-    setPickerSourceFilter('all');
     setPicker(next);
   };
 
-  const handlePickIntoSlot = (kind: 'cantrip' | 'spell1', newSpellId: string, currentSpellId?: string) => {
-    const selectedIds = kind === 'cantrip' ? character.selectedCantripIds : character.preparedSpellIds;
-    const toggle = kind === 'cantrip' ? onToggleCantrip : onTogglePreparedSpell;
-
-    if (currentSpellId && currentSpellId !== newSpellId && selectedIds.includes(currentSpellId)) {
-      toggle(currentSpellId);
-    }
-    if (!selectedIds.includes(newSpellId)) {
-      toggle(newSpellId);
-    }
+  const handlePickIntoSlot = (
+    sourceId: string,
+    kind: 'cantrip' | 'spell',
+    newSpellId: string,
+    currentSpellId?: string
+  ) => {
+    onPickSpellForSource(sourceId, kind, newSpellId, currentSpellId);
     setPicker(null);
   };
 
-  const activePickerOptions = useMemo(() => {
-    if (!picker) return [];
-    const base = picker.kind === 'cantrip' ? cantripOptions : firstCircleOptions;
-    const q = pickerSearch.trim().toLowerCase();
-    return base.filter((sp) => {
-      const isClassSpell = isSpellcaster && sp.classIds.includes(character.classId);
-      const isFeatSpell = magicInitiateGrants.some((g) => sp.classIds.includes(g.classId));
-      if (pickerSourceFilter === 'class' && !isClassSpell) return false;
-      if (pickerSourceFilter === 'feat' && !isFeatSpell) return false;
-      if (!q) return true;
-      return (
-        sp.name.toLowerCase().includes(q) ||
-        sp.summary.toLowerCase().includes(q) ||
-        sp.description.toLowerCase().includes(q) ||
-        (sp.components.m ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [
-    picker,
-    cantripOptions,
-    firstCircleOptions,
-    pickerSearch,
-    pickerSourceFilter,
-    isSpellcaster,
-    character.classId,
-    magicInitiateGrants,
-  ]);
+  const allSelectedElsewhere = useMemo(() => {
+    if (!picker) return new Set<string>();
+    const set = new Set<string>();
+    for (const q of quotas) {
+      const bucket = sourceSelections[q.id];
+      if (!bucket) continue;
+      const list = picker.kind === 'cantrip' ? bucket.cantripIds : bucket.spellIds;
+      for (const id of list) {
+        if (q.id === picker.sourceId && id === picker.currentSpellId) continue;
+        set.add(id);
+      }
+    }
+    return set;
+  }, [picker, quotas, sourceSelections]);
 
-  const maxCantrips = Math.max(computed.spellcasting.maxCantrips, character.selectedCantripIds.length);
-  const maxPrepared = Math.max(computed.spellcasting.maxPreparedSpells, character.preparedSpellIds.length);
+  const renderSlotGrid = (
+    quota: SpellSourceQuota,
+    kind: 'cantrip' | 'spell',
+    selectedIds: string[],
+    maxCount: number
+  ) => {
+    const isCantrip = kind === 'cantrip';
+    return (
+      <div className="space-y-2">
+        <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1 text-xs">
+          <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+            {isCantrip
+              ? `Truques (${quota.shortLabel})`
+              : `Magias de 1º círculo (${quota.shortLabel})`}
+          </span>
+          <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+            {selectedIds.length} / {maxCount}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {Array.from({ length: maxCount }).map((_, idx) => {
+            const spellId = selectedIds[idx];
+            const sp = spellId ? spellById.get(spellId) : undefined;
+            if (!sp) {
+              return (
+                <button
+                  key={`${quota.id}-${kind}-empty-${idx}`}
+                  type="button"
+                  onClick={() => openPicker({ sourceId: quota.id, kind, slotIndex: idx })}
+                  className="p-3 rounded-xl border border-dashed border-[#C7BFB1] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 text-xs font-medium text-[#57534E] dark:text-[#94A3B8]">
+                    <Plus className="w-4 h-4 text-[#7F1D1D] dark:text-[#FCA5A5]" />
+                    {isCantrip ? `Truque ${idx + 1}` : `Magia ${idx + 1} (1º)`} de {quota.shortLabel} — toque para escolher
+                  </span>
+                </button>
+              );
+            }
+            return (
+              <div
+                key={`${quota.id}-${kind}-${sp.id}`}
+                className="p-3 rounded-xl border border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 bg-[#F9F0F0] dark:bg-[#2A191B] space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPicker({
+                        sourceId: quota.id,
+                        kind,
+                        slotIndex: idx,
+                        currentSpellId: sp.id,
+                      })
+                    }
+                    className="text-left min-w-0 flex-1 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="font-bold text-xs text-[#1C1917] dark:text-[#F8FAFC]">
+                        {sp.name}
+                      </span>
+                      <SourceBadge source={sp.source} hideCore />
+                    </div>
+                    <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                      {quota.shortLabel} · {sp.school} · {sp.castingTime}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveSpellFromSource(quota.id, kind, sp.id)}
+                    aria-label={`Remover ${sp.name}`}
+                    title="Remover magia"
+                    className="p-1 rounded-md text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] line-clamp-2 flex-1">
+                    {sp.summary}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setDetailSpell(sp)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] bg-white/80 dark:bg-[#161A22] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0 cursor-pointer"
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    Ver mais
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
           {isSpellcaster
-            ? `Toque em um espaço abaixo para escolher seus truques e magias de 1º círculo como ${cls?.name}. A lista abre em ordem alfabética e fecha automaticamente ao selecionar.`
+            ? `Cada fonte de magia possui sua própria lista e cota (regras oficiais D&D 2024). Toque em um espaço para escolher em ordem alfabética.`
             : hasMagicInitiate
-              ? `${cls?.name ?? 'Esta classe'} não possui conjuração no nível 1, mas seu talento Iniciado em Magia libera espaços abaixo.`
+              ? `${cls?.name ?? 'Esta classe'} não possui conjuração no nível 1, mas seu talento Iniciado em Magia libera espaços exclusivos abaixo.`
               : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
         </p>
         <button
@@ -169,20 +252,6 @@ export function WizardSpellsStep({
           Consultar magias de círculos futuros
         </button>
       </div>
-
-      {/* Bônus de escolha vindos de Iniciado em Magia */}
-      {hasMagicInitiate && (
-        <div className="p-3 rounded-lg border border-[#92400E]/30 dark:border-[#FCD34D]/30 bg-[#FEF3C7]/40 dark:bg-[#2E2514]/60 space-y-1 text-xs">
-          <div className="font-bold text-[#92400E] dark:text-[#FCD34D]">
-            Espaços extras de Iniciado em Magia já somados abaixo
-          </div>
-          <p className="text-[11px] text-[#57534E] dark:text-[#E2E8F0]">
-            {magicInitiateGrants.map((g) => `Iniciado em Magia (${g.label})`).join(' · ')} —{' '}
-            <strong>+{magicInitiateGrants.length * 2} truques</strong> e{' '}
-            <strong>+{magicInitiateGrants.length} magia de 1º círculo</strong> (conjurável 1× grátis por Descanso Longo).
-          </p>
-        </div>
-      )}
 
       {/* Magias concedidas automaticamente (Inimigo Favorito do Guardião + Linhagem/Espécie) */}
       {(character.classId === 'guardiao' || computed.lineageSpells.some((ls) => ls.unlocked)) && (
@@ -211,168 +280,48 @@ export function WizardSpellsStep({
       )}
 
       {canPickSpells ? (
-        <div className="space-y-6">
-          {/* Slots de Truques */}
-          <div className="space-y-2.5">
-            <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
-              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                Truques (Nível 1)
-              </span>
-              <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
-                {character.selectedCantripIds.length} / {computed.spellcasting.maxCantrips}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {Array.from({ length: maxCantrips }).map((_, idx) => {
-                const spellId = character.selectedCantripIds[idx];
-                const sp = spellId ? spellById.get(spellId) : undefined;
-                if (!sp) {
-                  return (
-                    <button
-                      key={`cantrip-empty-${idx}`}
-                      type="button"
-                      onClick={() => openPicker({ kind: 'cantrip', slotIndex: idx })}
-                      className="p-3 rounded-xl border border-dashed border-[#C7BFB1] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+        <div className="space-y-5">
+          {quotas.map((quota) => {
+            const bucket = sourceSelections[quota.id] ?? { cantripIds: [], spellIds: [] };
+            const isFeat = quota.kind === 'feat';
+            return (
+              <section
+                key={quota.id}
+                className={`rounded-xl border p-4 space-y-4 ${
+                  isFeat
+                    ? 'border-[#92400E]/35 dark:border-[#FCD34D]/35 bg-[#FEF3C7]/25 dark:bg-[#2E2514]/40'
+                    : 'border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22]'
+                }`}
+              >
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3
+                      className={`font-serif text-base font-bold ${
+                        isFeat
+                          ? 'text-[#92400E] dark:text-[#FCD34D]'
+                          : 'text-[#1C1917] dark:text-[#F8FAFC]'
+                      }`}
                     >
-                      <span className="inline-flex items-center gap-2 text-xs font-medium text-[#57534E] dark:text-[#94A3B8]">
-                        <Plus className="w-4 h-4 text-[#7F1D1D] dark:text-[#FCA5A5]" />
-                        Truque {idx + 1} — toque para escolher
-                      </span>
-                    </button>
-                  );
-                }
-                const featTag = getFeatSourceTag(sp);
-                return (
-                  <div
-                    key={`cantrip-${sp.id}`}
-                    className="p-3 rounded-xl border border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 bg-[#F9F0F0] dark:bg-[#2A191B] space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openPicker({ kind: 'cantrip', slotIndex: idx, currentSpellId: sp.id })}
-                        className="text-left min-w-0 flex-1 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-xs text-[#1C1917] dark:text-[#F8FAFC]">
-                            {sp.name}
-                          </span>
-                          <SourceBadge source={sp.source} hideCore />
-                        </div>
-                        <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {featTag ? `${featTag} · ` : ''}
-                          {sp.school} · {sp.castingTime}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleCantrip(sp.id)}
-                        aria-label={`Remover ${sp.name}`}
-                        title="Remover truque"
-                        className="p-1 rounded-md text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] line-clamp-2 flex-1">
-                        {sp.summary}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setDetailSpell(sp)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] bg-white/80 dark:bg-[#161A22] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0 cursor-pointer"
-                      >
-                        <BookOpen className="w-3 h-3" />
-                        Ver mais
-                      </button>
-                    </div>
+                      {quota.label}
+                    </h3>
+                    <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                      {quota.maxCantrips} truque(s) · {quota.maxSpells} magia(s)
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          </div>
+                  {quota.ruleNote && (
+                    <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                      {quota.ruleNote}
+                    </p>
+                  )}
+                </div>
 
-          {/* Slots de Magias de 1º círculo */}
-          <div className="space-y-2.5">
-            <div className="flex items-baseline justify-between border-b border-[#EFEDE7] dark:border-[#232A37] pb-1.5 text-xs">
-              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                Magias de 1º círculo (preparadas)
-              </span>
-              <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
-                {character.preparedSpellIds.length} / {computed.spellcasting.maxPreparedSpells}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {Array.from({ length: maxPrepared }).map((_, idx) => {
-                const spellId = character.preparedSpellIds[idx];
-                const sp = spellId ? spellById.get(spellId) : undefined;
-                if (!sp) {
-                  return (
-                    <button
-                      key={`spell1-empty-${idx}`}
-                      type="button"
-                      onClick={() => openPicker({ kind: 'spell1', slotIndex: idx })}
-                      className="p-3 rounded-xl border border-dashed border-[#C7BFB1] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                    >
-                      <span className="inline-flex items-center gap-2 text-xs font-medium text-[#57534E] dark:text-[#94A3B8]">
-                        <Plus className="w-4 h-4 text-[#7F1D1D] dark:text-[#FCA5A5]" />
-                        Magia {idx + 1} (1º círculo) — toque para escolher
-                      </span>
-                    </button>
-                  );
-                }
-                const featTag = getFeatSourceTag(sp);
-                return (
-                  <div
-                    key={`spell1-${sp.id}`}
-                    className="p-3 rounded-xl border border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 bg-[#F9F0F0] dark:bg-[#2A191B] space-y-2"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openPicker({ kind: 'spell1', slotIndex: idx, currentSpellId: sp.id })}
-                        className="text-left min-w-0 flex-1 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-xs text-[#1C1917] dark:text-[#F8FAFC]">
-                            {sp.name}
-                          </span>
-                          <SourceBadge source={sp.source} hideCore />
-                        </div>
-                        <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {featTag ? `${featTag} · ` : ''}
-                          {sp.school} · {sp.castingTime}
-                        </p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onTogglePreparedSpell(sp.id)}
-                        aria-label={`Remover ${sp.name}`}
-                        title="Remover magia"
-                        className="p-1 rounded-md text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] line-clamp-2 flex-1">
-                        {sp.summary}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setDetailSpell(sp)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] bg-white/80 dark:bg-[#161A22] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0 cursor-pointer"
-                      >
-                        <BookOpen className="w-3 h-3" />
-                        Ver mais
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+                {quota.maxCantrips > 0 &&
+                  renderSlotGrid(quota, 'cantrip', bucket.cantripIds, quota.maxCantrips)}
+                {quota.maxSpells > 0 &&
+                  renderSlotGrid(quota, 'spell', bucket.spellIds, quota.maxSpells)}
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="py-10 text-center space-y-2 border border-dashed border-[#DCD7CD] dark:border-[#2B3342] rounded-xl">
@@ -386,8 +335,8 @@ export function WizardSpellsStep({
         </div>
       )}
 
-      {/* Modal Seletor por Slot (ordem alfabética, busca e fecha automaticamente ao escolher) */}
-      {picker && (
+      {/* Modal Seletor estritamente filtrado pela fonte (ordem alfabética, fecha ao selecionar) */}
+      {picker && activeQuota && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
           role="dialog"
@@ -401,14 +350,25 @@ export function WizardSpellsStep({
           >
             <div className="px-4 py-3 border-b border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3
-                  id="wizard-spell-picker-title"
-                  className="font-serif text-lg font-bold text-[#1C1917] dark:text-[#F8FAFC]"
-                >
-                  {picker.kind === 'cantrip'
-                    ? `Escolher Truque ${picker.slotIndex + 1}`
-                    : `Escolher Magia de 1º círculo (${picker.slotIndex + 1})`}
-                </h3>
+                <div className="min-w-0">
+                  <h3
+                    id="wizard-spell-picker-title"
+                    className="font-serif text-lg font-bold text-[#1C1917] dark:text-[#F8FAFC]"
+                  >
+                    {picker.kind === 'cantrip'
+                      ? `Truque ${picker.slotIndex + 1} — ${activeQuota.label}`
+                      : `Magia de 1º círculo (${picker.slotIndex + 1}) — ${activeQuota.label}`}
+                  </h3>
+                  <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                    Exibindo apenas magias permitidas pela lista de{' '}
+                    <strong>
+                      {activeQuota.classIds
+                        .map((cid) => COMPENDIUM.classes.find((c) => c.id === cid)?.name ?? cid)
+                        .join(', ')}
+                    </strong>
+                    .
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={() => setPicker(null)}
@@ -428,28 +388,6 @@ export function WizardSpellsStep({
                   className="w-full pl-8 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#12161D] text-xs text-[#1C1917] dark:text-[#F1F5F9]"
                 />
               </div>
-              {isSpellcaster && hasMagicInitiate && (
-                <div className="flex flex-wrap gap-1.5 text-[11px]">
-                  {[
-                    { id: 'all', label: 'Todas (A–Z)' },
-                    { id: 'class', label: cls?.name ?? 'Classe' },
-                    { id: 'feat', label: magicInitiateGrants.map((g) => `Iniciado: ${g.label}`).join(' / ') },
-                  ].map((f) => (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => setPickerSourceFilter(f.id as 'all' | 'class' | 'feat')}
-                      className={`px-2.5 py-1 rounded-full border font-medium cursor-pointer ${
-                        pickerSourceFilter === f.id
-                          ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
-                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
@@ -459,11 +397,8 @@ export function WizardSpellsStep({
                 </p>
               ) : (
                 activePickerOptions.map((sp) => {
-                  const alreadySelectedIds =
-                    picker.kind === 'cantrip' ? character.selectedCantripIds : character.preparedSpellIds;
                   const isCurrent = picker.currentSpellId === sp.id;
-                  const isTakenOtherSlot = !isCurrent && alreadySelectedIds.includes(sp.id);
-                  const featTag = getFeatSourceTag(sp);
+                  const isTakenOtherSlot = !isCurrent && allSelectedElsewhere.has(sp.id);
                   return (
                     <div
                       key={sp.id}
@@ -478,7 +413,14 @@ export function WizardSpellsStep({
                       <button
                         type="button"
                         disabled={isTakenOtherSlot}
-                        onClick={() => handlePickIntoSlot(picker.kind, sp.id, picker.currentSpellId)}
+                        onClick={() =>
+                          handlePickIntoSlot(
+                            picker.sourceId,
+                            picker.kind,
+                            sp.id,
+                            picker.currentSpellId
+                          )
+                        }
                         className="text-left min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
                       >
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -499,7 +441,6 @@ export function WizardSpellsStep({
                           )}
                         </div>
                         <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {featTag ? `${featTag} · ` : ''}
                           {sp.school} · {sp.castingTime}
                         </p>
                         <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] mt-0.5 line-clamp-2">
@@ -624,11 +565,16 @@ export function WizardSpellsStep({
               >
                 Fechar
               </button>
-              {picker && (
+              {picker && activeQuota && spellMatchesQuota(detailSpell, activeQuota, picker.kind) && (
                 <button
                   type="button"
                   onClick={() => {
-                    handlePickIntoSlot(picker.kind, detailSpell.id, picker.currentSpellId);
+                    handlePickIntoSlot(
+                      picker.sourceId,
+                      picker.kind,
+                      detailSpell.id,
+                      picker.currentSpellId
+                    );
                     setDetailSpell(null);
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#DC4C46] text-white text-xs font-semibold cursor-pointer"

@@ -57,6 +57,11 @@ import {
   sanitizeCharacterAfterChange,
 } from '../rules/calculator';
 import { getFeatGrantSpec } from '../rules/proficiencies';
+import {
+  getSpellSourceQuotas,
+  removeSpellFromSource,
+  setSpellInSource,
+} from '../rules/spellSources';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { ClassFullDetail } from './CompendiumLibrary';
 import { FeatGrantPicker } from './FeatGrantPicker';
@@ -551,25 +556,30 @@ export function NewCharacterWizard({
     });
   };
 
-  const toggleCantrip = (spId: string) => {
-    const max = computed.spellcasting.maxCantrips;
+  const handlePickSpellForSource = (
+    sourceId: string,
+    kind: 'cantrip' | 'spell',
+    newSpellId: string,
+    currentSpellId?: string
+  ) => {
+    const catalog = spellsCatalog ?? [];
     onUpdateCharacter((prev) => {
-      if (prev.selectedCantripIds.includes(spId)) {
-        return { ...prev, selectedCantripIds: prev.selectedCantripIds.filter((id) => id !== spId) };
-      }
-      if (prev.selectedCantripIds.length >= max) return prev;
-      return { ...prev, selectedCantripIds: [...prev.selectedCantripIds, spId] };
+      const prevComp = computeCharacter(prev);
+      const quotas = getSpellSourceQuotas(prev, prevComp);
+      return setSpellInSource(prev, quotas, catalog, sourceId, kind, newSpellId, currentSpellId);
     });
   };
 
-  const togglePreparedSpell = (spId: string) => {
-    const max = computed.spellcasting.maxPreparedSpells;
+  const handleRemoveSpellFromSource = (
+    sourceId: string,
+    kind: 'cantrip' | 'spell',
+    spellId: string
+  ) => {
+    const catalog = spellsCatalog ?? [];
     onUpdateCharacter((prev) => {
-      if (prev.preparedSpellIds.includes(spId)) {
-        return { ...prev, preparedSpellIds: prev.preparedSpellIds.filter((id) => id !== spId) };
-      }
-      if (prev.preparedSpellIds.length >= max) return prev;
-      return { ...prev, preparedSpellIds: [...prev.preparedSpellIds, spId] };
+      const prevComp = computeCharacter(prev);
+      const quotas = getSpellSourceQuotas(prev, prevComp);
+      return removeSpellFromSource(prev, quotas, catalog, sourceId, kind, spellId);
     });
   };
 
@@ -867,8 +877,8 @@ export function NewCharacterWizard({
             isSpellcaster={isSpellcaster}
             spellsCatalog={spellsCatalog}
             enabledSources={enabledSources}
-            onToggleCantrip={toggleCantrip}
-            onTogglePreparedSpell={togglePreparedSpell}
+            onPickSpellForSource={handlePickSpellForSource}
+            onRemoveSpellFromSource={handleRemoveSpellFromSource}
             onOpenSpellPreview={() => setSpellPreviewOpen(true)}
           />
         )}
