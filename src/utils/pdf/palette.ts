@@ -20,6 +20,7 @@ export interface PdfExportOptions {
   paperTheme: PdfPaperTheme;
   includeGrimoire: boolean;
   includeSpellCards?: boolean;
+  includeSpellCardBacks?: boolean;
   includeBlankNotesPage: boolean;
   includeLineageSpellsInGrimoire: boolean;
 }

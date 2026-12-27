@@ -30,6 +30,7 @@ export function PdfExportModal({
   const [paperTheme, setPaperTheme] = useState<PdfPaperTheme>('classic');
   const [includeGrimoire, setIncludeGrimoire] = useState(true);
   const [includeSpellCards, setIncludeSpellCards] = useState(false);
+  const [includeSpellCardBacks, setIncludeSpellCardBacks] = useState(false);
   const [includeLineageSpells, setIncludeLineageSpells] = useState(true);
   const [includeBlankNotesPage, setIncludeBlankNotesPage] = useState(false);
   const [generating, setGenerating] = useState(false);
@@ -112,8 +113,11 @@ export function PdfExportModal({
 
     if (includeSpellCards && computed.spellcasting.hasSpellcasting && totalGrimoireSpells > 0) {
       const cardPages = Math.ceil(totalGrimoireSpells / 9);
+      const totalSheets = includeSpellCardBacks ? cardPages * 2 : cardPages;
       pages.push(
-        `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas recortáveis (${cardPages} pág., 9 por folha)`
+        includeSpellCardBacks
+          ? `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas (${totalSheets} pág.: ${cardPages} frente + ${cardPages} verso espelhado)`
+          : `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas recortáveis (${cardPages} pág., 9 por folha)`
       );
     }
 
@@ -125,6 +129,7 @@ export function PdfExportModal({
     template,
     includeGrimoire,
     includeSpellCards,
+    includeSpellCardBacks,
     includeBlankNotesPage,
     computed.spellcasting.hasSpellcasting,
     grimoireGroups,
@@ -142,6 +147,7 @@ export function PdfExportModal({
         paperTheme,
         includeGrimoire,
         includeSpellCards,
+        includeSpellCardBacks: includeSpellCards && includeSpellCardBacks,
         includeBlankNotesPage,
         includeLineageSpellsInGrimoire: includeLineageSpells,
       });
@@ -361,6 +367,17 @@ export function PdfExportModal({
                     Adicionar cartas de magia estilo Magic/MTG (63×88 mm · 9/pág.)
                   </span>
                 </label>
+                {includeSpellCards && computed.spellcasting.hasSpellcasting && totalGrimoireSpells > 0 && (
+                  <label className="flex items-center gap-2 pl-6 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeSpellCardBacks}
+                      onChange={(e) => setIncludeSpellCardBacks(e.target.checked)}
+                      className="w-4 h-4 accent-[#7F1D1D]"
+                    />
+                    <span>Gerar folha de verso espelhada (frente e verso)</span>
+                  </label>
+                )}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"

@@ -113,7 +113,14 @@ export async function generateCharacterPdf(
   }
 
   if (options.includeSpellCards && computed.spellcasting.hasSpellcasting) {
-    renderSpellCardsPages(doc, palette, character, computed, options.includeLineageSpellsInGrimoire);
+    renderSpellCardsPages(
+      doc,
+      palette,
+      character,
+      computed,
+      options.includeLineageSpellsInGrimoire,
+      Boolean(options.includeSpellCardBacks)
+    );
   }
 
   if (options.includeBlankNotesPage) {

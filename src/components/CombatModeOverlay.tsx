@@ -52,12 +52,38 @@ export function CombatModeOverlay({
   const [concDmg, setConcDmg] = useState('10');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [round, setRound] = useState(1);
+  const [turnActions, setTurnActions] = useState({
+    action: false,
+    bonus: false,
+    reaction: false,
+    movement: false,
+  });
+  const [concAlertDmg, setConcAlertDmg] = useState<number | null>(null);
 
   if (!open) return null;
+
+  const toggleTurnAction = (key: keyof typeof turnActions) =>
+    setTurnActions((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const nextTurn = () => {
+    setRound((r) => r + 1);
+    setTurnActions({ action: false, bonus: false, reaction: false, movement: false });
+  };
+
+  const resetCombat = () => {
+    setRound(1);
+    setTurnActions({ action: false, bonus: false, reaction: false, movement: false });
+    setConcAlertDmg(null);
+  };
 
   const applyDamage = (amount: number) => {
     const val = Math.max(0, Math.floor(amount));
     if (val === 0) return;
+    if (character.concentratingSpell) {
+      setConcDmg(String(val));
+      setConcAlertDmg(val);
+    }
     onUpdateCharacter((p) => {
       const fromTemp = Math.min(p.tempHp, val);
       const rest = val - fromTemp;
@@ -259,6 +285,43 @@ export function CombatModeOverlay({
             ))}
           </div>
 
+          {concAlertDmg !== null && character.concentratingSpell && (() => {
+            const alertDc = getConcentrationDc(concAlertDmg);
+            return (
+              <div
+                role="alert"
+                className="p-2.5 rounded-lg border border-[#F59E0B] bg-[#FEF3C7] dark:bg-[#2E2514] flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <span className="font-semibold text-[#92400E] dark:text-[#FCD34D]">
+                  Concentração ({character.concentratingSpell}): sofreu {concAlertDmg} de dano → CD {alertDc}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cond = getConditionRollModifiers(computed, 'concentration');
+                      onRollD20(`Concentração (CD ${alertDc})`, computed.savingThrows.con.modifier, {
+                        ...cond,
+                        situationalNote: `Dano ${concAlertDmg} → CD ${alertDc}`,
+                      });
+                      setConcAlertDmg(null);
+                    }}
+                    className="px-2.5 py-1 rounded-md bg-[#B45309] text-white font-semibold cursor-pointer"
+                  >
+                    Rolar SG CON
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConcAlertDmg(null)}
+                    className="px-2 py-1 rounded-md border border-[#D97706]/50 text-[#92400E] dark:text-[#FCD34D] cursor-pointer"
+                  >
+                    OK
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
+
           {character.currentHp === 0 && (
             <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] flex flex-wrap items-center justify-between gap-3 text-xs">
               <strong className="text-[#991B1B] dark:text-[#FCA5A5]">
@@ -308,6 +371,63 @@ export function CombatModeOverlay({
               </div>
             </div>
           )}
+        </section>
+
+        {/* Controle de Turno / Economia de Ações */}
+        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Economia do Turno
+              </h2>
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#EFEDE7] dark:bg-[#232A37] text-[#7F1D1D] dark:text-[#F87171]">
+                Rodada {round}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={nextTurn}
+                className="px-2.5 py-1 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-semibold cursor-pointer"
+              >
+                Próximo turno
+              </button>
+              <button
+                type="button"
+                onClick={resetCombat}
+                className="px-2 py-1 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[11px] text-[#57534E] dark:text-[#94A3B8] cursor-pointer"
+              >
+                Zerar
+              </button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            {(
+              [
+                ['action', 'Ação'],
+                ['bonus', 'Ação Bônus'],
+                ['reaction', 'Reação'],
+                ['movement', 'Movimento'],
+              ] as const
+            ).map(([key, label]) => {
+              const used = turnActions[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={used}
+                  onClick={() => toggleTurnAction(key)}
+                  className={`py-2 px-2.5 rounded-lg border font-semibold transition-colors cursor-pointer ${
+                    used
+                      ? 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#EFEDE7] dark:bg-[#12161D] text-[#78716C] dark:text-[#64748B] line-through'
+                      : 'border-[#166534]/40 dark:border-[#22C55E]/40 bg-[#F0FDF4] dark:bg-[#0F2418] text-[#166534] dark:text-[#86EFAC]'
+                  }`}
+                >
+                  {used ? `✓ ${label}` : label}
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Condições e Concentração */}
