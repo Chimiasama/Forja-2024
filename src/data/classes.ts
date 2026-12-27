@@ -3,6 +3,7 @@ import { MARTIAL_CLASSES, MANOBRAS_MESTRE_BATALHA } from './classes/martials';
 import { DIVINE_CLASSES } from './classes/divine';
 import { ARCANE_CLASSES, INVOCACOES_MISTICAS } from './classes/arcane';
 import { AU_2026_SUBCLASSES_BY_CLASS } from './supplements/arcanaUnleashedSubclasses';
+import { COMPENDIUM_SUBCLASSES_BY_CLASS } from './supplements/compendiumSubclasses';
 import { ARTIFICER_CLASS } from './supplements/artificerEfa';
 
 /**
@@ -17,7 +18,11 @@ export const CLASSES: CharacterClass[] = [
 ]
   .map((cls) => ({
     ...cls,
-    subclasses: [...cls.subclasses, ...(AU_2026_SUBCLASSES_BY_CLASS[cls.id] ?? [])],
+    subclasses: [
+      ...cls.subclasses,
+      ...(AU_2026_SUBCLASSES_BY_CLASS[cls.id] ?? []),
+      ...(COMPENDIUM_SUBCLASSES_BY_CLASS[cls.id] ?? []),
+    ],
   }))
   .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 
