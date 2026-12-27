@@ -17,6 +17,12 @@ interface WizardSpellsStepProps {
   onOpenSpellPreview: () => void;
 }
 
+const MAGIC_INITIATE_MAP: Record<string, { classId: string; label: string }> = {
+  'iniciado-em-magia-clerigo': { classId: 'clerigo', label: 'Clérigo' },
+  'iniciado-em-magia-druida': { classId: 'druida', label: 'Druida' },
+  'iniciado-em-magia-mago': { classId: 'mago', label: 'Mago' },
+};
+
 export function WizardSpellsStep({
   character,
   computed,
@@ -27,13 +33,38 @@ export function WizardSpellsStep({
   onTogglePreparedSpell,
   onOpenSpellPreview,
 }: WizardSpellsStepProps) {
+  const magicInitiateGrants = computed.activeFeats
+    .map((f) => MAGIC_INITIATE_MAP[f.id])
+    .filter((entry): entry is { classId: string; label: string } => Boolean(entry));
+  const hasMagicInitiate = magicInitiateGrants.length > 0;
+  const canPickSpells = isSpellcaster || hasMagicInitiate;
+
+  const allowedClassIds = new Set<string>();
+  if (isSpellcaster && character.classId) allowedClassIds.add(character.classId);
+  for (const grant of magicInitiateGrants) allowedClassIds.add(grant.classId);
+
+  const getFeatSourceTag = (spell: Spell): string | null => {
+    if (isSpellcaster && spell.classIds.includes(character.classId)) return null;
+    const match = magicInitiateGrants.find((g) => spell.classIds.includes(g.classId));
+    return match ? `Iniciado: ${match.label}` : null;
+  };
+
+  const cantripOptions = (spellsCatalog ?? []).filter(
+    (s) => s.level === 0 && s.classIds.some((cid) => allowedClassIds.has(cid))
+  );
+  const firstCircleOptions = (spellsCatalog ?? []).filter(
+    (s) => s.level === 1 && s.classIds.some((cid) => allowedClassIds.has(cid))
+  );
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
           {isSpellcaster
             ? `Escolha seus truques e magias de 1º círculo como ${cls?.name}. Magias de círculos superiores podem ser consultadas abaixo, mas só desbloqueiam ao subir de nível.`
-            : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
+            : hasMagicInitiate
+              ? `${cls?.name ?? 'Esta classe'} não possui conjuração no nível 1, mas seu talento Iniciado em Magia libera escolhas abaixo.`
+              : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
         </p>
         <button
           type="button"
@@ -44,6 +75,20 @@ export function WizardSpellsStep({
           Consultar magias de círculos futuros
         </button>
       </div>
+
+      {/* Bônus de escolha vindos de Iniciado em Magia */}
+      {hasMagicInitiate && (
+        <div className="p-3 rounded-lg border border-[#92400E]/30 dark:border-[#FCD34D]/30 bg-[#FEF3C7]/40 dark:bg-[#2E2514]/60 space-y-1 text-xs">
+          <div className="font-bold text-[#92400E] dark:text-[#FCD34D]">
+            Slots extras de Iniciado em Magia já somados abaixo
+          </div>
+          <p className="text-[11px] text-[#57534E] dark:text-[#E2E8F0]">
+            {magicInitiateGrants.map((g) => `Iniciado em Magia (${g.label})`).join(' · ')} —{' '}
+            <strong>+{magicInitiateGrants.length * 2} truques</strong> e{' '}
+            <strong>+{magicInitiateGrants.length} magia de 1º círculo</strong> (conjurável 1× grátis por Descanso Longo).
+          </p>
+        </div>
+      )}
 
       {/* Magias concedidas automaticamente (Inimigo Favorito do Guardião + Linhagem/Espécie) */}
       {(character.classId === 'guardiao' || computed.lineageSpells.some((ls) => ls.unlocked)) && (
@@ -71,7 +116,7 @@ export function WizardSpellsStep({
         </div>
       )}
 
-      {isSpellcaster ? (
+      {canPickSpells ? (
         <div className="space-y-6">
           {/* Truques */}
           <div className="space-y-2">
@@ -84,35 +129,35 @@ export function WizardSpellsStep({
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(spellsCatalog ?? [])
-                .filter((s) => s.level === 0 && s.classIds.includes(character.classId))
-                .map((sp) => {
-                  const selected = character.selectedCantripIds.includes(sp.id);
-                  return (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      onClick={() => onToggleCantrip(sp.id)}
-                      className={`p-3 rounded-lg border text-left cursor-pointer ${
-                        selected
-                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
-                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between text-xs">
-                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                          {sp.name}
-                        </span>
-                        <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {sp.school}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
-                        {sp.summary}
-                      </p>
-                    </button>
-                  );
-                })}
+              {cantripOptions.map((sp) => {
+                const selected = character.selectedCantripIds.includes(sp.id);
+                const featTag = getFeatSourceTag(sp);
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => onToggleCantrip(sp.id)}
+                    className={`p-3 rounded-lg border text-left cursor-pointer ${
+                      selected
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        {sp.name}
+                      </span>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8] shrink-0">
+                        {featTag ? `${featTag} · ` : ''}
+                        {sp.school}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                      {sp.summary}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -127,35 +172,35 @@ export function WizardSpellsStep({
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {(spellsCatalog ?? [])
-                .filter((s) => s.level === 1 && s.classIds.includes(character.classId))
-                .map((sp) => {
-                  const selected = character.preparedSpellIds.includes(sp.id);
-                  return (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      onClick={() => onTogglePreparedSpell(sp.id)}
-                      className={`p-3 rounded-lg border text-left cursor-pointer ${
-                        selected
-                          ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
-                          : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between text-xs">
-                        <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                          {sp.name}
-                        </span>
-                        <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {sp.school} · {sp.castingTime}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
-                        {sp.summary}
-                      </p>
-                    </button>
-                  );
-                })}
+              {firstCircleOptions.map((sp) => {
+                const selected = character.preparedSpellIds.includes(sp.id);
+                const featTag = getFeatSourceTag(sp);
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => onTogglePreparedSpell(sp.id)}
+                    className={`p-3 rounded-lg border text-left cursor-pointer ${
+                      selected
+                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                        : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
+                    }`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        {sp.name}
+                      </span>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8] shrink-0">
+                        {featTag ? `${featTag} · ` : ''}
+                        {sp.school} · {sp.castingTime}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
+                      {sp.summary}
+                    </p>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

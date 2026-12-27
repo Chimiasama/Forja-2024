@@ -675,6 +675,35 @@ describe('Etapa 3 — Elegibilidade do botão Aprender/Preparar Magias (spellAcc
     expect(canCharacterLearnSpell(barbInitiate, spell('misseis-magicos')).allowed).toBe(true);
     expect(canCharacterLearnSpell(barbInitiate, spell('passo-nebuloso')).allowed).toBe(false);
 
+    // Iniciado em Magia soma +2 truques e +1 magia de 1º círculo (sem alterar slots de círculo)
+    const barbInitComp = computeCharacter(barbInitiate);
+    expect(barbInitComp.spellcasting.maxCantrips).toBe(2);
+    expect(barbInitComp.spellcasting.maxPreparedSpells).toBe(1);
+
+    const clericBase = createBlankCharacter();
+    clericBase.classId = 'clerigo';
+    clericBase.level = 1;
+    clericBase.backgroundId = 'guarda';
+    clericBase.featSelections = [];
+    const clericBaseComp = computeCharacter(clericBase);
+
+    const clericAcolyte = {
+      ...clericBase,
+      backgroundId: 'acolito',
+      featSelections: [
+        {
+          slotId: 'bg-origin',
+          sourceLabel: 'Antecedente (Acólito)',
+          levelAcquired: 1,
+          allowedCategories: ['Origem' as const],
+          featId: 'iniciado-em-magia-clerigo',
+        },
+      ],
+    };
+    const clericAcolyteComp = computeCharacter(clericAcolyte);
+    expect(clericAcolyteComp.spellcasting.maxCantrips).toBe(clericBaseComp.spellcasting.maxCantrips + 2);
+    expect(clericAcolyteComp.spellcasting.maxPreparedSpells).toBe(clericBaseComp.spellcasting.maxPreparedSpells + 1);
+
     // Com Tocado pelas Fadas: libera Passo Nebuloso e 1º círculo de Adivinhação/Encantamento
     const barbFey = {
       ...barb,

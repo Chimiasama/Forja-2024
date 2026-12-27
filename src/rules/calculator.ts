@@ -856,20 +856,30 @@ export function computeCharacter(character: Character): ComputedCharacter {
     if (amt > 0) slots[c] = (slots[c] ?? 0) + amt;
   }
   const innateSorceryActive = classLevelOf('feiticeiro') >= 1 && Boolean(character.innateSorceryActive);
+  const MAGIC_INITIATE_FEAT_IDS = new Set([
+    'iniciado-em-magia-clerigo',
+    'iniciado-em-magia-druida',
+    'iniciado-em-magia-mago',
+  ]);
+  const magicInitiateCount = activeFeats.filter((f) => MAGIC_INITIATE_FEAT_IDS.has(f.id)).length;
   const maxCantrips =
     spellEntries.reduce((sum, e) => {
       const row = e.cls.progression
         .filter((r) => r.level <= e.level)
         .sort((a, b) => b.level - a.level)[0];
       return sum + (row?.cantripsKnown ?? 0);
-    }, 0) + thirdCasterEntries.reduce((sum, e) => sum + e.third.cantrips, 0);
+    }, 0) +
+    thirdCasterEntries.reduce((sum, e) => sum + e.third.cantrips, 0) +
+    magicInitiateCount * 2;
   const maxPreparedSpells =
     spellEntries.reduce((sum, e) => {
       const row = e.cls.progression
         .filter((r) => r.level <= e.level)
         .sort((a, b) => b.level - a.level)[0];
       return sum + (row?.preparedSpells ?? 0);
-    }, 0) + thirdCasterEntries.reduce((sum, e) => sum + e.third.prepared, 0);
+    }, 0) +
+    thirdCasterEntries.reduce((sum, e) => sum + e.third.prepared, 0) +
+    magicInitiateCount;
 
   // Ataques com armas
   const duelingBonus = activeFeats.reduce((sum, f) => sum + (f.grantsDuelingDamageBonus ?? 0), 0);

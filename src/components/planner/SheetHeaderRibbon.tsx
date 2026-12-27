@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Moon,
   MoreVertical,
+  Pencil,
   Sun,
   Swords,
   TrendingUp,
@@ -107,7 +108,22 @@ export function SheetHeaderRibbon({
   const [quickRulesOpen, setQuickRulesOpen] = useState(false);
   const [portraitCropOpen, setPortraitCropOpen] = useState(false);
   const [portraitLightboxOpen, setPortraitLightboxOpen] = useState(false);
+  const [nameModalOpen, setNameModalOpen] = useState(false);
+  const [draftName, setDraftName] = useState(character.name);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
+
+  const openNameModal = () => {
+    setDraftName(character.name);
+    setNameModalOpen(true);
+  };
+
+  const saveDraftName = () => {
+    const trimmed = draftName.trim();
+    if (trimmed) {
+      onUpdateCharacter((p) => ({ ...p, name: trimmed }));
+    }
+    setNameModalOpen(false);
+  };
 
   useEffect(() => {
     if (!optionsMenuOpen) return;
@@ -152,22 +168,18 @@ export function SheetHeaderRibbon({
             </button>
           )}
           <div className="flex items-center gap-2 min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md">
-            <input
-              ref={nameInputRef}
-              type="text"
-              value={character.name}
-              onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
-              placeholder="Nome do personagem..."
-              aria-label="Nome do personagem"
-              className="font-display text-xl sm:text-3xl leading-snug font-bold bg-transparent text-[#1C1917] dark:text-[#F8FAFC] border-b border-transparent hover:border-[#D6D1C7] dark:hover:border-[#333C4F] focus:border-[#9B2C2C] focus:outline-none min-w-0 flex-1"
-            />
-            <div className="no-print shrink-0">
-              <NameGeneratorButton
-                compact
-                defaultSpeciesId={character.speciesId}
-                onSelectName={(name) => onUpdateCharacter((p) => ({ ...p, name }))}
-              />
-            </div>
+            <h1 className="font-display text-xl sm:text-3xl leading-snug font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate min-w-0">
+              {character.name || 'Sem nome'}
+            </h1>
+            <button
+              type="button"
+              onClick={openNameModal}
+              title="Editar nome do personagem"
+              aria-label="Editar nome do personagem"
+              className="no-print shrink-0 p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#FCA5A5] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer transition-colors"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
           </div>
 
           <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print">
@@ -539,6 +551,74 @@ export function SheetHeaderRibbon({
         onSave={(dataUrl) => onUpdateCharacter((p) => ({ ...p, portraitDataUrl: dataUrl }))}
         onRemove={() => onUpdateCharacter((p) => ({ ...p, portraitDataUrl: undefined }))}
       />
+      {nameModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px] no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Editar nome do personagem"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setNameModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Editar nome do personagem
+              </h2>
+              <button
+                type="button"
+                onClick={() => setNameModalOpen(false)}
+                aria-label="Fechar"
+                className="p-1 rounded-md text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#232A37] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                ref={nameInputRef}
+                type="text"
+                autoFocus
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveDraftName();
+                  if (e.key === 'Escape') setNameModalOpen(false);
+                }}
+                placeholder="Nome do personagem..."
+                aria-label="Novo nome do personagem"
+                className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm text-[#1C1917] dark:text-[#F8FAFC] focus:outline-none focus:border-[#7F1D1D] dark:focus:border-[#DC4C46]"
+              />
+              <NameGeneratorButton
+                compact
+                defaultSpeciesId={character.speciesId}
+                onSelectName={(name) => setDraftName(name)}
+              />
+            </div>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              O gerador altera apenas o campo acima até você clicar em <strong>Salvar</strong>.
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setNameModalOpen(false)}
+                className="px-3.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={saveDraftName}
+                disabled={!draftName.trim()}
+                className="px-4 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
+              >
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
