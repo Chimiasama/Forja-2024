@@ -46,7 +46,7 @@ const CompendiumLibrary = lazy(() =>
   import('./components/CompendiumLibrary').then((m) => ({ default: m.CompendiumLibrary }))
 );
 
-type ViewId = 'roster' | 'wizard' | 'planner' | 'compendium' | 'spells' | 'feats' | 'rules';
+type ViewId = 'roster' | 'wizard' | 'planner' | 'compendium' | 'origins' | 'spells' | 'feats' | 'rules';
 
 const THEME_KEY = 'forja2024_theme_v1';
 const PALETTE_KEY = 'forja2024_palette_v1';
@@ -64,6 +64,7 @@ const NAV_ITEMS: { id: ViewId; label: string }[] = [
   { id: 'roster', label: 'Início' },
   { id: 'planner', label: 'Ficha / Níveis' },
   { id: 'compendium', label: 'Classes' },
+  { id: 'origins', label: 'Origens' },
   { id: 'spells', label: 'Magias' },
   { id: 'feats', label: 'Talentos' },
   { id: 'rules', label: 'Regras' },
@@ -695,9 +696,10 @@ export default function App() {
                 />
               )}
 
-              {view === 'compendium' && (
+              {(view === 'compendium' || view === 'origins') && (
                 <CompendiumLibrary
                   initialClassId={activeCharacter?.classId}
+                  initialTab={view === 'origins' ? 'antecedentes' : 'classes'}
                   character={activeCharacter}
                 />
               )}

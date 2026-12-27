@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Dices, Search, ZoomIn } from 'lucide-react';
 import { Character, CharacterClass } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -521,11 +521,19 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
 
 interface CompendiumLibraryProps {
   initialClassId?: string;
+  initialTab?: LibraryTab;
   character?: Character;
 }
 
-export function CompendiumLibrary({ initialClassId, character }: CompendiumLibraryProps) {
-  const [tab, setTab] = useState<LibraryTab>('classes');
+export function CompendiumLibrary({ initialClassId, initialTab, character }: CompendiumLibraryProps) {
+  const [tab, setTab] = useState<LibraryTab>(initialTab ?? 'classes');
+
+  useEffect(() => {
+    if (initialTab) {
+      setTab(initialTab);
+      setQuery('');
+    }
+  }, [initialTab]);
   const [selectedClassId, setSelectedClassId] = useState<string>(
     initialClassId && COMPENDIUM.classes.some((c) => c.id === initialClassId)
       ? initialClassId
