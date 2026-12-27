@@ -296,7 +296,15 @@ export function WizardAbilitiesStep({
                     </span>
                   )}
                   <span className="block font-mono">
-                    Final: <strong className="text-[#1C1917] dark:text-white">{computed.abilities[k]}</strong>
+                    Final:{' '}
+                    <strong className="text-[#1C1917] dark:text-white">
+                      {computed.abilities[k]}
+                    </strong>
+                    {bd.background > 0 && (
+                      <span className="ml-1 text-[#7F1D1D] dark:text-[#FCA5A5] font-semibold">
+                        (+{bd.background} orig.)
+                      </span>
+                    )}
                   </span>
                 </div>
               </div>

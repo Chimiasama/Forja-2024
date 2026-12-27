@@ -179,4 +179,20 @@ describe('Jornadas humanas de criação e evolução de personagem', () => {
     expect(COMPENDIUM.backgrounds.some((b) => b.id === 'efa-herdeiro-sivis')).toBe(true);
     expect(COMPENDIUM.backgrounds.some((b) => b.id === 'fr25-harpista')).toBe(true);
   });
+
+  it('Guardião com SAB 14 e Eremita (+2 SAB, +1 CON) chega exatamente em SAB 16 (+3)', () => {
+    const ch = buildCharacter({
+      classId: 'guardiao',
+      backgroundId: 'eremita',
+      baseAbilities: { str: 10, dex: 15, con: 13, int: 8, wis: 14, cha: 12 },
+      backgroundAbilities: { mode: '2-1', plusTwo: 'wis', plusOne: 'con' },
+    });
+    const comp = computeCharacter(ch);
+    expect(comp.abilityBreakdown.wis.base).toBe(14);
+    expect(comp.abilityBreakdown.wis.background).toBe(2);
+    expect(comp.abilities.wis).toBe(16);
+    expect(comp.abilityModifiers.wis).toBe(3);
+    expect(comp.abilities.con).toBe(14);
+    expect(comp.abilityModifiers.con).toBe(2);
+  });
 });

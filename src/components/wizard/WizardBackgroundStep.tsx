@@ -206,61 +206,45 @@ export function WizardBackgroundStep({
             })}
           </div>
 
-          {character.backgroundAbilities.mode === '2-1' && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+2 em</span>
-                <select
-                  value={character.backgroundAbilities.plusTwo ?? background.allowedAbilities[0]}
-                  onChange={(e) => {
-                    const val = e.target.value as AbilityKey;
-                    onUpdateCharacter((p) => ({
-                      ...p,
-                      backgroundAbilities: {
-                        mode: '2-1',
-                        plusTwo: val,
-                        plusOne:
-                          p.backgroundAbilities.plusOne === val
-                            ? background.allowedAbilities.find((a) => a !== val)
-                            : p.backgroundAbilities.plusOne,
-                      },
-                    }));
-                  }}
-                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
-                >
-                  {background.allowedAbilities.map((ab) => {
-                    const baseVal = character.baseAbilities[ab];
-                    const nextVal = baseVal + 2;
-                    const mod = Math.floor((nextVal - 10) / 2);
-                    return (
-                      <option key={ab} value={ab}>
-                        {ABILITY_LABELS[ab].full} ({baseVal} → {nextVal}, {mod >= 0 ? `+${mod}` : mod})
-                      </option>
-                    );
-                  })}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+1 em</span>
-                <select
-                  value={character.backgroundAbilities.plusOne ?? background.allowedAbilities[1]}
-                  onChange={(e) =>
-                    onUpdateCharacter((p) => ({
-                      ...p,
-                      backgroundAbilities: {
-                        mode: '2-1',
-                        plusTwo: p.backgroundAbilities.plusTwo,
-                        plusOne: e.target.value as AbilityKey,
-                      },
-                    }))
-                  }
-                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
-                >
-                  {background.allowedAbilities
-                    .filter((ab) => ab !== character.backgroundAbilities.plusTwo)
-                    .map((ab) => {
+          {character.backgroundAbilities.mode === '2-1' && (() => {
+            const validPlusTwo =
+              character.backgroundAbilities.plusTwo &&
+              background.allowedAbilities.includes(character.backgroundAbilities.plusTwo)
+                ? character.backgroundAbilities.plusTwo
+                : background.allowedAbilities[0];
+            const validPlusOne =
+              character.backgroundAbilities.plusOne &&
+              character.backgroundAbilities.plusOne !== validPlusTwo &&
+              background.allowedAbilities.includes(character.backgroundAbilities.plusOne)
+                ? character.backgroundAbilities.plusOne
+                : background.allowedAbilities.find((a) => a !== validPlusTwo) ?? background.allowedAbilities[1];
+
+            return (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+2 em</span>
+                  <select
+                    value={validPlusTwo}
+                    onChange={(e) => {
+                      const val = e.target.value as AbilityKey;
+                      const nextPlusOne =
+                        validPlusOne === val
+                          ? background.allowedAbilities.find((a) => a !== val)
+                          : validPlusOne;
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        backgroundAbilities: {
+                          mode: '2-1',
+                          plusTwo: val,
+                          plusOne: nextPlusOne,
+                        },
+                      }));
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
+                  >
+                    {background.allowedAbilities.map((ab) => {
                       const baseVal = character.baseAbilities[ab];
-                      const nextVal = baseVal + 1;
+                      const nextVal = baseVal + 2;
                       const mod = Math.floor((nextVal - 10) / 2);
                       return (
                         <option key={ab} value={ab}>
@@ -268,10 +252,41 @@ export function WizardBackgroundStep({
                         </option>
                       );
                     })}
-                </select>
-              </label>
-            </div>
-          )}
+                  </select>
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">+1 em</span>
+                  <select
+                    value={validPlusOne}
+                    onChange={(e) =>
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        backgroundAbilities: {
+                          mode: '2-1',
+                          plusTwo: validPlusTwo,
+                          plusOne: e.target.value as AbilityKey,
+                        },
+                      }))
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
+                  >
+                    {background.allowedAbilities
+                      .filter((ab) => ab !== validPlusTwo)
+                      .map((ab) => {
+                        const baseVal = character.baseAbilities[ab];
+                        const nextVal = baseVal + 1;
+                        const mod = Math.floor((nextVal - 10) / 2);
+                        return (
+                          <option key={ab} value={ab}>
+                            {ABILITY_LABELS[ab].full} ({baseVal} → {nextVal}, {mod >= 0 ? `+${mod}` : mod})
+                          </option>
+                        );
+                      })}
+                  </select>
+                </label>
+              </div>
+            );
+          })()}
           {(() => {
             const bgFeat = COMPENDIUM.feats.find((f) => f.id === background.originFeatId);
             const grantSpec = getFeatGrantSpec(bgFeat?.id);
