@@ -10,6 +10,7 @@ import {
   EFA_GREATER_DRAGONMARK_FEATS,
 } from './supplements/eberronEfa';
 import { COMPENDIUM_EXTRA_FEATS } from './supplements/compendiumFeats';
+import { SCAG_BACKGROUNDS } from './supplements/compendiumBackgrounds';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -72,7 +73,7 @@ import {
  */
 export const COMPENDIUM = {
   species: SPECIES,
-  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS],
+  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS],
   classes: CLASSES,
   feats: [
     ...FEATS,

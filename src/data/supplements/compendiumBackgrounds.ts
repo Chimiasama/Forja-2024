@@ -1,0 +1,228 @@
+import { Background } from '../../types/dnd2024';
+
+/**
+ * 12 Antecedentes legados de Sword Coast Adventurer's Guide (SCAG)
+ * do Character Creation Compendium (2024+), traduzidos para PT-BR.
+ * Convertidos para o formato D&D 2024 (3 atributos sugeridos + Talento de Origem do PHB 2024)
+ * e mantidos sob o filtro opcional de fontes legadas (`source: 'scag'`).
+ */
+export const SCAG_BACKGROUNDS: Background[] = [
+  {
+    id: 'scag-guarda-cidade',
+    name: 'Guarda da Cidade',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Você serviu à comunidade onde cresceu como primeira linha de defesa contra o crime — protegendo cidadãos como vigia urbano, patrulheiro ou investigador (inclui variante Investigador: Investigação no lugar de Atletismo). Característica legada: Olho de Vigia.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['str', 'int', 'wis'],
+    originFeatId: 'alerta',
+    skillProficiencies: ['athletics', 'insight'],
+    toolProficiency: 'Dois idiomas à sua escolha (legado)',
+    startingEquipment: [
+      'Uniforme da unidade indicando patente',
+      'Corneta para pedir ajuda',
+      'Algemas',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-artesao-cla',
+    name: 'Artesão do Clã',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Treinado durante anos sob um mestre artesão anão na antiga tradição do Povo Robusto, conquistou perícia superior e o respeito dos clãs. Característica legada: Respeito do Povo Robusto.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['str', 'con', 'int'],
+    originFeatId: 'artifista',
+    skillProficiencies: ['history', 'insight'],
+    toolProficiency: 'Um tipo de Ferramentas de Artesão à sua escolha',
+    startingEquipment: [
+      'Conjunto de Ferramentas de Artesão (proficiente)',
+      'Cinzel com marca do clã artesão',
+      'Roupas de Viajante',
+      'Algibeira com 5 PO e uma gema de 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-erudito-claustro',
+    name: 'Erudito do Claustro',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Criado em uma grande biblioteca ou instituto de saber (como Candlekeep), dedicado à preservação da história e à busca por conhecimento raro (legado: História + Arcanismo, Natureza ou Religião). Característica legada: Acesso à Biblioteca.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['int', 'wis', 'cha'],
+    originFeatId: 'iniciado-em-magia-mago',
+    skillProficiencies: ['history', 'arcana'],
+    toolProficiency: 'Dois idiomas à sua escolha (legado)',
+    startingEquipment: [
+      'Vestes de erudito do claustro',
+      'Kit de escrita (pena, tinta, pergaminho e canivete)',
+      'Livro emprestado sobre seu estudo atual',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-cortesao',
+    name: 'Cortesão',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Pessoa de influência em uma corte nobre ou organização burocrática, especialista em protocolo, intrigas e funcionamento do poder. Característica legada: Funcionário da Corte.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['int', 'wis', 'cha'],
+    originFeatId: 'habilidoso',
+    skillProficiencies: ['insight', 'persuasion'],
+    toolProficiency: 'Dois idiomas à sua escolha (legado)',
+    startingEquipment: ['Roupas Finas', 'Algibeira com 5 PO'],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-agente-faccao',
+    name: 'Agente de Facção',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Membro de uma organização influente que atua além das fronteiras de qualquer cidade, apoiado por uma rede secreta de abrigos e contatos (legado: Intuição + 1 perícia de Int, Sab ou Car). Característica legada: Porto Seguro.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['dex', 'int', 'cha'],
+    originFeatId: 'alerta',
+    skillProficiencies: ['insight', 'investigation'],
+    toolProficiency: 'Dois idiomas à sua escolha (legado)',
+    startingEquipment: [
+      'Insígnia ou emblema da facção',
+      'Texto fundamental da facção ou livro-código',
+      'Roupas Comuns',
+      'Algibeira com 15 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-viajante-distante',
+    name: 'Viajante Distante',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Nascido em terras longínquas e pouco conhecidas, carrega costumes, sotaque e sabedoria que chamam atenção por onde passa. Característica legada: Todos os Olhos em Você.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['dex', 'wis', 'cha'],
+    originFeatId: 'sortudo',
+    skillProficiencies: ['insight', 'perception'],
+    toolProficiency: 'Um Instrumento Musical ou Kit de Jogo à sua escolha',
+    startingEquipment: [
+      'Roupas de Viajante',
+      'Instrumento Musical ou Kit de Jogo (proficiente)',
+      'Mapas rústicos da terra natal',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-herdeiro',
+    name: 'Herdeiro',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Você herdou algo de grande valor — não apenas ouro, mas um objeto especial confiado exclusivamente a você, cujo verdadeiro poder ou propósito ainda se revela. Característica legada: Herança.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['con', 'int', 'cha'],
+    originFeatId: 'sortudo',
+    skillProficiencies: ['survival', 'arcana'],
+    toolProficiency: 'Um Kit de Jogo ou Instrumento Musical à sua escolha',
+    startingEquipment: [
+      'Sua herança especial',
+      'Roupas de Viajante',
+      'Itens de proficiência',
+      'Algibeira com 15 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-cavaleiro-ordem',
+    name: 'Cavaleiro da Ordem',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Você jurou votos a uma ordem de cavalaria dedicada a uma causa nobre, recebendo abrigo e auxílio de aliados e simpatizantes (legado: Persuasão + Arcanismo, História, Natureza ou Religião). Característica legada: Consideração Cavalheiresca.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['str', 'wis', 'cha'],
+    originFeatId: 'vigoroso',
+    skillProficiencies: ['persuasion', 'history'],
+    toolProficiency: 'Um Kit de Jogo ou Instrumento Musical à sua escolha',
+    startingEquipment: [
+      'Roupas de Viajante',
+      'Sinete, estandarte ou selo da ordem',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-veterano-mercenario',
+    name: 'Veterano Mercenário',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Espada-de-aluguel calejado por batalhas pagas em moedas, conhecedor de companhias mercenárias, comandantes e tavernas de soldados. Característica legada: Vida Mercenária.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['str', 'con', 'cha'],
+    originFeatId: 'atacante-selvagem',
+    skillProficiencies: ['athletics', 'persuasion'],
+    toolProficiency: 'Um Kit de Jogo à escolha e Veículos (terrestres)',
+    startingEquipment: [
+      'Uniforme da companhia mercenária',
+      'Insígnia de patente',
+      'Kit de Jogo à sua escolha',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-cacador-recompensas-urbano',
+    name: 'Caçador de Recompensas Urbano',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Você ganhava a vida rastreando alvos pagos pelas ruas e becos, mantendo uma rede de informantes tanto no submundo quanto entre a lei (legado: escolha 2 entre Enganação, Intuição, Persuasão e Furtividade). Característica legada: Ouvido Atento.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['dex', 'int', 'cha'],
+    originFeatId: 'alerta',
+    skillProficiencies: ['deception', 'stealth'],
+    toolProficiency: 'Ferramentas de Ladrão e um Kit de Jogo ou Instrumento Musical',
+    startingEquipment: ['Roupas adequadas às funções', 'Algibeira com 20 PO'],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-membro-tribo-uthgardt',
+    name: 'Membro da Tribo Uthgardt',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Criado entre as tribos selvagens do Norte sob a proteção de um totem ancestral, domina as trilhas, territórios e tradições do Ermo. Característica legada: Herança Uthgardt.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['str', 'con', 'wis'],
+    originFeatId: 'vigoroso',
+    skillProficiencies: ['athletics', 'survival'],
+    toolProficiency: 'Um Instrumento Musical ou Ferramentas de Artesão à sua escolha',
+    startingEquipment: [
+      'Armadilha de caça',
+      'Amuleto totêmico ou tatuagens tribais',
+      'Roupas de Viajante',
+      'Algibeira com 10 PO',
+    ],
+    startingGold: 50,
+  },
+  {
+    id: 'scag-nobre-waterdeep',
+    name: 'Nobre de Águas Profundas',
+    source: 'scag',
+    sourceStatus: 'doc',
+    summary:
+      'Descendente de uma das grandes famílias nobres de Waterdeep, acostumado ao luxo, aos privilégios e aos círculos de influência do Norte. Característica legada: Mantido em Estilo.\n\nNota D&D 2024: Antecedente legado adaptado com 3 atributos e Talento de Origem.',
+    allowedAbilities: ['int', 'wis', 'cha'],
+    originFeatId: 'habilidoso',
+    skillProficiencies: ['history', 'persuasion'],
+    toolProficiency: 'Um Kit de Jogo ou Instrumento Musical à sua escolha',
+    startingEquipment: [
+      'Roupas Finas',
+      'Anel de sinete ou broche',
+      'Pergaminho de linhagem',
+      'Odre de zzar fino ou vinho',
+      'Bolsa com 20 PO',
+    ],
+    startingGold: 50,
+  },
+];
