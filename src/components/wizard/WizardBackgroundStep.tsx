@@ -51,7 +51,7 @@ export function WizardBackgroundStep({
               }`}
             >
               {art && (
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161A22]">
+                <div className="relative aspect-[10/3] w-full overflow-hidden bg-[#161A22]">
                   <img
                     src={art}
                     alt={`Ilustração de ${bg.name}`}

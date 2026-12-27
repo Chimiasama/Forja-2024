@@ -793,7 +793,7 @@ export function CompendiumLibrary({ initialClassId, character }: CompendiumLibra
                         })
                       }
                       title={`Ampliar ilustração de ${bg.name}`}
-                      className="block w-full aspect-[4/3] overflow-hidden bg-[#161A22] cursor-zoom-in group"
+                      className="block w-full aspect-[10/3] overflow-hidden bg-[#161A22] cursor-zoom-in group"
                     >
                       <img
                         src={art}
