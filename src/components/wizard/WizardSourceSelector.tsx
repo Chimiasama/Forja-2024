@@ -30,12 +30,6 @@ const GROUPS: {
     hint: 'Compatível com 5.5e seguindo o Guia de Edição — confirme com o Mestre antes de usar.',
     filter: (b) => b.category === 'legacy',
   },
-  {
-    key: 'homebrew',
-    title: 'Homebrew (opcional)',
-    hint: 'Conteúdo criado por fãs. Desativado por padrão; libere apenas se a mesa permitir.',
-    filter: (b) => b.category === 'homebrew',
-  },
 ];
 
 export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceSelectorProps) {
@@ -79,7 +73,7 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
           </span>
           {legacyEnabledCount === 0 && (
             <span className="hidden sm:inline text-[10px] text-[#78716C] dark:text-[#94A3B8]">
-              (Legado e Homebrew ocultos)
+              (Legados ocultos)
             </span>
           )}
           {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -97,9 +91,10 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
       </div>
 
       {open && (
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           {GROUPS.map((group) => {
             const books = SOURCE_BOOK_LIST.filter(group.filter);
+            if (books.length === 0) return null;
             return (
               <div
                 key={group.key}

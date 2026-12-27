@@ -70,7 +70,7 @@ export function SourceLegend({ className = '' }: SourceLegendProps) {
 
           <div className="pt-2.5 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
             <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Guia rápido de compatibilidade 5.5e:</strong>{' '}
-            use sempre a classe base e a espécie de D&amp;D 2024; subclasses legadas (<strong>XGE</strong>, <strong>TCE</strong>, <strong>SCAG</strong> etc.) entram no <strong className="text-[#1C1917] dark:text-[#F1F5F9]">nível 3</strong> (Clérigos usam <em>Golpes Abençoados</em> no nv. 7; Monges usam <em>Pontos de Foco</em> no lugar de <em>ki</em>). Materiais legados e homebrew ficam <strong>ocultos por padrão</strong> na criação e devem ser ativados apenas se o Mestre permitir.
+            use sempre a classe base e a espécie de D&amp;D 2024; subclasses legadas (<strong>XGE</strong>, <strong>TCE</strong>, <strong>SCAG</strong> etc.) entram no <strong className="text-[#1C1917] dark:text-[#F1F5F9]">nível 3</strong> (Clérigos usam <em>Golpes Abençoados</em> no nv. 7; Monges usam <em>Pontos de Foco</em> no lugar de <em>ki</em>). Materiais legados ficam <strong>ocultos por padrão</strong> na criação e devem ser ativados apenas se o Mestre permitir.
           </div>
         </div>
       )}
