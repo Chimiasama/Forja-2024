@@ -77,7 +77,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
     if (!spells) return [];
     return spells
       .filter((s) => {
-        if (!matchesSearch(query, s.name, s.summary, s.aliases)) return false;
+        if (!matchesSearch(query, s.name, s.summary, s.description, s.components.m, s.aliases)) return false;
         if (onlyMyClass && !s.classIds.includes(character.classId)) return false;
         if (onlyFavorites && !favoriteIds.includes(s.id)) return false;
         if (onlyPrepared) {
@@ -560,10 +560,60 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                 </div>
               </div>
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2 text-xs text-[#1C1917] dark:text-[#CBD5E1]">
-                  <p className="text-[#57534E] dark:text-[#94A3B8]">
-                    {spell.castingTime} · Alcance {spell.range} · Duração {spell.duration}
-                  </p>
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3 text-xs text-[#1C1917] dark:text-[#CBD5E1]">
+                  {/* Bloco estatístico completo (estilo Livro do Jogador 2024) */}
+                  <div className="rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22] p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+                    <div>
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Círculo e Escola:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {spell.level === 0 ? 'Truque' : `${spell.level}º círculo`} · {spell.school}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Tempo de Conjuração:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {spell.castingTime}
+                        {spell.ritual ? ' (Ritual)' : ''}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Alcance:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">{spell.range}</span>
+                    </div>
+                    <div>
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Duração:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {spell.concentration && !spell.duration.toLowerCase().includes('concentra')
+                          ? `Concentração, ${spell.duration}`
+                          : spell.duration}
+                      </span>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Componentes:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {[
+                          spell.components.v ? 'V' : null,
+                          spell.components.s ? 'S' : null,
+                          spell.components.m
+                            ? `M (${spell.components.m})`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(', ') || 'Nenhum'}
+                      </span>
+                    </div>
+                    {spell.classIds.length > 0 && (
+                      <div className="sm:col-span-2">
+                        <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Classes:</span>{' '}
+                        <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                          {spell.classIds
+                            .map((cid) => COMPENDIUM.classes.find((c) => c.id === cid)?.name ?? cid)
+                            .join(', ')}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
                   <p
                     className={
                       access.allowed
@@ -575,10 +625,11 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
                       ? `Disponível para ${character.name || 'ativo'} via: ${access.sources.join(' · ')}`
                       : `Indisponível: ${access.reason}`}
                   </p>
-                  <p className="text-sm leading-relaxed">{spell.description}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{spell.description}</p>
                   {spell.higherLevels && (
-                    <p className="text-[#57534E] dark:text-[#94A3B8]">
-                      <strong>Em círculos superiores:</strong> {spell.higherLevels}
+                    <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-1 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                      <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Usando um Espaço de Magia de Círculo Superior:</strong>{' '}
+                      {spell.higherLevels}
                     </p>
                   )}
                 </div>
