@@ -16,6 +16,8 @@ import { FR_2025_GLOSSARY_ENTRIES } from './supplements/forgottenRealms2025';
 import { COMPENDIUM_LEGACY_SPECIES } from './supplements/compendiumSpecies';
 import { DNDU_SPECIES } from './supplements/dnduSpecies';
 import { DNDU_EXTRA_LINEAGES, DNDU_GENASI_SPECIES } from './supplements/dnduSubraces';
+import { DNDU_INVOCACOES_MISTICAS } from './supplements/dnduInvocations';
+import { DNDU_BACKGROUNDS, DNDU_FEATS } from './supplements/dnduBackgroundsAndFeats';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -82,7 +84,7 @@ export const COMPENDIUM = {
     if (!extra) return sp;
     return { ...sp, lineages: [...(sp.lineages ?? []), ...extra] };
   }),
-  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS],
+  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS, ...DNDU_BACKGROUNDS],
   classes: CLASSES,
   feats: [
     ...FEATS,
@@ -91,6 +93,7 @@ export const COMPENDIUM = {
     ...EFA_DRAGONMARK_FEATS,
     ...EFA_GREATER_DRAGONMARK_FEATS,
     ...COMPENDIUM_EXTRA_FEATS,
+    ...DNDU_FEATS,
   ],
   creatures: CREATURES,
   weapons: WEAPONS,
@@ -112,7 +115,7 @@ export const COMPENDIUM = {
   alignments: ALIGNMENTS,
   conditions: CONDITIONS,
   manobras: MANOBRAS_MESTRE_BATALHA,
-  invocacoes: INVOCACOES_MISTICAS,
+  invocacoes: [...INVOCACOES_MISTICAS, ...DNDU_INVOCACOES_MISTICAS],
   xpByLevel: XP_BY_LEVEL,
   standardArrayByClass: STANDARD_ARRAY_BY_CLASS,
   coreActions: CORE_ACTIONS,
