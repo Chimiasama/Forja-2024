@@ -76,10 +76,10 @@ export const FEATS: Feat[] = [
     "repeatable": true,
     "grantsSpellcastingNote": "2 truques + 1 magia de 1º círculo de Clérigo (INT, SAB ou CAR).",
     "benefits": [
-      "Dois Truques: aprende dois truques da lista de Clérigo. Escolha INT, SAB ou CAR como atributo de conjuração.",
-      "Magia de 1º Círculo: escolhe uma magia de 1º círculo de Clérigo, sempre preparada e conjurável 1x sem espaço por Descanso Longo (ou com seus espaços normais).",
-      "Substituição de Magia: ao subir de nível, pode trocar uma magia escolhida por outra do mesmo círculo da lista de Clérigo.",
-      "Repetível: pode ser adquirido mais de uma vez escolhendo listas de classe diferentes."
+      "Dois Truques. Você aprende dois truques à sua escolha na lista de magias de Clérigo. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração para as magias deste talento (escolha quando selecionar este talento).",
+      "Magia de 1º Círculo. Escolha uma magia de 1º círculo da mesma lista que você selecionou para os truques deste talento. Você tem essa magia sempre preparada. Você pode conjurá-la uma vez sem um espaço de magia, e você restaura a capacidade de conjurá-la dessa maneira quando completa um Descanso Longo. Você também pode conjurar a magia usando qualquer espaço de magia que tiver.",
+      "Substituição de Magia. Sempre que você alcança um novo nível, pode substituir uma das magias que escolheu para este talento por uma magia diferente do mesmo círculo da lista de magias escolhida.",
+      "Repetível. Você pode adquirir este talento mais de uma vez, mas deve escolher uma lista de magias diferente a cada vez."
     ]
   },
   {
@@ -92,10 +92,10 @@ export const FEATS: Feat[] = [
     "repeatable": true,
     "grantsSpellcastingNote": "2 truques + 1 magia de 1º círculo de Druida (INT, SAB ou CAR).",
     "benefits": [
-      "Dois Truques: aprende dois truques da lista de Druida. Escolha INT, SAB ou CAR como atributo de conjuração.",
-      "Magia de 1º Círculo: escolhe uma magia de 1º círculo de Druida, sempre preparada e conjurável 1x sem espaço por Descanso Longo (ou com seus espaços normais).",
-      "Substituição de Magia: ao subir de nível, pode trocar uma magia escolhida por outra do mesmo círculo da lista de Druida.",
-      "Repetível: pode ser adquirido mais de uma vez escolhendo listas de classe diferentes."
+      "Dois Truques. Você aprende dois truques à sua escolha na lista de magias de Druida. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração para as magias deste talento (escolha quando selecionar este talento).",
+      "Magia de 1º Círculo. Escolha uma magia de 1º círculo da mesma lista que você selecionou para os truques deste talento. Você tem essa magia sempre preparada. Você pode conjurá-la uma vez sem um espaço de magia, e você restaura a capacidade de conjurá-la dessa maneira quando completa um Descanso Longo. Você também pode conjurar a magia usando qualquer espaço de magia que tiver.",
+      "Substituição de Magia. Sempre que você alcança um novo nível, pode substituir uma das magias que escolheu para este talento por uma magia diferente do mesmo círculo da lista de magias escolhida.",
+      "Repetível. Você pode adquirir este talento mais de uma vez, mas deve escolher uma lista de magias diferente a cada vez."
     ]
   },
   {
@@ -108,10 +108,10 @@ export const FEATS: Feat[] = [
     "repeatable": true,
     "grantsSpellcastingNote": "2 truques + 1 magia de 1º círculo de Mago (INT, SAB ou CAR).",
     "benefits": [
-      "Dois Truques: aprende dois truques da lista de Mago. Escolha INT, SAB ou CAR como atributo de conjuração.",
-      "Magia de 1º Círculo: escolhe uma magia de 1º círculo de Mago, sempre preparada e conjurável 1x sem espaço por Descanso Longo (ou com seus espaços normais).",
-      "Substituição de Magia: ao subir de nível, pode trocar uma magia escolhida por outra do mesmo círculo da lista de Mago.",
-      "Repetível: pode ser adquirido mais de uma vez escolhendo listas de classe diferentes."
+      "Dois Truques. Você aprende dois truques à sua escolha na lista de magias de Mago. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração para as magias deste talento (escolha quando selecionar este talento).",
+      "Magia de 1º Círculo. Escolha uma magia de 1º círculo da mesma lista que você selecionou para os truques deste talento. Você tem essa magia sempre preparada. Você pode conjurá-la uma vez sem um espaço de magia, e você restaura a capacidade de conjurá-la dessa maneira quando completa um Descanso Longo. Você também pode conjurar a magia usando qualquer espaço de magia que tiver.",
+      "Substituição de Magia. Sempre que você alcança um novo nível, pode substituir uma das magias que escolheu para este talento por uma magia diferente do mesmo círculo da lista de magias escolhida.",
+      "Repetível. Você pode adquirir este talento mais de uma vez, mas deve escolher uma lista de magias diferente a cada vez."
     ]
   },
   {
@@ -145,10 +145,10 @@ export const FEATS: Feat[] = [
     "sourceStatus": "doc",
     "summary": "Ataque Desarmado 1d4+FOR, re-rola 1s, proficiência com armas improvisadas e empurra 1,5 m.",
     "benefits": [
-      "Ataque Desarmado Aprimorado: seu Ataque Desarmado causa 1d4 + modificador de Força de dano Contundente.",
-      "Dano Garantido: pode jogar novamente qualquer resultado 1 no dado de dano do Ataque Desarmado (usando o novo resultado).",
-      "Armamento Improvisado: proficiência com armas improvisadas.",
-      "Empurrar: 1x por turno, ao acertar com Ataque Desarmado na ação Atacar, pode empurrar o alvo 1,5 m para longe."
+      "Ataque Desarmado Aprimorado. Quando você atinge com seu Ataque Desarmado e causar dano, pode causar dano Contundente igual a 1d4 pontos mais seu modificador de Força em vez do dano normal de um Ataque Desarmado.",
+      "Dano Garantido. Sempre que você joga um dado de dano para seu Ataque Desarmado, pode jogar novamente o dado se o resultado for 1, e deve usar a nova jogada.",
+      "Armamento Improvisado. Você tem proficiência com armas improvisadas.",
+      "Empurrar. Quando você atinge uma criatura com um Ataque Desarmado como parte da ação Atacar no seu turno, pode causar dano ao alvo e também empurrá-lo 1,5 metro para longe de você. Você pode usar esse benefício apenas uma vez por turno."
     ]
   },
   {
@@ -641,8 +641,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 20,
     "benefits": [
-      "+1 em Força ou Destreza (máx. 20).",
-      "Treinamento com Armadura Média."
+      "Aumento no Valor de Atributo. Aumente seu valor de Força ou Destreza em 1, até no máximo 20.",
+      "Treinamento com Armadura. Você obtém treinamento com Armadura Média."
     ]
   },
   {
@@ -843,8 +843,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 20,
     "benefits": [
-      "+1 em Força ou Constituição (máx. 20).",
-      "Redução de Dano: usando Armadura Pesada, reduz dano Contundente, Cortante e Perfurante de ataques em um valor igual ao seu Bônus de Proficiência."
+      "Aumento no Valor de Atributo. Aumente seu valor de Força ou Constituição em 1, até no máximo 20.",
+      "Redução de Dano. Quando você é atingido por um ataque enquanto está vestido com uma armadura Pesada, qualquer dano Contundente, Cortante e Perfurante causado a você por esse ataque é reduzido em uma quantidade de pontos igual ao seu Bônus de Proficiência."
     ]
   },
   {
@@ -966,7 +966,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 20,
     "benefits": [
-      "Escolha um atributo no qual não tenha proficiência em salvaguarda: +1 nele (máx. 20) e proficiência na salvaguarda correspondente."
+      "Aumento no Valor de Atributo. Escolha um atributo no qual você não tenha proficiência em salvaguarda. Aumente o valor de atributo escolhido em 1, até no máximo 20.",
+      "Proficiência em Salvaguarda. Você adquire proficiência em salvaguardas com o atributo escolhido."
     ]
   },
   {
@@ -1109,8 +1110,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 20,
     "benefits": [
-      "+1 em Inteligência, Sabedoria ou Carisma (máx. 20).",
-      "Magia Sombria: tem Invisibilidade e uma magia de 1º círculo (Ilusão ou Necromancia) sempre preparadas; conjura cada 1x por Descanso Longo sem espaço."
+      "Aumento no Valor de Atributo. Aumente seu valor de Inteligência, Sabedoria ou Carisma em 1, até no máximo 20.",
+      "Magia Sombria. Escolha uma magia de 1º círculo da escola de magia Ilusão ou Necromancia. Você tem essa magia e Invisibilidade sempre preparadas, podendo conjurá-las sem gastar espaço de magia. Após usar uma delas desse modo, você não pode conjurá-la assim novamente até completar um Descanso Longo. Também é possível conjurar estas magias utilizando espaços de magia de círculos apropriados. O atributo de conjuração das magias é o aprimorado por este talento."
     ]
   },
   {
@@ -1133,8 +1134,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 20,
     "benefits": [
-      "+1 em Inteligência, Sabedoria ou Carisma (máx. 20).",
-      "Magia Feérica: tem Passo Nebuloso e uma magia de 1º círculo (Adivinhação ou Encantamento) sempre preparadas; conjura cada 1x por Descanso Longo sem espaço."
+      "Aumento no Valor de Atributo. Aumente seu valor de Inteligência, Sabedoria ou Carisma em 1, até no máximo 20.",
+      "Magia Feérica. Escolha uma magia de 1º círculo da escola de magia Adivinhação ou Encantamento. Você tem sempre essa magia e Passo Nebuloso preparadas, podendo conjurá-las sem gastar espaço de magia. Após usar uma delas desse modo, você não pode conjurá-la assim novamente até completar um Descanso Longo. Também é possível conjurar estas magias utilizando espaços de magia de círculos apropriados. O atributo de conjuração das magias é o aprimorado por este talento."
     ]
   },
   {
@@ -1196,8 +1197,8 @@ export const FEATS: Feat[] = [
     "abilityBonusAmount": 1,
     "abilityCap": 30,
     "benefits": [
-      "+1 em um atributo à escolha (máx. 30).",
-      "Saúde Fortalecida: +40 PV máximos; 1x por turno, ao recuperar PV, soma seu modificador de Constituição."
+      "Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até no máximo 30.",
+      "Saúde Fortalecida. Seus Pontos de Vida máximos aumentam em 40. Além disso, sempre que você recuperar Pontos de Vida, pode recuperar Pontos de Vida adicionais iguais ao seu modificador de Constituição. Após recuperar esses Pontos de Vida adicionais, você não pode fazer isso novamente até o início do seu próximo turno."
     ]
   },
   {
