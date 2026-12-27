@@ -468,6 +468,20 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 3, spells: ['Escuridão'] },
     ],
   },
+
+  // === Bruxo (SCAG / TCE) ===
+  'scag-imortal': {
+    sourceLabel: 'O Imortal (SCAG)',
+    byLevel: [
+      { level: 3, spells: ['Acudir os Moribundos'] },
+    ],
+  },
+  'tce-insondavel': {
+    sourceLabel: 'O Insondável (TCE)',
+    byLevel: [
+      { level: 10, spells: ['Tentáculos Negros de Evard'] },
+    ],
+  },
 };
 
 export interface ResolvedAutoSpell {

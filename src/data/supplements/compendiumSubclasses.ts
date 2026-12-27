@@ -1796,4 +1796,309 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
       ],
     },
   ],
+  bruxo: [
+    {
+      id: 'scag-imortal',
+      name: 'O Imortal',
+      source: 'scag',
+      summary:
+        'Pacto com uma entidade que desafiou a morte — concede resistência contra mortos-vivos, cura ao resistir à queda, longevidade sobrenatural e regeneração vital.',
+      features: [
+        {
+          id: 'bru-imo-3-spells',
+          level: 3,
+          name: 'Magias do Imortal',
+          description:
+            'As magias abaixo são adicionadas à lista de magias de Bruxo para você e passam a estar disponíveis para preparo quando você atingir o nível de espaço de magia correspondente:\n• 1º círculo: Vitalidade Vazia, Raio Nauseante\n• 2º círculo: Cegueira/Surdez, Silêncio\n• 3º círculo: Simular Morte, Falar com Mortos\n• 4º círculo: Aura de Vida, Proteção Contra a Morte\n• 5º círculo: Contágio, Lendas e Histórias',
+        },
+        {
+          id: 'bru-imo-3-dead',
+          level: 3,
+          name: 'Entre os Mortos',
+          description:
+            'Você aprende o truque Acudir os Moribundos, que conta como um truque de Bruxo para você e não entra no seu limite de truques conhecidos. Você também tem Vantagem em salvaguardas contra doenças.\n\nAlém disso, mortos-vivos têm dificuldade em feri-lo. Se um morto-vivo o escolher como alvo direto de um ataque ou magia prejudicial, essa criatura deve fazer uma salvaguarda de Sabedoria contra sua CD de magia (um morto-vivo não precisa fazer essa salvaguarda se o efeito incluir mais de uma criatura, como em uma área). Se falhar, a criatura deve escolher outro alvo ou perder o ataque ou magia. Em caso de sucesso, a criatura fica imune a este efeito por 24 horas. Ela também fica imune por 24 horas se você a atacar ou incluí-la em uma magia prejudicial.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'bru-imo-6',
+          level: 6,
+          name: 'Desafiar a Morte',
+          description:
+            'Você pode conceder a si mesmo vitalidade ao enganar a morte ou ajudar alguém a fazê-lo. Você recupera Pontos de Vida iguais a 1d8 + seu modificador de Constituição quando obtiver sucesso em uma salvaguarda contra a morte ou quando estabilizar uma criatura com Acudir os Moribundos.\n\nDepois de usar esta característica, você não pode usá-la novamente até terminar um Descanso Longo.',
+        },
+        {
+          id: 'bru-imo-10',
+          level: 10,
+          name: 'Natureza Imortal',
+          description:
+            'Você pode prender a respiração indefinidamente e não precisa de comida, água ou sono, embora ainda precise descansar para reduzir Exaustão e ainda se beneficie de Descansos Curtos e Longos.\n\nAlém disso, você envelhece mais devagar: para cada 10 anos que passam, seu corpo envelhece apenas 1 ano, e você é imune aos efeitos de envelhecimento mágico.',
+        },
+        {
+          id: 'bru-imo-14',
+          level: 14,
+          name: 'Vida Indestrutível',
+          description:
+            'No seu turno, você pode usar uma Ação Bônus para recuperar Pontos de Vida iguais a 1d8 + seu nível de Bruxo. Além disso, se você segurar uma parte decepada do seu corpo no lugar ao usar esta característica, a parte se reconecta.\n\nDepois de usar esta característica, você não pode usá-la novamente até terminar um Descanso Curto ou Longo.',
+        },
+      ],
+    },
+    {
+      id: 'xge-lamina-amaldicoada',
+      name: 'Lâmina Amaldiçoada',
+      source: 'xge',
+      summary:
+        'Pacto com uma força sombria do Pendor das Sombras que forja armas sencientes — une combate marcial com Carisma, maldição implacável e espectro servil.',
+      features: [
+        {
+          id: 'bru-lam-3-spells',
+          level: 3,
+          name: 'Magias da Lâmina Amaldiçoada',
+          description:
+            'As magias abaixo são adicionadas à lista de magias de Bruxo para você:\n• 1º círculo: Escudo Arcano, Destruição Colérica\n• 2º círculo: Turvar, Destruição Radiante\n• 3º círculo: Piscar, Arma Elemental\n• 4º círculo: Assassino Fantasmagórico, Destruição Atordoante\n• 5º círculo: Destruição Banidora, Cone de Frio',
+        },
+        {
+          id: 'bru-lam-3-curse',
+          level: 3,
+          name: 'Maldição da Lâmina Amaldiçoada',
+          description:
+            'Como uma Ação Bônus, escolha uma criatura que você possa ver a até 9 m. O alvo fica amaldiçoado por 1 minuto (encerra antes se o alvo morrer, você morrer ou você ficar Incapacitado). Enquanto amaldiçoado, você recebe os benefícios abaixo:\n• Você ganha um bônus nas jogadas de dano contra o alvo amaldiçoado igual ao seu Bônus de Proficiência.\n• Qualquer jogada de ataque que você fizer contra o alvo amaldiçoado obtém Acerto Crítico com 19 ou 20 no d20.\n• Se o alvo amaldiçoado morrer, você recupera Pontos de Vida iguais ao seu nível de Bruxo + seu modificador de Carisma (mínimo de 1 PV).\n\nVocê não pode usar esta característica novamente até terminar um Descanso Curto ou Longo.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'bru-lam-3-warrior',
+          level: 3,
+          name: 'Guerreiro da Lâmina',
+          description:
+            'Você adquire proficiência com armaduras médias, escudos e armas marciais.\n\nA influência do seu patrono também permite canalizar misticamente sua vontade em uma arma específica. Sempre que terminar um Descanso Longo, você pode tocar uma arma com a qual seja proficiente e que não possua a propriedade Duas Mãos. Ao atacar com essa arma, você pode usar seu modificador de Carisma, em vez de Força ou Destreza, nas jogadas de ataque e de dano. Esse benefício dura até você terminar um Descanso Longo. Se mais tarde receber a invocação Pacto da Lâmina, este benefício se estende a toda arma de pacto que você conjurar com ela, independentemente do tipo da arma.',
+        },
+        {
+          id: 'bru-lam-6',
+          level: 6,
+          name: 'Espectro Amaldiçoado',
+          description:
+            'Você pode amaldiçoar a alma de uma pessoa que você abate, ligando-a temporariamente ao seu serviço. Quando você mata um Humanoide, pode erguer o espírito dele do cadáver como um Espectro (usa o bloco de Espectro). Quando o espectro aparece, ele ganha Pontos de Vida Temporários iguais à metade do seu nível de Bruxo. Role iniciativa para o espectro, que tem seus próprios turnos. Ele obedece às suas ordens verbais e ganha um bônus especial nas jogadas de ataque igual ao seu modificador de Carisma (mínimo de +0).\n\nO espectro permanece ao seu serviço até o final do seu próximo Descanso Longo, quando então desaparece para o além. Depois de ligar um espectro com esta característica, você não pode usá-la novamente até terminar um Descanso Longo.',
+        },
+        {
+          id: 'bru-lam-10',
+          level: 10,
+          name: 'Armadura das Maldições',
+          description:
+            'Sua maldição se torna ainda mais poderosa. Se o alvo amaldiçoado pela sua Maldição da Lâmina Amaldiçoada o acertar com uma jogada de ataque, você pode usar sua Reação para rolar 1d6. Em um resultado de 4 ou mais, o ataque erra, independentemente da jogada de ataque.',
+        },
+        {
+          id: 'bru-lam-14',
+          level: 14,
+          name: 'Mestre das Maldições',
+          description:
+            'Você pode espalhar sua Maldição da Lâmina Amaldiçoada de uma criatura abatida para outra. Quando a criatura amaldiçoada pela sua Maldição da Lâmina Amaldiçoada morrer, você pode aplicar a maldição a uma criatura diferente que você possa ver a até 9 m, desde que não esteja Incapacitado. Quando aplicar a maldição dessa forma, você não recupera Pontos de Vida pela morte da criatura anterior.',
+        },
+      ],
+    },
+    {
+      id: 'tce-insondavel',
+      name: 'O Insondável',
+      source: 'tce',
+      summary:
+        'Pacto com uma entidade das profundezas oceânicas ou do Plano Elemental da Água — invoca tentáculos espectrais, domínio aquático e viagem abissal.',
+      features: [
+        {
+          id: 'bru-ins-3-spells',
+          level: 3,
+          name: 'Magias do Insondável',
+          description:
+            'As magias abaixo são adicionadas à lista de magias de Bruxo para você:\n• 1º círculo: Criar ou Destruir Água, Onda Trovejante\n• 2º círculo: Lufada de Vento, Silêncio\n• 3º círculo: Relâmpago, Nevasca\n• 4º círculo: Controlar Água, Invocar Elemental (apenas água)\n• 5º círculo: Mão de Bigby (aparência de tentáculo), Cone de Frio',
+        },
+        {
+          id: 'bru-ins-3-tentacle',
+          level: 3,
+          name: 'Tentáculo das Profundezas',
+          description:
+            'Você pode invocar magicamente um tentáculo espectral que ataca seus inimigos. Como uma Ação Bônus, você cria um tentáculo de 3 m de comprimento em um ponto que possa ver a até 18 m. O tentáculo dura 1 minuto ou até você usar esta característica para criar outro.\n\nAo criar o tentáculo, você pode fazer um ataque mágico corpo a corpo contra uma criatura a até 3 m dele. Se acertar, o alvo sofre 1d8 de dano Gélido e seu deslocamento é reduzido em 3 m até o início do seu próximo turno. No 10º nível de Bruxo, o dano aumenta para 2d8.\n\nComo uma Ação Bônus no seu turno, você pode mover o tentáculo até 9 m e repetir o ataque. Você pode invocar o tentáculo um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'bru-ins-3-gift',
+          level: 3,
+          name: 'Dádiva do Mar',
+          description:
+            'Você ganha Deslocamento de Natação de 12 m e pode respirar debaixo d’água.',
+        },
+        {
+          id: 'bru-ins-6',
+          level: 6,
+          name: 'Alma Oceânica e Espiral Guardiã',
+          description:
+            'Alma Oceânica: Você ganha Resistência a dano Gélido. Além disso, quando estiver completamente submerso, qualquer criatura que também esteja completamente submersa pode compreender sua fala, e você pode compreender a dela.\n\nEspiral Guardiã: Seu Tentáculo das Profundezas pode defender você e os outros. Quando você ou uma criatura que possa ver sofrer dano enquanto estiver a até 3 m do tentáculo, você pode usar sua Reação para escolher uma dessas criaturas e reduzir o dano sofrido por ela em 1d8. No 10º nível de Bruxo, o dano reduzido aumenta para 2d8.',
+        },
+        {
+          id: 'bru-ins-10',
+          level: 10,
+          name: 'Tentáculos Agarradores',
+          description:
+            'Você aprende a magia Tentáculos Negros de Evard. Ela conta como uma magia de Bruxo para você, mas não entra no seu limite de magias conhecidas. Você também pode conjurá-la uma vez sem gastar um espaço de magia e recupera a capacidade de fazê-lo ao terminar um Descanso Longo.\n\nSempre que conjurar esta magia, a magia do seu patrono o fortalece, concedendo-lhe um número de Pontos de Vida Temporários igual ao seu nível de Bruxo. Além disso, sofrer dano não pode quebrar sua Concentração nessa magia.',
+        },
+        {
+          id: 'bru-ins-14',
+          level: 14,
+          name: 'Mergulho Insondável',
+          description:
+            'Você pode abrir magicamente conduítes temporários para destinos aquáticos. Como uma ação, você pode teleportar a si mesmo e até cinco outras criaturas voluntárias que possa ver a até 9 m. Em meio a um redemoinho de tentáculos, todos desaparecem e reaparecem a até 1,5 km em um corpo d’água que você já tenha visto (ou um lago ou poça dentro de 9 m dele), cada um em um espaço desocupado a até 9 m dos demais.\n\nDepois de usar esta característica, você não pode usá-la novamente até terminar um Descanso Curto ou Longo.',
+        },
+      ],
+    },
+    {
+      id: 'tce-genio',
+      name: 'O Gênio',
+      source: 'tce',
+      summary:
+        'Pacto com um gênio nobre (Dao, Djinni, Efreeti ou Marid) — concede um recipiente extradimensional, poder elemental, voo, refúgio do grupo e Desejo Limitado.',
+      features: [
+        {
+          id: 'bru-gen-3-spells',
+          level: 3,
+          name: 'Magias do Gênio',
+          description:
+            'Escolha o tipo do seu patrono gênio: Dao (terra), Djinni (ar), Efreeti (fogo) ou Marid (água). As magias abaixo são adicionadas à sua lista de Bruxo:\n• Comuns: 1º Detectar o Bem e o Mal; 2º Força Espectral; 3º Criar Comida e Água; 4º Assassino Fantasmagórico; 5º Criação; 9º Desejo.\n• Dao (Terra): 1º Santuário; 2º Crescer Espinhos; 3º Mesclar-se às Rochas; 4º Moldar Rochas; 5º Muralha de Pedra.\n• Djinni (Ar): 1º Onda Trovejante; 2º Lufada de Vento; 3º Muralha de Vento; 4º Invisibilidade Maior; 5º Similaridade.\n• Efreeti (Fogo): 1º Mãos Flamejantes; 2º Raio Ardente; 3º Bola de Fogo; 4º Escudo Ardente; 5º Coluna de Chamas.\n• Marid (Água): 1º Névoa Obscurecente; 2º Turvar; 3º Nevasca; 4º Controlar Água; 5º Cone de Frio.',
+        },
+        {
+          id: 'bru-gen-3-vessel',
+          level: 3,
+          name: 'Recipiente do Gênio',
+          description:
+            'Seu patrono lhe presenteia com um recipiente mágico (objeto Miúdo que serve como Foco de Conjuração, como lâmpada a óleo, urna, anel com compartimento, garrafa rolhada, estatueta oca ou lanterna ornamentada). Enquanto tocar o recipiente, você pode usar:\n• Refúgio Engarrafado: Como uma ação, você desaparece magicamente e entra no recipiente, cujo interior é um espaço extradimensional cilíndrico de 6 m de raio por 6 m de altura, mobiliado com almofadas e mesas baixas em temperatura agradável. Você pode ouvir a área ao redor como se estivesse no espaço do recipiente e permanecer lá por até (2 × Bônus de Proficiência) horas. Você sai mais cedo como Ação Bônus, se morrer ou se o recipiente for destruído (reaparecendo no espaço desocupado mais próximo). Após sair, não pode entrar novamente até terminar um Descanso Longo.\n• Ira do Gênio: Uma vez em cada um dos seus turnos, quando acertar uma jogada de ataque, você pode causar dano extra igual ao seu Bônus de Proficiência. O tipo depende do patrono: Contundente (Dao), Trovejante (Djinni), Ígneo (Efreeti) ou Gélido (Marid).\n\nO recipiente tem CA igual à sua CD de magia e PV iguais ao seu nível de Bruxo + Bônus de Proficiência, sendo imune a Venenoso e Psíquico. Se perdido ou destruído, você pode realizar uma cerimônia de 1 hora para receber um substituto (o antigo se desfaz em pó).\n\nNota D&D 2024: Características legadas de níveis 1–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'bru-gen-6',
+          level: 6,
+          name: 'Dádiva Elemental',
+          description:
+            'Você adquire Resistência a um tipo de dano conforme seu patrono: Contundente (Dao), Trovejante (Djinni), Ígneo (Efreeti) ou Gélido (Marid).\n\nAlém disso, como uma Ação Bônus, você pode conceder a si mesmo Deslocamento de Voo de 9 m por 10 minutos, durante os quais pode pairar. Você pode usar esta Ação Bônus um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.',
+        },
+        {
+          id: 'bru-gen-10',
+          level: 10,
+          name: 'Recipiente Santuário',
+          description:
+            'Quando você entrar no seu Recipiente do Gênio via Refúgio Engarrafado, pode escolher até cinco criaturas voluntárias que possa ver a até 9 m, e elas são trazidas para o recipiente com você. Como uma Ação Bônus, você pode expulsar qualquer número de criaturas do recipiente, e todas são ejetadas se você sair ou se o recipiente for destruído.\n\nAlém disso, qualquer criatura (incluindo você) que permanecer no recipiente por pelo menos 10 minutos ganha o benefício de terminar um Descanso Curto, e qualquer criatura pode adicionar seu Bônus de Proficiência aos PV recuperados ao gastar Dados de Vida durante esse Descanso Curto.',
+        },
+        {
+          id: 'bru-gen-14',
+          level: 14,
+          name: 'Desejo Limitado',
+          description:
+            'Você roga ao seu patrono que lhe conceda um pequeno desejo. Como uma ação, você pode pronunciar seu desejo ao Recipiente do Gênio, solicitando o efeito de uma magia de 6º círculo ou inferior com Tempo de Conjuração de 1 ação. A magia pode ser de qualquer lista de classe e você não precisa atender aos requisitos dela (inclusive Componentes caros); ela simplesmente surte efeito como parte desta ação.\n\nDepois de usar esta característica, você não pode usá-la novamente até terminar 1d4 Descansos Longos.',
+        },
+      ],
+    },
+  ],
+  mago: [
+    {
+      id: 'xge-magia-guerra',
+      name: 'Magia de Guerra',
+      source: 'xge',
+      summary:
+        'Disciplina arcana que mistura Evocação e Abjuração para combate — melhora iniciativa, deflexão arcana, sobrecarga ofensiva e magia durável.',
+      features: [
+        {
+          id: 'mag-mg-3-deflect',
+          level: 3,
+          name: 'Deflexão Arcana e Sagacidade Tática',
+          description:
+            'Deflexão Arcana: Quando for atingido por um ataque ou falhar em uma salvaguarda, você pode usar sua Reação para ganhar um bônus de +2 na sua CA contra aquele ataque ou um bônus de +4 naquela salvaguarda. Ao usar esta característica, você não pode conjurar magias além de truques até o final do seu próximo turno.\n\nSagacidade Tática: Você pode adicionar seu modificador de Inteligência (mínimo de +1) às suas jogadas de Iniciativa.\n\nNota D&D 2024: Características legadas de níveis 2–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'mag-mg-6',
+          level: 6,
+          name: 'Sobrecarga de Poder',
+          description:
+            'Você armazena energia mágica em si mesmo para potencializar suas magias ofensivas. Você pode acumular um número máximo de sobrecargas de poder igual ao seu modificador de Inteligência (mínimo de 1). Sempre que terminar um Descanso Longo, seu total é redefinido para 1. Quando encerrar uma magia com sucesso usando Dissipar Magia ou Contramagia, você ganha 1 sobrecarga.\n\nUma vez por turno, quando causar dano a uma criatura ou objeto com uma magia de Mago, você pode gastar uma sobrecarga para causar dano Energético adicional a um alvo igual à metade do seu nível de Mago.',
+        },
+        {
+          id: 'mag-mg-10',
+          level: 10,
+          name: 'Magia Durável',
+          description:
+            'Enquanto você mantiver Concentração em uma magia, você ganha um bônus de +2 na sua CA e em todas as salvaguardas.',
+        },
+        {
+          id: 'mag-mg-14',
+          level: 14,
+          name: 'Manto Defletor',
+          description:
+            'Quando você usar sua Deflexão Arcana, você pode fazer com que energia mágica irrompa de você. Até três criaturas à sua escolha que você possa ver a até 18 m sofrem cada uma dano Energético igual à metade do seu nível de Mago.',
+        },
+      ],
+    },
+    {
+      id: 'tce-cantar-laminas',
+      name: 'Cantar das Lâminas',
+      source: 'tce',
+      summary:
+        'Tradição élfica de esgrima arcana — combina armadura leve, a postura Canção da Lâmina, Ataque Extra com truque, proteção por espaços de magia e bônus de Inteligência no dano.',
+      features: [
+        {
+          id: 'mag-cl-3-song',
+          level: 3,
+          name: 'Treino em Guerra e Canção e Canção da Lâmina',
+          description:
+            'Treino em Guerra e Canção: Você adquire proficiência com armaduras leves, com um tipo de arma corpo a corpo de uma mão à sua escolha e na perícia Atuação.\n\nCanção da Lâmina: Você pode invocar uma magia élfica chamada Canção da Lâmina, desde que não esteja usando armadura média ou pesada nem escudo. Como uma Ação Bônus, você inicia a Canção da Lâmina por 1 minuto (termina cedo se ficar Incapacitado, vestir armadura média/pesada ou escudo, usar duas mãos para atacar com uma arma ou encerrá-la sem ação). Enquanto ativa:\n• Você ganha bônus na CA igual ao seu modificador de Inteligência (mínimo de +1).\n• Seu deslocamento aumenta em 3 m.\n• Você tem Vantagem em testes de Destreza (Acrobacia).\n• Você ganha bônus em salvaguardas de Constituição para manter Concentração igual ao seu modificador de Inteligência (mínimo de +1).\n\nVocê pode usar esta característica um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos após um Descanso Longo.\n\nNota D&D 2024: Características legadas de níveis 2–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'mag-cl-6',
+          level: 6,
+          name: 'Ataque Extra',
+          description:
+            'Você pode atacar duas vezes, em vez de uma, sempre que realizar a ação Atacar no seu turno. Além disso, você pode conjurar um dos seus truques no lugar de um desses ataques.',
+        },
+        {
+          id: 'mag-cl-10',
+          level: 10,
+          name: 'Canção de Defesa',
+          description:
+            'Enquanto sua Canção da Lâmina estiver ativa, quando você sofrer dano, pode usar sua Reação e gastar um espaço de magia para reduzir esse dano em um valor igual a cinco vezes o círculo do espaço de magia gasto.',
+        },
+        {
+          id: 'mag-cl-14',
+          level: 14,
+          name: 'Canção de Vitória',
+          description:
+            'Você pode adicionar seu modificador de Inteligência (mínimo de +1) ao dano dos seus ataques com arma corpo a corpo enquanto sua Canção da Lâmina estiver ativa.',
+        },
+      ],
+    },
+    {
+      id: 'tce-ordem-escribas',
+      name: 'Ordem dos Escribas',
+      source: 'tce',
+      summary:
+        'Eruditos cujo grimório desperta em consciência — cópia instantânea de magias, troca de tipo de dano, mente manifestada para conjuração à distância e pergaminhos mestres.',
+      features: [
+        {
+          id: 'mag-oe-3-quill',
+          level: 3,
+          name: 'Pena do Mago e Grimório Desperto',
+          description:
+            'Pena do Mago: Como uma Ação Bônus, você pode criar magicamente uma pena Miúda na sua mão livre. Ela não precisa de tinta (cria tinta na cor desejada), reduz para apenas 2 minutos por círculo o tempo necessário para copiar uma magia para o grimório, e pode apagar tudo o que ela escreveu a até 1,5 m ao acenar com ela. A pena desaparece se você criar outra ou morrer.\n\nGrimório Desperto: Seu grimório ganha uma mente própria e concede os seguintes benefícios enquanto você o segurar:\n• Você pode usá-lo como Foco de Conjuração para suas magias de Mago.\n• Quando conjurar uma magia de Mago com espaço de magia, você pode substituir temporariamente o tipo de dano dela por um tipo que apareça em outra magia do seu grimório do mesmo círculo (que será usada como referência arcana).\n• Quando conjurar uma magia de Mago como Ritual, você pode usar o tempo normal de conjuração dela em vez de adicionar 10 minutos. Após usar este benefício, você não pode fazê-lo novamente até terminar um Descanso Longo.\n\nSe necessário, você pode substituir o grimório durante um Descanso Curto usando sua Pena do Mago para inscrever símbolos arcanos em um livro em branco ou mágico, transferindo a mente desperta e as magias (o livro anterior tem suas páginas em branco).\n\nNota D&D 2024: Características legadas de níveis 2–3 entram juntas no nível 3.',
+        },
+        {
+          id: 'mag-oe-6',
+          level: 6,
+          name: 'Mente Manifestada',
+          description:
+            'Como uma Ação Bônus enquanto segura seu Grimório Desperto, você pode fazer a mente dele se manifestar como um objeto espectral Miúdo em um espaço desocupado a até 18 m. Ele é intangível, não ocupa espaço e emite Meia-Luz em 3 m. A mente tem Visão no Escuro de 18 m e compartilha o que vê e ouve com você telepaticamente.\n\nComo uma Ação Bônus, você pode mover a mente espectral até 9 m para um espaço desocupado que possa ver. Ela pode passar por criaturas, mas não por objetos. Ela deixa de se manifestar se ficar a mais de 90 m de você, se alguém conjurar Dissipar Magia contra ela, se o grimório for destruído, se você morrer ou se a dispensar como Ação Bônus.\n\nSempre que você conjurar uma magia de Mago no seu turno, pode conjurá-la como se estivesse no espaço da mente espectral, usando os sentidos dela. Você pode fazer isso um número de vezes por dia igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo. Uma vez invocada, a mente não pode ser manifestada novamente até terminar um Descanso Longo, a menos que você gaste um espaço de magia de qualquer círculo.',
+        },
+        {
+          id: 'mag-oe-10',
+          level: 10,
+          name: 'Mestre Escriba',
+          description:
+            'Sempre que terminar um Descanso Longo, você pode criar um Pergaminho Mágico ao tocar sua Pena do Mago em um papel ou pergaminho em branco e copiar para ele uma magia do seu Grimório Desperto. A magia escolhida deve ser de 1º ou 2º círculo e ter Tempo de Conjuração de 1 ação. Quando você conjurar a magia a partir desse pergaminho, ela é conjurada como se fosse de um círculo superior ao normal (2º para magias de 1º, 3º para magias de 2º). Somente você pode ler e usar esse pergaminho; ele se torna ilegível quando você terminar outro Descanso Longo.\n\nVocê também é adepto na confecção de Pergaminhos Mágicos: o custo em ouro e o tempo necessários para criar um Pergaminho Mágico são reduzidos pela metade.',
+        },
+        {
+          id: 'mag-oe-14',
+          level: 14,
+          name: 'Uno com a Palavra',
+          description:
+            'Sua conexão com seu Grimório Desperto se tornou tão profunda que sua alma está ligada a ele. Enquanto segura o grimório, você tem Vantagem em todos os testes de Inteligência (Arcanismo).\n\nAlém disso, se você sofrer dano enquanto a mente do seu Grimório Desperto estiver manifestada, pode usar sua Reação para dispensar a mente e evitar todo aquele dano. Em vez de você sofrer dano, o grimório absorve a força mágica e 3d6 círculos de magia são temporariamente apagados aleatoriamente do grimório (se não houver magias suficientes, você sofre 1d6 de dano Energético por círculo restante). Você não pode conjurar as magias apagadas, mesmo com pergaminhos ou itens mágicos. Cada magia apagada retorna ao grimório após 1d6 Descansos Longos. Depois de usar esta Reação, você não pode usá-la novamente até terminar um Descanso Longo.',
+        },
+      ],
+    },
+  ],
 };
