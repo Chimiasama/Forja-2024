@@ -5,6 +5,7 @@ import { ARCANE_CLASSES, INVOCACOES_MISTICAS } from './classes/arcane';
 import { AU_2026_SUBCLASSES_BY_CLASS } from './supplements/arcanaUnleashedSubclasses';
 import { COMPENDIUM_SUBCLASSES_BY_CLASS } from './supplements/compendiumSubclasses';
 import { DNDU_SUBCLASSES_BY_CLASS } from './supplements/dnduSubclasses';
+import { FR_2025_SUBCLASSES_BY_CLASS } from './supplements/fr2025Subclasses';
 import { ARTIFICER_CLASS } from './supplements/artificerEfa';
 
 /**
@@ -24,6 +25,7 @@ export const CLASSES: CharacterClass[] = [
       ...(AU_2026_SUBCLASSES_BY_CLASS[cls.id] ?? []),
       ...(COMPENDIUM_SUBCLASSES_BY_CLASS[cls.id] ?? []),
       ...(DNDU_SUBCLASSES_BY_CLASS[cls.id] ?? []),
+      ...(FR_2025_SUBCLASSES_BY_CLASS[cls.id] ?? []),
     ],
   }))
   .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));

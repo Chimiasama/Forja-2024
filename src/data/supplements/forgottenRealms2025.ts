@@ -212,4 +212,20 @@ export const FR_2025_GLOSSARY_ENTRIES: GlossaryEntry[] = [
       'Tarefas típicas (d6): 1. Guarda-costas de dignitário; 2. Batedor para assassinato; 3. Caçando ladrão de engrenagem; 4–6. Sentinelas e patrulhas urbanas.',
     ],
   },
+  {
+    id: 'fr25-conjuracao-circulo',
+    term: 'Conjuração em Círculo — Magia de Faerûn (FR 25)',
+    category: 'Regra',
+    summary:
+      'Permite que múltiplos conjuradores cooperem em uma magia para ampliar alcance, área, duração, segurança, custo material ou Concentração.',
+    details: [
+      'Conjuradores Secundários: Qualquer criatura com Conjuração ou Magia de Pacto a até 9 m do conjurador principal pode contribuir usando a Ação Mágica antes do início do próximo turno do principal (ou a cada turno, mantendo Concentração, em magias de 1 min+). Se falhar, nada ocorre e o espaço/componente não é gasto.',
+      'Ampliar (Augment): Para magias com alcance mínimo de 1,5 m, aumenta o alcance em +300 m por conjurador secundário (máximo +1,5 km).',
+      'Distribuir (Distribute): Divide a Concentração entre o conjurador principal e todos os secundários — a magia permanece ativa enquanto pelo menos um mantiver Concentração.',
+      'Expandir (Expand): Aumenta uma dimensão da área de efeito em +3 m por conjurador secundário (cada secundário gasta um espaço de magia).',
+      'Prolongar (Prolong): Para magias de 1 minuto ou mais, aumenta a duração conforme secundários (cada um gasta espaço de círculo igual ou superior): 1–3 = 1 h | 4–6 = 8 h | 7+ = 24 h.',
+      'Proteger (Safeguard): Cria uma zona segura dentro da área (Cubos de 1,5 m contíguos iguais ao mod. de conjuração + secundários, mín. 1) imune aos efeitos da magia.',
+      'Suplantar (Supplant): Reduz o custo mínimo de um componente material consumido em 50 PO por conjurador secundário (cada um gasta espaço de círculo ≥ magia).',
+    ],
+  },
 ];

@@ -13,6 +13,8 @@ import { COMPENDIUM_EXTRA_FEATS } from './supplements/compendiumFeats';
 import { SCAG_BACKGROUNDS } from './supplements/compendiumBackgrounds';
 import { EFA_SPECIES } from './supplements/eberronSpecies';
 import { FR_2025_GLOSSARY_ENTRIES } from './supplements/forgottenRealms2025';
+import { FR_2025_BACKGROUNDS } from './supplements/fr2025Backgrounds';
+import { FR_2025_FEATS } from './supplements/fr2025Feats';
 import { COMPENDIUM_LEGACY_SPECIES } from './supplements/compendiumSpecies';
 import { DNDU_SPECIES } from './supplements/dnduSpecies';
 import { DNDU_EXTRA_LINEAGES, DNDU_GENASI_SPECIES } from './supplements/dnduSubraces';
@@ -84,7 +86,14 @@ export const COMPENDIUM = {
     if (!extra) return sp;
     return { ...sp, lineages: [...(sp.lineages ?? []), ...extra] };
   }),
-  backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS, ...DNDU_BACKGROUNDS],
+  backgrounds: [
+    ...BACKGROUNDS,
+    ...AU_2026_BACKGROUNDS,
+    ...EFA_BACKGROUNDS,
+    ...SCAG_BACKGROUNDS,
+    ...DNDU_BACKGROUNDS,
+    ...FR_2025_BACKGROUNDS,
+  ],
   classes: CLASSES,
   feats: [
     ...FEATS,
@@ -94,6 +103,7 @@ export const COMPENDIUM = {
     ...EFA_GREATER_DRAGONMARK_FEATS,
     ...COMPENDIUM_EXTRA_FEATS,
     ...DNDU_FEATS,
+    ...FR_2025_FEATS,
   ],
   creatures: CREATURES,
   weapons: WEAPONS,
