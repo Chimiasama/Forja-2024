@@ -16,6 +16,7 @@ import {
   Character,
   CoinKey,
   ComputedCharacter,
+  EquipmentLoadout,
   InventoryItem,
   InventoryItemCategory,
 } from '../types/dnd2024';
@@ -29,6 +30,11 @@ import {
   formatKg,
   roundKg,
 } from '../rules/calculator';
+import {
+  applyEquipmentLoadout,
+  removeInventoryItemClean,
+  spendGpFromCoins,
+} from '../rules/economy';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { matchesSearch } from '../utils/search';
 import {
@@ -99,6 +105,13 @@ export function EquipmentTab({
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [catalogInitialFilter, setCatalogInitialFilter] = useState<'all' | 'armor' | 'shield'>('all');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [purchaseMode, setPurchaseMode] = useState<'buy' | 'free'>('buy');
+  const [pendingRemoveItem, setPendingRemoveItem] = useState<InventoryItem | null>(null);
+  const [loadoutOpen, setLoadoutOpen] = useState(false);
+  const [newLoadoutName, setNewLoadoutName] = useState('');
+  const [newLoadoutPrimary, setNewLoadoutPrimary] = useState('');
+  const [newLoadoutSecondary, setNewLoadoutSecondary] = useState('');
+  const [newLoadoutShield, setNewLoadoutShield] = useState(false);
 
   const ownedArmors = useMemo(() => getOwnedArmors(character), [character]);
   const ownsShield = useMemo(() => hasOwnedShield(character), [character]);
@@ -171,7 +184,34 @@ export function EquipmentTab({
           character.containers[0]?.id ??
           'mochila';
 
+    // Calcula custo total antes de alterar o inventário
+    let totalCostGp = 0;
+    for (const composite of selectedIds) {
+      const [kind, refId] = composite.split(':');
+      if (kind === 'gear') {
+        totalCostGp += COMPENDIUM.gearCatalog.find((x) => x.id === refId)?.costGp ?? 0;
+      } else if (kind === 'weapon') {
+        totalCostGp += COMPENDIUM.weapons.find((x) => x.id === refId)?.costGp ?? 0;
+      } else if (kind === 'armor') {
+        totalCostGp += COMPENDIUM.armors.find((x) => x.id === refId)?.costGp ?? 0;
+      }
+    }
+
+    if (purchaseMode === 'buy' && totalCostGp > 0) {
+      const check = spendGpFromCoins(character.coins, totalCostGp);
+      if (!check.ok) {
+        setTxMessage({ kind: 'err', text: check.error ?? 'Saldo insuficiente para comprar.' });
+        return;
+      }
+    }
+
     onUpdateCharacter((prev) => {
+      let nextCoins = prev.coins;
+      if (purchaseMode === 'buy' && totalCostGp > 0) {
+        const res = spendGpFromCoins(prev.coins, totalCostGp);
+        if (!res.ok) return prev;
+        nextCoins = res.coins;
+      }
       const nextItems = [...prev.inventoryItems];
       for (const composite of selectedIds) {
         const [kind, refId] = composite.split(':');
@@ -225,8 +265,20 @@ export function EquipmentTab({
           });
         }
       }
-      return { ...prev, inventoryItems: nextItems };
+      return { ...prev, inventoryItems: nextItems, coins: nextCoins };
     });
+
+    if (purchaseMode === 'buy' && totalCostGp > 0) {
+      setTxMessage({
+        kind: 'ok',
+        text: `Compra realizada: −${formatGp(totalCostGp)} (${selectedIds.length} ${selectedIds.length === 1 ? 'item' : 'itens'}).`,
+      });
+    } else {
+      setTxMessage({
+        kind: 'ok',
+        text: `${selectedIds.length} ${selectedIds.length === 1 ? 'item adicionado' : 'itens adicionados'} grátis.`,
+      });
+    }
   };
 
   const handleCoinTx = (sign: 1 | -1) => {
@@ -583,6 +635,36 @@ export function EquipmentTab({
           </span>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#EFEDE7] dark:border-[#232A37]">
+          <span className="text-[11px] font-semibold text-[#57534E] dark:text-[#94A3B8]">
+            Ao adicionar do catálogo:
+          </span>
+          <div className="inline-flex rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] p-0.5 bg-[#FAF9F6] dark:bg-[#12161D] text-[11px]">
+            <button
+              type="button"
+              onClick={() => setPurchaseMode('buy')}
+              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
+                purchaseMode === 'buy'
+                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
+                  : 'text-[#57534E] dark:text-[#94A3B8]'
+              }`}
+            >
+              Comprar (descontar PO)
+            </button>
+            <button
+              type="button"
+              onClick={() => setPurchaseMode('free')}
+              className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
+                purchaseMode === 'free'
+                  ? 'bg-[#15803D] dark:bg-[#16A34A] text-white'
+                  : 'text-[#57534E] dark:text-[#94A3B8]'
+              }`}
+            >
+              Adicionar grátis
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <div className="sm:col-span-6 space-y-1">
             <div className="flex items-center justify-between gap-2">
@@ -597,11 +679,11 @@ export function EquipmentTab({
                 }}
                 className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
               >
-                + Adicionar do catálogo
+                + {purchaseMode === 'buy' ? 'Comprar armadura' : 'Adicionar armadura'}
               </button>
             </div>
             <select
-              value={character.equippedArmorId ?? ''}
+              value={equippedArmorOwned ? (character.equippedArmorId ?? '') : ''}
               aria-label="Armadura vestida"
               onChange={(e) =>
                 onUpdateCharacter((p) => ({ ...p, equippedArmorId: e.target.value || undefined }))
@@ -614,25 +696,37 @@ export function EquipmentTab({
                   {a.name} — {a.category} (CA {a.baseAc}, {formatKg(a.weightKg)})
                 </option>
               ))}
-              {armor && !equippedArmorOwned && (
-                <option value={armor.id}>
-                  {armor.name} — fora do inventário (CA {armor.baseAc})
-                </option>
-              )}
             </select>
+            {ownedArmors.length === 0 && (
+              <span className="block text-[10px] text-[#78716C] dark:text-[#64748B]">
+                Nenhuma armadura no inventário. Adicione ou compre para equipar.
+              </span>
+            )}
             {armor && !equippedArmorOwned && (
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateCharacter((p) => ({
-                    ...p,
-                    inventoryItems: ensureArmorInInventory(p, armor.id),
-                  }))
-                }
-                className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
-              >
-                Registrar {armor.name} no inventário
-              </button>
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="text-[#B45309] dark:text-[#FBBF24]">
+                  {armor.name} não está no inventário.
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      inventoryItems: ensureArmorInInventory(p, armor.id),
+                    }))
+                  }
+                  className="font-medium text-[#15803D] dark:text-[#4ADE80] hover:underline cursor-pointer"
+                >
+                  Registrar grátis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateCharacter((p) => ({ ...p, equippedArmorId: undefined }))}
+                  className="font-medium text-[#DC2626] hover:underline cursor-pointer"
+                >
+                  Desequipar
+                </button>
+              </div>
             )}
           </div>
 
@@ -642,46 +736,86 @@ export function EquipmentTab({
             </span>
             <button
               type="button"
-              onClick={() =>
+              disabled={!ownsShield && !character.hasShield}
+              onClick={() => {
+                if (!ownsShield && !character.hasShield) return;
                 onUpdateCharacter((p) => ({
                   ...p,
                   hasShield: !p.hasShield,
-                }))
-              }
+                }));
+              }}
               aria-pressed={character.hasShield}
-              className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+              className={`w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-semibold transition-colors ${
                 character.hasShield
-                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
-                  : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
+                  ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent cursor-pointer'
+                  : ownsShield
+                    ? 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer'
+                    : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#F3F1EC] dark:bg-[#12161D]/50 text-[#A8A29E] dark:text-[#475569] cursor-not-allowed'
               }`}
             >
               <Shield className="w-3.5 h-3.5" />
-              {character.hasShield ? 'Com escudo' : 'Sem escudo'}
+              {character.hasShield ? 'Com escudo' : ownsShield ? 'Equipar escudo' : 'Sem escudo'}
             </button>
             {character.hasShield && !ownsShield ? (
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateCharacter((p) => ({
-                    ...p,
-                    inventoryItems: ensureShieldInInventory(p),
-                  }))
-                }
-                className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
-              >
-                Adicionar ao inventário
-              </button>
+              <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      inventoryItems: ensureShieldInInventory(p),
+                    }))
+                  }
+                  className="font-medium text-[#B45309] dark:text-[#FBBF24] hover:underline cursor-pointer"
+                >
+                  Registrar grátis
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateCharacter((p) => ({ ...p, hasShield: false }))}
+                  className="font-medium text-[#DC2626] hover:underline cursor-pointer"
+                >
+                  Desequipar
+                </button>
+              </div>
             ) : !ownsShield ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setCatalogInitialFilter('shield');
-                  setCatalogOpen(true);
-                }}
-                className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#F87171] hover:underline cursor-pointer"
-              >
-                Comprar escudo no catálogo
-              </button>
+              <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const cost = COMPENDIUM.shieldStats.costGp;
+                    const res = spendGpFromCoins(character.coins, cost);
+                    if (!res.ok) {
+                      setTxMessage({ kind: 'err', text: res.error ?? 'Saldo insuficiente.' });
+                      return;
+                    }
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      coins: res.coins,
+                      hasShield: true,
+                      inventoryItems: ensureShieldInInventory(p),
+                    }));
+                    setTxMessage({ kind: 'ok', text: `Escudo comprado e equipado: −${formatGp(cost)}.` });
+                  }}
+                  className="font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+                >
+                  Comprar ({COMPENDIUM.shieldStats.costGp} PO)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      hasShield: true,
+                      inventoryItems: ensureShieldInInventory(p),
+                    }));
+                    setTxMessage({ kind: 'ok', text: 'Escudo adicionado grátis e equipado.' });
+                  }}
+                  className="font-medium text-[#15803D] dark:text-[#4ADE80] hover:underline cursor-pointer"
+                >
+                  Grátis
+                </button>
+              </div>
             ) : (
               <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
                 Escudo no inventário
@@ -701,6 +835,72 @@ export function EquipmentTab({
               Armas ({character.equippedWeaponIds.length})
             </button>
           </div>
+        </div>
+
+        {/* Grupos de Armas / Loadouts */}
+        <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+              Grupos de Armas (Loadouts)
+            </span>
+            <button
+              type="button"
+              onClick={() => setLoadoutOpen(true)}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+              Novo grupo
+            </button>
+          </div>
+          {(character.loadouts ?? []).length === 0 ? (
+            <p className="text-[11px] text-[#78716C] dark:text-[#64748B]">
+              Crie grupos para alternar rápido entre ex.: <em>Cimitarra + Espada Curta (Ação Bônus)</em> e <em>Espada Longa + Escudo</em>.
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {(character.loadouts ?? []).map((lo) => {
+                const isActive = character.activeLoadoutId === lo.id;
+                const pName = COMPENDIUM.weapons.find((w) => w.id === lo.primaryWeaponId)?.name;
+                const sName = COMPENDIUM.weapons.find((w) => w.id === lo.secondaryWeaponId)?.name;
+                const detail = [pName, sName ? `${sName} (Bônus)` : null, lo.hasShield ? 'Escudo' : null]
+                  .filter(Boolean)
+                  .join(' + ');
+                return (
+                  <div
+                    key={lo.id}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] ${
+                      isActive
+                        ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0]'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onUpdateCharacter((p) => applyEquipmentLoadout(p, lo))}
+                      className="text-left cursor-pointer"
+                    >
+                      <strong className="font-semibold">{lo.name}</strong>
+                      {detail && <span className="opacity-80 ml-1">({detail})</span>}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover grupo ${lo.name}`}
+                      onClick={() =>
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          loadouts: (p.loadouts ?? []).filter((x) => x.id !== lo.id),
+                          activeLoadoutId: p.activeLoadoutId === lo.id ? undefined : p.activeLoadoutId,
+                        }))
+                      }
+                      className="opacity-70 hover:opacity-100 cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {(computed.armorStrengthPenaltyFeet > 0 ||
@@ -1084,12 +1284,7 @@ export function EquipmentTab({
                     <button
                       type="button"
                       aria-label={`Remover ${item.name}`}
-                      onClick={() =>
-                        onUpdateCharacter((p) => ({
-                          ...p,
-                          inventoryItems: p.inventoryItems.filter((it) => it.id !== item.id),
-                        }))
-                      }
+                      onClick={() => setPendingRemoveItem(item)}
                       className="p-1 text-[#57534E] dark:text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1296,6 +1491,210 @@ export function EquipmentTab({
                 className="px-4 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
               >
                 Salvar item
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal de Remoção / Venda de Item */}
+      {pendingRemoveItem && (() => {
+        const totalValue = Math.max(0, (pendingRemoveItem.valueGp || 0) * (pendingRemoveItem.quantity || 1));
+        const halfValue = Math.round(totalValue * 50) / 100;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPendingRemoveItem(null);
+            }}
+          >
+            <div className="w-full max-w-sm bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Remover {pendingRemoveItem.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPendingRemoveItem(null)}
+                  className="p-1 text-[#57534E] dark:text-[#94A3B8] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-5 space-y-2.5 text-xs">
+                <p className="text-[#57534E] dark:text-[#94A3B8]">
+                  Quantidade: <strong>{pendingRemoveItem.quantity}×</strong> · Valor total:{' '}
+                  <strong className="font-mono text-[#1C1917] dark:text-white">{formatGp(totalValue)}</strong>
+                </p>
+                <p className="text-[11px] text-[#78716C] dark:text-[#64748B]">
+                  Se for sua única cópia de armadura ou escudo equipado, ele será desequipado automaticamente.
+                </p>
+                <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUpdateCharacter((p) =>
+                        removeInventoryItemClean(p, pendingRemoveItem.id, { refundRatio: 0 })
+                      );
+                      setTxMessage({ kind: 'ok', text: `${pendingRemoveItem.name} removido sem reembolso.` });
+                      setPendingRemoveItem(null);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C] font-medium cursor-pointer"
+                  >
+                    Remover sem ganhar nada
+                  </button>
+                  {totalValue > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateCharacter((p) =>
+                            removeInventoryItemClean(p, pendingRemoveItem.id, { refundRatio: 0.5 })
+                          );
+                          setTxMessage({ kind: 'ok', text: `Vendido: +${formatGp(halfValue)} (50%).` });
+                          setPendingRemoveItem(null);
+                        }}
+                        className="w-full px-3 py-2 rounded-lg bg-[#B45309] dark:bg-[#D97706] text-white font-medium cursor-pointer"
+                      >
+                        Vender (+{formatGp(halfValue)} · 50%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateCharacter((p) =>
+                            removeInventoryItemClean(p, pendingRemoveItem.id, { refundRatio: 1 })
+                          );
+                          setTxMessage({ kind: 'ok', text: `Reembolsado: +${formatGp(totalValue)} (100%).` });
+                          setPendingRemoveItem(null);
+                        }}
+                        className="w-full px-3 py-2 rounded-lg bg-[#15803D] dark:bg-[#16A34A] text-white font-medium cursor-pointer"
+                      >
+                        Reembolsar valor total (+{formatGp(totalValue)})
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Modal de Grupo de Equipamento (Loadout) */}
+      {loadoutOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLoadoutOpen(false);
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newLoadoutName.trim()) return;
+              const lo: EquipmentLoadout = {
+                id: `lo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                name: newLoadoutName.trim(),
+                primaryWeaponId: newLoadoutPrimary || undefined,
+                secondaryWeaponId: newLoadoutSecondary || undefined,
+                hasShield: newLoadoutShield,
+              };
+              onUpdateCharacter((p) => ({
+                ...applyEquipmentLoadout(p, lo),
+                loadouts: [...(p.loadouts ?? []), lo],
+              }));
+              setNewLoadoutName('');
+              setNewLoadoutPrimary('');
+              setNewLoadoutSecondary('');
+              setNewLoadoutShield(false);
+              setLoadoutOpen(false);
+            }}
+            className="w-full max-w-md bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl overflow-hidden"
+          >
+            <div className="px-5 py-3.5 border-b border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Novo Grupo de Armas (Loadout)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLoadoutOpen(false)}
+                className="p-1 text-[#57534E] dark:text-[#94A3B8] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Nome do grupo</span>
+                <input
+                  type="text"
+                  required
+                  value={newLoadoutName}
+                  onChange={(e) => setNewLoadoutName(e.target.value)}
+                  placeholder="Ex.: Duas Armas (Cimitarra + Curta) ou Espada + Escudo"
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Arma principal (Ação)</span>
+                <select
+                  value={newLoadoutPrimary}
+                  onChange={(e) => setNewLoadoutPrimary(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
+                >
+                  <option value="">Nenhuma</option>
+                  {COMPENDIUM.weapons.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.damageDice} {w.damageType})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[#57534E] dark:text-[#94A3B8]">Arma secundária (Ação Bônus · opcional)</span>
+                <select
+                  value={newLoadoutSecondary}
+                  onChange={(e) => setNewLoadoutSecondary(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
+                >
+                  <option value="">Nenhuma</option>
+                  {COMPENDIUM.weapons.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.damageDice} {w.damageType})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 pt-1 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newLoadoutShield}
+                  disabled={!ownsShield}
+                  onChange={(e) => setNewLoadoutShield(e.target.checked)}
+                  className="accent-[#9B2C2C]"
+                />
+                <span className={!ownsShield ? 'text-[#A8A29E] dark:text-[#475569]' : ''}>
+                  Usar escudo (+2 CA){!ownsShield ? ' — adicione um escudo ao inventário primeiro' : ''}
+                </span>
+              </label>
+            </div>
+            <div className="px-5 py-3.5 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setLoadoutOpen(false)}
+                className="px-4 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
+              >
+                Salvar e ativar
               </button>
             </div>
           </form>

@@ -472,6 +472,8 @@ export interface Character {
   masteryWeaponIds: string[];
   equippedArmorId?: string;
   hasShield: boolean;
+  loadouts?: EquipmentLoadout[];
+  activeLoadoutId?: string;
   containers: InventoryContainer[];
   inventoryItems: InventoryItem[];
   coins: Coins;
@@ -564,6 +566,16 @@ export interface ComputedWeaponAttack {
   masteryDescription: string;
   heavyWeaponDisadvantage?: boolean;
   rageBonusApplied?: number;
+  loadoutRole?: 'primary' | 'secondary';
+  fightingStyleTags?: string[];
+}
+
+export interface EquipmentLoadout {
+  id: string;
+  name: string;
+  primaryWeaponId?: string;
+  secondaryWeaponId?: string;
+  hasShield?: boolean;
 }
 
 export interface MulticlassEntry {

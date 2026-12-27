@@ -16,6 +16,7 @@ import {
   rollDamageExpression,
 } from '../../rules/calculator';
 import { CharacterResource, getMartialArtsDieSides } from '../../rules/resources';
+import { applyEquipmentLoadout } from '../../rules/economy';
 
 export interface SheetCombatTabProps {
   character: Character;
@@ -451,6 +452,31 @@ export function SheetCombatTab({
           </button>
         </div>
 
+        {(character.loadouts ?? []).length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#EFEDE7] dark:border-[#232A37]">
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-[#57534E] dark:text-[#94A3B8] mr-1">
+              Grupos:
+            </span>
+            {(character.loadouts ?? []).map((lo) => {
+              const isActive = character.activeLoadoutId === lo.id;
+              return (
+                <button
+                  key={lo.id}
+                  type="button"
+                  onClick={() => onUpdateCharacter((p) => applyEquipmentLoadout(p, lo))}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                      : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
+                  }`}
+                >
+                  {lo.name}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {computed.weaponAttacks.length === 0 ? (
           <p className="text-xs text-[#57534E] dark:text-[#94A3B8] py-4">
             Nenhuma arma equipada. Clique em "Equipar armas" acima.
@@ -461,15 +487,34 @@ export function SheetCombatTab({
               <div key={atk.weapon.id} className="py-3 space-y-1">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                      {atk.weapon.name}
-                    </p>
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                        {atk.weapon.name}
+                      </p>
+                      {atk.loadoutRole && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#EFEDE7] dark:bg-[#232A37] text-[#57534E] dark:text-[#CBD5E1]">
+                          {atk.loadoutRole === 'secondary' ? 'Ação Bônus' : 'Principal'}
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
                       {atk.damageType}
                       {atk.weapon.properties.length > 0
                         ? ` · ${atk.weapon.properties.join(', ')}`
                         : ''}
                     </p>
+                    {atk.fightingStyleTags && atk.fightingStyleTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {atk.fightingStyleTags.map((tag) => (
+                          <span
+                            key={tag}
+                            className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF5] dark:bg-[#0F2A1E] text-[#15803D] dark:text-[#4ADE80]"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button

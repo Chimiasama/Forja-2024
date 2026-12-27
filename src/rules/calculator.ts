@@ -885,6 +885,15 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const duelingBonus = activeFeats.reduce((sum, f) => sum + (f.grantsDuelingDamageBonus ?? 0), 0);
   const hasArchery = activeFeats.some((f) => f.id === 'arquearia');
   const hasThrownFighting = activeFeats.some((f) => f.id === 'combate-com-armas-de-arremesso');
+  const hasTwoWeaponFighting = activeFeats.some(
+    (f) => f.id === 'combate-com-duas-armas' || f.id === 'duas-armas'
+  );
+  const activeLoadout = character.activeLoadoutId
+    ? (character.loadouts ?? []).find((l) => l.id === character.activeLoadoutId)
+    : undefined;
+  const isDualWielding = Boolean(
+    activeLoadout?.primaryWeaponId && activeLoadout?.secondaryWeaponId
+  );
   const isRaging = barbLvl >= 1 && Boolean(character.activeToggles?.['furia']) && !isHeavyArmor;
   const rageDamageBonus = isRaging
     ? barbLvl >= 16
@@ -919,15 +928,35 @@ export function computeCharacter(character: Character): ComputedCharacter {
         }) ||
           (isMartial && activeFeats.some((f) => f.id === 'treinamento-com-armas-marciais'))
       );
+      const loadoutRole: 'primary' | 'secondary' | undefined = activeLoadout
+        ? activeLoadout.secondaryWeaponId === weapon.id
+          ? 'secondary'
+          : activeLoadout.primaryWeaponId === weapon.id
+            ? 'primary'
+            : undefined
+        : undefined;
+      const fightingStyleTags: string[] = [];
       const archeryBonus = hasArchery && weapon.ranged ? 2 : 0;
+      if (archeryBonus > 0) fightingStyleTags.push('Arquearia (+2 ataque)');
       const attackBonus = abilityModifiers[abilityUsed] + (isProficient ? pb : 0) + archeryBonus - exhaustionPenalty;
+      const isTwoHanded = weapon.properties.includes('Duas Mãos');
       const appliesDueling =
-        duelingBonus > 0 && !weapon.ranged && !weapon.properties.includes('Duas Mãos');
+        duelingBonus > 0 && !weapon.ranged && !isTwoHanded && !isDualWielding;
+      if (appliesDueling) fightingStyleTags.push(`Duelismo (+${duelingBonus} dano)`);
       const appliesThrown =
         hasThrownFighting && weapon.properties.some((p) => p.toLowerCase().includes('arremesso'));
+      if (appliesThrown) fightingStyleTags.push('Arremesso (+2 dano)');
+      const rawAbilityDmg = abilityModifiers[abilityUsed];
+      const baseAbilityDmg =
+        loadoutRole === 'secondary' && !hasTwoWeaponFighting
+          ? Math.min(0, rawAbilityDmg)
+          : rawAbilityDmg;
+      if (loadoutRole === 'secondary' && hasTwoWeaponFighting && rawAbilityDmg > 0) {
+        fightingStyleTags.push(`Duas Armas (+${rawAbilityDmg} dano)`);
+      }
       const rageBonusApplied = !weapon.ranged && abilityUsed === 'str' ? rageDamageBonus : 0;
       const damageBonus =
-        abilityModifiers[abilityUsed] +
+        baseAbilityDmg +
         (appliesDueling ? duelingBonus : 0) +
         (appliesThrown ? 2 : 0) +
         rageBonusApplied;
@@ -948,6 +977,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
         masteryDescription: WEAPON_MASTERY_DESCRIPTIONS[weapon.mastery],
         heavyWeaponDisadvantage,
         rageBonusApplied: rageBonusApplied > 0 ? rageBonusApplied : undefined,
+        loadoutRole,
+        fightingStyleTags: fightingStyleTags.length > 0 ? fightingStyleTags : undefined,
       };
     });
 
