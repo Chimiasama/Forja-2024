@@ -121,6 +121,15 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 9, spells: ['Curar Ferimentos em Massa', 'Restauração Maior'] },
     ],
   },
+  'au-dominio-arcano': {
+    sourceLabel: 'Domínio Arcano (AU 26)',
+    byLevel: [
+      { level: 3, spells: ['Detectar Magia', 'Mísseis Mágicos', 'Arma Mágica', 'Aura Mágica de Nystul'] },
+      { level: 5, spells: ['Contramagia', 'Dissipar Magia'] },
+      { level: 7, spells: ['Olho Arcano', 'Arca Secreta de Leomund'] },
+      { level: 9, spells: ['Mão de Bigby', 'Círculo de Teleporte'] },
+    ],
+  },
 
   // === Druida ===
   'circulo-das-estrelas': {
