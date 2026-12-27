@@ -37,3 +37,39 @@ jobs:
 
       - name: Production build (Vite + PWA)
         run: npm run build
+
+  e2e:
+    name: Testes E2E (Playwright · Desktop & Mobile)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps --no-save --no-package-lock
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Production build (Vite + PWA)
+        run: npm run build
+
+      - name: Run E2E tests (Desktop & Mobile)
+        run: npm run test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
