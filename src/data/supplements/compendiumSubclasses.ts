@@ -1156,4 +1156,316 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
       ],
     },
   ],
+  paladino: [
+    {
+      id: 'scag-juramento-coroa',
+      name: 'Juramento da Coroa',
+      source: 'scag',
+      summary:
+        'Consagrado aos ideais da civilização e das leis justas, prendendo inimigos em combate, curando aliados feridos e absorvendo dano pelos companheiros.',
+      features: [
+        {
+          id: 'pal-cr-3-spells',
+          level: 3,
+          name: 'Magias do Juramento',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Comando, Duelo Compelido\n• Nível 5: Vínculo de Proteção, Zona da Verdade\n• Nível 9: Aura de Vitalidade, Guardiões Espirituais\n• Nível 13: Banimento, Defensor da Fé\n• Nível 17: Círculo de Poder, Missão',
+        },
+        {
+          id: 'pal-cr-3-channel',
+          level: 3,
+          name: 'Canalizar Divindade',
+          description:
+            '• Desafio do Campeão: Cada criatura à sua escolha que possa ver a até 9 m deve passar em uma salvaguarda de Sabedoria ou não poderá se mover voluntariamente para mais de 9 m de você (termina se você ficar Incapacitado, morrer ou a criatura for movida para além de 9 m).\n• Virar a Maré: Como Ação Bônus, cada criatura à sua escolha que possa ouvi-lo a até 9 m recupera Pontos de Vida iguais a 1d6 + seu modificador de Carisma (mínimo 1), se tiver metade ou menos dos PV máximos.',
+        },
+        {
+          id: 'pal-cr-7',
+          level: 7,
+          name: 'Fidelidade Divina',
+          description:
+            'Quando uma criatura a até 1,5 m de você sofrer dano, você pode usar sua Reação para substituir magicamente a saúde dela pela sua: ela não sofre o dano e você o sofre no lugar (esse dano não pode ser reduzido nem prevenido de forma alguma).',
+        },
+        {
+          id: 'pal-cr-15',
+          level: 15,
+          name: 'Espírito Inflexível',
+          description:
+            'Você tem Vantagem em salvaguardas para evitar ficar Paralisado ou Atordoado.',
+        },
+        {
+          id: 'pal-cr-20',
+          level: 20,
+          name: 'Campeão Exaltado',
+          description:
+            'Como uma ação, por 1 hora (ou até ficar Incapacitado ou morrer):\n• Resistência a danos Contundente, Perfurante e Cortante de armas não mágicas.\n• Seus aliados a até 9 m têm Vantagem em salvaguardas contra a morte.\n• Você e seus aliados a até 9 m têm Vantagem em salvaguardas de Sabedoria.\n\nRecuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'xge-juramento-conquista',
+      name: 'Juramento da Conquista',
+      source: 'xge',
+      summary:
+        'Cavaleiros tiranos que esmagam o caos por meio do medo, paralisando inimigos Amedrontados dentro de sua aura.',
+      features: [
+        {
+          id: 'pal-cq-3-spells',
+          level: 3,
+          name: 'Magias do Juramento',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Armadura de Agathys, Comando\n• Nível 5: Paralisar Pessoa, Arma Espiritual\n• Nível 9: Rogar Maldição, Medo\n• Nível 13: Dominar Fera, Pele-Rocha\n• Nível 17: Névoa Mortal, Dominar Pessoa',
+        },
+        {
+          id: 'pal-cq-3-channel',
+          level: 3,
+          name: 'Canalizar Divindade',
+          description:
+            '• Presença Conquistadora: Como uma ação, cada criatura à sua escolha que possa ver a até 9 m deve passar em uma salvaguarda de Sabedoria ou ficará Amedrontada de você por 1 minuto (repete a salvaguarda ao final de cada turno).\n• Golpe Guiado: Ao fazer uma jogada de ataque, ganhe +10 de bônus na rolagem (decidido após ver o resultado, antes do Mestre informar se acertou).',
+        },
+        {
+          id: 'pal-cq-7',
+          level: 7,
+          name: 'Aura da Conquista',
+          description:
+            'Enquanto não estiver Incapacitado, você emana uma aura ameaçadora de 3 m (9 m no nível 18; bloqueada por cobertura total). Uma criatura Amedrontada de você tem seu Deslocamento reduzido a 0 enquanto estiver na aura e sofre dano Psíquico igual à metade do seu nível de Paladino se iniciar o turno lá.',
+        },
+        {
+          id: 'pal-cq-15',
+          level: 15,
+          name: 'Repreensão Desdenhosa',
+          description:
+            'Sempre que uma criatura o atingir com um ataque (e você não estiver Incapacitado), ela sofre dano Psíquico igual ao seu modificador de Carisma (mínimo 1).',
+        },
+        {
+          id: 'pal-cq-20',
+          level: 20,
+          name: 'Conquistador Invencível',
+          description:
+            'Como uma ação, por 1 minuto:\n• Resistência a todos os danos.\n• Ao executar a ação Atacar no seu turno, pode fazer um ataque adicional como parte da mesma ação.\n• Seus ataques corpo a corpo com arma causam acerto crítico com 19 ou 20 no d20.\n\nRecuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'xge-juramento-redencao',
+      name: 'Juramento da Redenção',
+      source: 'xge',
+      summary:
+        'Usa a violência apenas como último recurso, redirecionando o dano sofrido por aliados e repreendendo agressores com luz radiante.',
+      features: [
+        {
+          id: 'pal-rd-3-spells',
+          level: 3,
+          name: 'Magias do Juramento',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Santuário, Sono\n• Nível 5: Acalmar Emoções, Paralisar Pessoa\n• Nível 9: Contramagia, Padrão Hipnótico\n• Nível 13: Esfera Resiliente de Otiluke, Pele-Rocha\n• Nível 17: Paralisar Monstro, Muralha de Energia',
+        },
+        {
+          id: 'pal-rd-3-channel',
+          level: 3,
+          name: 'Canalizar Divindade',
+          description:
+            '• Emissário da Paz: Como Ação Bônus, conceda a si mesmo +5 de bônus em testes de Carisma (Persuasão) pelos próximos 10 minutos.\n• Repreender os Violentos: Imediatamente após um atacante a até 9 m causar dano com um ataque contra outra criatura (que não você), use sua Reação para forçá-lo a fazer salvaguarda de Sabedoria. Em falha, sofre dano Radiante igual ao dano que acabou de causar (ou metade em sucesso).',
+        },
+        {
+          id: 'pal-rd-7',
+          level: 7,
+          name: 'Aura do Guardião',
+          description:
+            'Quando uma criatura a até 3 m (9 m no nível 18) sofrer dano, use sua Reação para assumir magicamente todo esse dano no lugar dela (sem transferir outros efeitos; o dano não pode ser reduzido de forma alguma).',
+        },
+        {
+          id: 'pal-rd-15',
+          level: 15,
+          name: 'Espírito Protetor',
+          description:
+            'Você recupera Pontos de Vida iguais a 1d6 + metade do seu nível de Paladino se terminar seu turno em combate com menos da metade dos seus PV restantes (sem estar Incapacitado).',
+        },
+        {
+          id: 'pal-rd-20',
+          level: 20,
+          name: 'Emissário da Redenção',
+          description:
+            '• Você tem Resistência a todo dano causado por outras criaturas (ataques, magias e outros efeitos).\n• Sempre que uma criatura o atingir com um ataque, ela sofre dano Radiante igual à metade do dano que você sofrer.\n\nSe você atacar uma criatura, conjurar uma magia nela ou lhe causar dano por outro meio além desta característica, nenhum dos benefícios funciona contra ela até você completar um Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'tce-juramento-sentinelas',
+      name: 'Juramento das Sentinelas',
+      source: 'tce',
+      summary:
+        'Vigilantes contra ameaças extraplanares que fortalecem salvaguardas mentais, expulsam criaturas de outros planos e dão bônus de Iniciativa à aura.',
+      features: [
+        {
+          id: 'pal-sn-3-spells',
+          level: 3,
+          name: 'Magias do Juramento',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Alarme, Detectar Magia\n• Nível 5: Raio Lunar, Ver o Invisível\n• Nível 9: Contramagia, Indetectável\n• Nível 13: Aura de Pureza, Banimento\n• Nível 17: Paralisar Monstro, Vidência',
+        },
+        {
+          id: 'pal-sn-3-channel',
+          level: 3,
+          name: 'Canalizar Divindade',
+          description:
+            '• Vontade da Sentinela: Como uma ação, escolha criaturas que possa ver a até 9 m (até seu modificador de Carisma, mínimo 1). Por 1 minuto, você e elas têm Vantagem em salvaguardas de Inteligência, Sabedoria e Carisma.\n• Abjurar o Extraplanar: Como uma ação, apresente seu símbolo sagrado. Cada aberração, celestial, elemental, feérico ou ínfero a até 9 m que possa ouvi-lo deve passar em salvaguarda de Sabedoria ou ficará Expulso por 1 minuto (ou até sofrer dano).',
+        },
+        {
+          id: 'pal-sn-7',
+          level: 7,
+          name: 'Aura da Sentinela',
+          description:
+            'Enquanto não estiver Incapacitado, quando você e qualquer criatura à sua escolha a até 3 m (9 m no nível 18) rolarem Iniciativa, todos recebem um bônus igual ao seu Bônus de Proficiência.',
+        },
+        {
+          id: 'pal-sn-15',
+          level: 15,
+          name: 'Repreensão Vigilante',
+          description:
+            'Sempre que você ou uma criatura que possa ver a até 9 m obtiver sucesso em uma salvaguarda de Inteligência, Sabedoria ou Carisma, use sua Reação para causar 2d8 + seu modificador de Carisma de dano Energético à criatura que forçou a salvaguarda.',
+        },
+        {
+          id: 'pal-sn-20',
+          level: 20,
+          name: 'Baluarte Mortal',
+          description:
+            'Como Ação Bônus, por 1 minuto:\n• Visão Verdadeira com alcance de 36 m.\n• Vantagem em jogadas de ataque contra aberrações, celestiais, elementais, feéricos e ínferos.\n• Ao atingir e causar dano a uma criatura, pode forçá-la a fazer salvaguarda de Carisma contra sua CD de magia ou ser banida magicamente para seu plano natal (se passar, fica imune a este efeito por 24 h).\n\nRecuperável após Descanso Longo ou gastando um espaço de magia de 5º círculo.',
+        },
+      ],
+    },
+  ],
+  guardiao: [
+    {
+      id: 'xge-andarilho-horizonte',
+      name: 'Andarilho do Horizonte',
+      source: 'xge',
+      summary:
+        'Guardião planar que detecta portais, converte dano em Energético, atravessa o Plano Etéreo e teleporta antes de cada ataque.',
+      features: [
+        {
+          id: 'gua-ah-3-spells',
+          level: 3,
+          name: 'Magia do Andarilho do Horizonte',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Proteção Contra o Bem e o Mal\n• Nível 5: Passo Nebuloso\n• Nível 9: Celeridade\n• Nível 13: Banimento\n• Nível 17: Círculo de Teleporte',
+        },
+        {
+          id: 'gua-ah-3-portal',
+          level: 3,
+          name: 'Detectar Portal e Guerreiro Planar',
+          description:
+            'Detectar Portal: Como uma ação, detecte a distância e direção do portal planar mais próximo a até 1,6 km (recuperável em Descanso Curto ou Longo).\n\nGuerreiro Planar: Como Ação Bônus, escolha uma criatura que possa ver a até 9 m. Na próxima vez que atingi-la com arma neste turno, todo o dano vira Energético e o alvo sofre +1d8 de dano Energético extra (aumenta para +2d8 no nível 11).',
+        },
+        {
+          id: 'gua-ah-7',
+          level: 7,
+          name: 'Passo Etéreo',
+          description:
+            'Como Ação Bônus, conjure Forma Etérea sem gastar espaço de magia (termina no final do turno atual). Recuperável em Descanso Curto ou Longo.',
+        },
+        {
+          id: 'gua-ah-11',
+          level: 11,
+          name: 'Golpe Distante',
+          description:
+            'Ao executar a ação Atacar, você pode se teleportar até 3 m antes de cada ataque para um espaço desocupado que possa ver. Se atacar pelo menos duas criaturas diferentes com a ação, pode fazer um ataque adicional contra uma terceira criatura.',
+        },
+        {
+          id: 'gua-ah-15',
+          level: 15,
+          name: 'Defesa Espectral',
+          description:
+            'Quando você sofrer dano de um ataque, use sua Reação para receber Resistência a todo o dano daquele ataque neste turno.',
+        },
+      ],
+    },
+    {
+      id: 'xge-matador-monstros',
+      name: 'Matador de Monstros',
+      source: 'xge',
+      summary:
+        'Caçador especializado em monstros noturnos e conjuradores, identificando resistências/vulnerabilidades e anulando magias.',
+      features: [
+        {
+          id: 'gua-mm-3-spells',
+          level: 3,
+          name: 'Magia do Matador de Monstros',
+          description:
+            'Magias sempre preparadas:\n• Nível 3: Proteção Contra o Bem e o Mal\n• Nível 5: Zona da Verdade\n• Nível 9: Círculo Mágico\n• Nível 13: Banimento\n• Nível 17: Paralisar Monstro',
+        },
+        {
+          id: 'gua-mm-3-sense',
+          level: 3,
+          name: 'Sentido do Caçador e Presa do Matador',
+          description:
+            'Sentido do Caçador: Como uma ação, escolha uma criatura a até 18 m e descubra imediatamente quaisquer imunidades, resistências ou vulnerabilidades a dano (se protegida contra adivinhação, parece não ter nenhuma). Usos iguais ao modificador de Sabedoria (mínimo 1), recuperados em Descanso Longo.\n\nPresa do Matador: Como Ação Bônus, designe uma criatura a até 18 m. Na primeira vez em cada turno que atingi-la com arma, ela sofre 1d6 de dano extra. Dura até Descanso Curto/Longo ou até marcar outra criatura.',
+        },
+        {
+          id: 'gua-mm-7',
+          level: 7,
+          name: 'Defesa Sobrenatural',
+          description:
+            'Sempre que o alvo da sua Presa do Matador forçá-lo a fazer uma salvaguarda ou quando você fizer um teste de atributo para escapar do agarrão dele, adicione 1d6 à rolagem.',
+        },
+        {
+          id: 'gua-mm-11',
+          level: 11,
+          name: 'Nêmesis dos Conjuradores',
+          description:
+            'Quando você vir uma criatura conjurando uma magia ou se teleportando a até 18 m, use sua Reação para tentar frustrá-la. Ela deve passar em salvaguarda de Sabedoria contra sua CD de magia ou a magia/teleporte falha e é desperdiçado. Recuperável em Descanso Curto ou Longo.',
+        },
+        {
+          id: 'gua-mm-15',
+          level: 15,
+          name: 'Contra-Ataque do Matador',
+          description:
+            'Se o alvo da sua Presa do Matador forçá-lo a fazer uma salvaguarda, use sua Reação para fazer um ataque com arma contra ele imediatamente antes da salvaguarda. Se acertar, você passa automaticamente na salvaguarda além dos efeitos normais do ataque.',
+        },
+      ],
+    },
+    {
+      id: 'tce-guardiao-enxame',
+      name: 'Guardião do Enxame',
+      source: 'tce',
+      summary:
+        'Vinculado a um enxame de espíritos da natureza (insetos, pixies, pássaros ou galhos) que auxiliam ataques, movem inimigos e concedem voo.',
+      features: [
+        {
+          id: 'gua-ge-3-spells',
+          level: 3,
+          name: 'Magia do Guardião do Enxame',
+          description:
+            'Você aprende o truque Mãos Mágicas (assume a forma do enxame) e as magias sempre preparadas:\n• Nível 3: Fogo das Fadas\n• Nível 5: Teia\n• Nível 9: Forma Gasosa\n• Nível 13: Olho Arcano\n• Nível 17: Praga de Insetos',
+        },
+        {
+          id: 'gua-ge-3-swarm',
+          level: 3,
+          name: 'Enxame Reunido',
+          description:
+            'Um enxame intangível de espíritos da natureza permanece no seu espaço. Uma vez em cada um dos seus turnos, imediatamente após atingir uma criatura com um ataque, escolha um efeito:\n• O alvo sofre 1d6 pontos de dano Perfurante do enxame (1d8 no nível 11).\n• O alvo faz salvaguarda de Força contra sua CD de magia ou é movido até 4,5 m horizontalmente para onde você escolher (no nível 11 também pode derrubá-lo Caído).\n• Você é movido pelo enxame 1,5 m horizontalmente para onde escolher (no nível 11 também recebe Meia Cobertura até o início do próximo turno).',
+        },
+        {
+          id: 'gua-ge-7',
+          level: 7,
+          name: 'Maré Contorcida',
+          description:
+            'Como Ação Bônus, receba Deslocamento de Voo de 3 m (pairar) por 1 minuto (ou até ficar Incapacitado). Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'gua-ge-11',
+          level: 11,
+          name: 'Enxame Poderoso',
+          description:
+            'O dano de Enxame Reunido aumenta para 1d8; criaturas que falhem ao serem movidas podem ficar Caídas; e quando o enxame move você, concede Meia Cobertura até o início do seu próximo turno.',
+        },
+        {
+          id: 'gua-ge-15',
+          level: 15,
+          name: 'Dispersão do Enxame',
+          description:
+            'Quando sofrer dano, use sua Reação para receber Resistência a esse dano, desaparecer no seu enxame e se teleportar até 9 m para um espaço desocupado que possa ver. Usos iguais ao seu Bônus de Proficiência, recuperados em Descanso Longo.',
+        },
+      ],
+    },
+  ],
 };

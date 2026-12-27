@@ -386,6 +386,80 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 9, spells: ['Coluna de Chamas', 'Curar Ferimentos em Massa'] },
     ],
   },
+
+  // === Paladino (SCAG / XGE / TCE) ===
+  'scag-juramento-coroa': {
+    sourceLabel: 'Juramento da Coroa (SCAG)',
+    byLevel: [
+      { level: 3, spells: ['Comando', 'Duelo Compelido'] },
+      { level: 5, spells: ['Vínculo de Proteção', 'Zona da Verdade'] },
+      { level: 9, spells: ['Aura de Vitalidade', 'Guardiões Espirituais'] },
+      { level: 13, spells: ['Banimento', 'Defensor da Fé'] },
+      { level: 17, spells: ['Círculo de Poder', 'Missão'] },
+    ],
+  },
+  'xge-juramento-conquista': {
+    sourceLabel: 'Juramento da Conquista (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Armadura de Agathys', 'Comando'] },
+      { level: 5, spells: ['Paralisar Pessoa', 'Arma Espiritual'] },
+      { level: 9, spells: ['Rogar Maldição', 'Medo'] },
+      { level: 13, spells: ['Dominar Fera', 'Pele-Rocha'] },
+      { level: 17, spells: ['Névoa Mortal', 'Dominar Pessoa'] },
+    ],
+  },
+  'xge-juramento-redencao': {
+    sourceLabel: 'Juramento da Redenção (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Santuário', 'Sono'] },
+      { level: 5, spells: ['Acalmar Emoções', 'Paralisar Pessoa'] },
+      { level: 9, spells: ['Contramagia', 'Padrão Hipnótico'] },
+      { level: 13, spells: ['Esfera Resiliente de Otiluke', 'Pele-Rocha'] },
+      { level: 17, spells: ['Paralisar Monstro', 'Muralha de Energia'] },
+    ],
+  },
+  'tce-juramento-sentinelas': {
+    sourceLabel: 'Juramento das Sentinelas (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Alarme', 'Detectar Magia'] },
+      { level: 5, spells: ['Raio Lunar', 'Ver o Invisível'] },
+      { level: 9, spells: ['Contramagia', 'Indetectável'] },
+      { level: 13, spells: ['Aura de Pureza', 'Banimento'] },
+      { level: 17, spells: ['Paralisar Monstro', 'Vidência'] },
+    ],
+  },
+
+  // === Guardião (XGE / TCE) ===
+  'xge-andarilho-horizonte': {
+    sourceLabel: 'Andarilho do Horizonte (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Proteção Contra o Bem e o Mal'] },
+      { level: 5, spells: ['Passo Nebuloso'] },
+      { level: 9, spells: ['Celeridade'] },
+      { level: 13, spells: ['Banimento'] },
+      { level: 17, spells: ['Círculo de Teleporte'] },
+    ],
+  },
+  'xge-matador-monstros': {
+    sourceLabel: 'Matador de Monstros (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Proteção Contra o Bem e o Mal'] },
+      { level: 5, spells: ['Zona da Verdade'] },
+      { level: 9, spells: ['Círculo Mágico'] },
+      { level: 13, spells: ['Banimento'] },
+      { level: 17, spells: ['Paralisar Monstro'] },
+    ],
+  },
+  'tce-guardiao-enxame': {
+    sourceLabel: 'Guardião do Enxame (TCE)',
+    byLevel: [
+      { level: 3, spells: ['Mãos Mágicas', 'Fogo das Fadas'] },
+      { level: 5, spells: ['Teia'] },
+      { level: 9, spells: ['Forma Gasosa'] },
+      { level: 13, spells: ['Olho Arcano'] },
+      { level: 17, spells: ['Praga de Insetos'] },
+    ],
+  },
 };
 
 export interface ResolvedAutoSpell {

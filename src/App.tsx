@@ -24,6 +24,7 @@ import {
 import { RosterView } from './components/RosterView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
+import { ImageLightbox } from './components/ImageLightbox';
 import heroWatermark from './assets/images/hero_grimoire_desk_1798228274371.jpg';
 
 const PlannerWorkspace = lazy(() =>
@@ -86,6 +87,7 @@ export default function App() {
   const [view, setView] = useState<ViewId>('roster');
   const [initialIssueId, setInitialIssueId] = useState<string | null>(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [iconLightboxOpen, setIconLightboxOpen] = useState(false);
   const [deletedToast, setDeletedToast] = useState<{ character: Character; index: number } | null>(
     null
   );
@@ -389,12 +391,14 @@ export default function App() {
           <div className="w-full px-4 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-4">
             <button
               type="button"
-              onClick={() => setView('roster')}
-              className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setIconLightboxOpen(true)}
+              title="Toque para ampliar o ícone do Forja 2024"
+              aria-label="Ampliar ícone do Forja 2024"
+              className="flex items-center gap-2 font-display text-2xl font-bold tracking-tight text-[#1C1917] dark:text-[#F8FAFC] whitespace-nowrap shrink-0 cursor-zoom-in"
             >
               <img
                 src="./pwa-192x192.png"
-                alt=""
+                alt="Ícone do Forja 2024"
                 className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg shadow-sm ring-1 ring-black/10 dark:ring-white/10"
               />
               <span>Forja 2024</span>
@@ -774,6 +778,14 @@ export default function App() {
         open={globalSearchOpen}
         onClose={() => setGlobalSearchOpen(false)}
         onNavigate={(targetView) => setView(targetView)}
+      />
+
+      <ImageLightbox
+        open={iconLightboxOpen}
+        src="./pwa-512x512.png"
+        title="Forja 2024"
+        subtitle="Ícone oficial do aplicativo"
+        onClose={() => setIconLightboxOpen(false)}
       />
 
       <OfflineIndicator />
