@@ -17,7 +17,17 @@ export type NameSpeciesFilter =
   | 'efa-kalashtar'
   | 'efa-khoravar'
   | 'efa-transmorfo'
-  | 'efa-forjado-belico';
+  | 'efa-forjado-belico'
+  | 'vgtm-firbolg'
+  | 'vgtm-kenku'
+  | 'vgtm-povo-lagarto'
+  | 'vgtm-tabaxi'
+  | 'vgtm-tritao'
+  | 'vgtm-bugbear'
+  | 'vgtm-goblin'
+  | 'vgtm-hobgoblin'
+  | 'vgtm-kobold'
+  | 'mtof-gith';
 
 export type NameTheme =
   | 'qualquer'
@@ -89,6 +99,16 @@ export const NAME_SPECIES_OPTIONS: { id: NameSpeciesFilter; label: string }[] = 
   { id: 'efa-khoravar', label: 'Khoravar (EFA)' },
   { id: 'efa-transmorfo', label: 'Transmorfo (EFA)' },
   { id: 'efa-forjado-belico', label: 'Forjado Bélico (EFA)' },
+  { id: 'vgtm-firbolg', label: 'Firbolg (VGtM)' },
+  { id: 'vgtm-kenku', label: 'Kenku (VGtM)' },
+  { id: 'vgtm-povo-lagarto', label: 'Povo-Lagarto (VGtM)' },
+  { id: 'vgtm-tabaxi', label: 'Tabaxi (VGtM)' },
+  { id: 'vgtm-tritao', label: 'Tritão (VGtM)' },
+  { id: 'vgtm-bugbear', label: 'Bugbear (VGtM)' },
+  { id: 'vgtm-goblin', label: 'Goblin (VGtM)' },
+  { id: 'vgtm-hobgoblin', label: 'Hobgoblin (VGtM)' },
+  { id: 'vgtm-kobold', label: 'Kobold (VGtM)' },
+  { id: 'mtof-gith', label: 'Gith (MToF)' },
 ];
 
 export const NAME_THEME_OPTIONS: { id: NameTheme; label: string }[] = [
@@ -498,6 +518,206 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
       'da Última-Linha', 'de Bronce', 'de Ferro-Negro', 'Escudo-Vigilante', 'Fio-de-Prata',
       'Lança-Firme', 'Mão-de-Pedra', 'Núcleo-Firme', 'Passo-de-Ferro', 'Placa-Antiga',
       'Voz-de-Latão',
+    ],
+  },
+  'vgtm-firbolg': {
+    label: 'Firbolg',
+    masculino: [
+      'Aeron', 'Bramar', 'Cador', 'Dainor', 'Ealdor', 'Faelar', 'Garran', 'Haldor', 'Ivarn', 'Kaelorn',
+      'Lornan', 'Maelor', 'Neran', 'Orinor', 'Peldar', 'Raelen', 'Soran', 'Tarnor', 'Ulfar', 'Vaelorn',
+    ],
+    feminino: [
+      'Aelwen', 'Briara', 'Caela', 'Dahlia', 'Eirwen', 'Fiora', 'Gwenn', 'Haelia', 'Ilyra', 'Kaelin',
+      'Liora', 'Mirel', 'Nerina', 'Orla', 'Phaedra', 'Rhian', 'Seren', 'Thalia', 'Vaelis', 'Ysolde',
+    ],
+    neutro: [
+      'Alden', 'Bramble', 'Cedar', 'Druin', 'Elden', 'Fennel', 'Grove', 'Hazel', 'Juniper', 'Linden',
+      'Moss', 'Oak', 'Rowan', 'Sage', 'Sorrel', 'Thorn', 'Willow', 'Yarrow',
+    ],
+    sobrenomes: [
+      'Casca-de-Carvalho', 'Coração-de-Musgo', 'da Clareira', 'da Raiz-Antiga', 'Folha-de-Prata',
+      'Guardião-da-Mata', 'Lume-do-Bosque', 'Névoa-Verde', 'Olho-de-Coruja', 'Passo-de-Cervo',
+      'Ramo-Firme', 'Raiz-Profunda', 'Seiva-Clara', 'Sombra-de-Pinho', 'Vento-do-Vale', 'Voz-das-Árvores',
+    ],
+  },
+  'vgtm-kenku': {
+    label: 'Kenku',
+    masculino: [
+      'Bico-Rápido', 'Brocado', 'Chispa', 'Corvo', 'Estalo', 'Ferrugem', 'Fio-de-Prata', 'Grasno', 'Gritar', 'Lágrima',
+      'Machado', 'Naco', 'Pena-Negra', 'Pingo', 'Prego', 'Ralador', 'Risco', 'Sineta', 'Talo', 'Vento-Seco',
+    ],
+    feminino: [
+      'Asa-Leve', 'Brisa', 'Campainha', 'Cinza', 'Corda', 'Ecoa', 'Faísca', 'Flauta', 'Garoa', 'Lixa',
+      'Maré', 'Mola', 'Nuvem', 'Palha', 'Pena-Branca', 'Pluma', 'Rima', 'Sopro', 'Tinta', 'Voz-Fina',
+    ],
+    neutro: [
+      'Apito', 'Badalo', 'Bate-Asa', 'Buzina', 'Caco', 'Click', 'Cravo', 'Eco', 'Estilhaço', 'Fole',
+      'Gota', 'Jato', 'Lacre', 'Pingo', 'Raspão', 'Ruído', 'Silvo', 'Zunido',
+    ],
+    sobrenomes: [
+      'Bico-Afiado', 'Canto-Rouco', 'Chave-Quebrada', 'Copiador', 'da Calha', 'do Telhado',
+      'Eco-de-Bronze', 'Língua-de-Prata', 'Mão-Leve', 'Olho-de-Vidro', 'Passo-Mudo',
+      'Pena-Sombria', 'Pó-de-Tinta', 'Riso-de-Corvo', 'Sombra-Rápida', 'Vela-Apagada',
+    ],
+  },
+  'vgtm-povo-lagarto': {
+    label: 'Povo-Lagarto',
+    masculino: [
+      'Achuak', 'Aryte', 'Baeshra', 'Darastrix', 'Garurt', 'Irhtos', 'Jhank', 'Kepesk', 'Kethend', 'Korth',
+      'Kosj', 'Kothar', 'Litrix', 'Mirik', 'Othokent', 'Sauriv', 'Throden', 'Thurkear', 'Usk', 'Vargach',
+    ],
+    feminino: [
+      'Achuak', 'Draxia', 'Escama', 'Irhta', 'Kala', 'Kepra', 'Ketha', 'Lira', 'Mirka', 'Nethra',
+      'Othra', 'Sauria', 'Sira', 'Throka', 'Uska', 'Valigna', 'Vara', 'Verthica', 'Vutha', 'Vytha',
+    ],
+    neutro: [
+      'Agulha', 'Água-Fria', 'Broto', 'Casco', 'Dente', 'Garra', 'Lama', 'Lança', 'Limo', 'Nuvem',
+      'Olho-Liso', 'Pedra', 'Presa', 'Raiz', 'Risco', 'Sangue-Frio', 'Sol-Seco', 'Vulto',
+    ],
+    sobrenomes: [
+      'Água-Funda', 'Cauda-de-Ferro', 'Crania-Dura', 'Dente-Branco', 'Escama-Verde', 'Fome-Longa',
+      'Garra-Negra', 'Lama-Densa', 'Mandíbula-Firme', 'Olho-de-Âmbar', 'Passo-Silente',
+      'Pele-de-Musgo', 'Presa-Seca', 'Raio-de-Pântano', 'Rio-Escuro', 'Sol-de-Barro',
+    ],
+  },
+  'vgtm-tabaxi': {
+    label: 'Tabaxi',
+    masculino: [
+      'Bico-de-Jade', 'Caminho-Longo', 'Céu-de-Chuva', 'Coração-de-Vento', 'Dente-de-Cobre', 'Eco-da-Mata', 'Estrela-Alta', 'Fio-de-Ouro', 'Garrão', 'Lago-Calmo',
+      'Lume-da-Noite', 'Nuvem-Alta', 'Olho-de-Seda', 'Passo-de-Fumaça', 'Pico-Frio', 'Rio-Rápido', 'Sombra-Leve', 'Sol-Dourado', 'Tigre-Cinza', 'Vento-Sul',
+    ],
+    feminino: [
+      'Alba-de-Prata', 'Brisa-de-Mel', 'Chama-Suave', 'Chuva-Fina', 'Coroa-de-Flores', 'Duna-Clara', 'Estrela-Mansa', 'Flor-de-Brasa', 'Folha-Dourada', 'Gema-Verde',
+      'Lua-Pálida', 'Maré-Doce', 'Névoa-Quente', 'Onda-Leve', 'Pata-Mansa', 'Pérola-Cinza', 'Pluma-de-Sol', 'Rosa-de-Seda', 'Sombra-Fria', 'Voz-de-Sino',
+    ],
+    neutro: [
+      'Âmbar-Claro', 'Brilho-Fugaz', 'Cinza-do-Céu', 'Corda-de-Ouro', 'Eco-Distante', 'Fio-de-Prata', 'Gota-de-Orvalho', 'Horizonte', 'Iris-Verde', 'Luz-de-Vela',
+      'Manta-de-Vento', 'Nó-de-Seda', 'Orvalho', 'Passo-Curto', 'Poeira-Estelar', 'Raio-Suave', 'Trovão-Longe', 'Vento-Livre',
+    ],
+    sobrenomes: [
+      'da Montanha-Alta', 'do Rio-Largo', 'Caça-Nuvem', 'Colecionador', 'Dorme-ao-Sol', 'Escala-Pinho',
+      'Fala-com-Vento', 'Garra-Mansa', 'Guarda-Segredo', 'Olho-Curioso', 'Passo-de-Veludo',
+      'Pula-Telhado', 'Rastro-de-Ouro', 'Ri-no-Escuro', 'Segue-Estrela', 'Vê-no-Escuro',
+    ],
+  },
+  'vgtm-tritao': {
+    label: 'Tritão',
+    masculino: [
+      'Corus', 'Delnis', 'Jhimas', 'Keros', 'Molos', 'Nalos', 'Vodos', 'Zunis', 'Ahlors', 'Benthos',
+      'Caelos', 'Doryn', 'Eryos', 'Galyx', 'Hyros', 'Marnos', 'Nereus', 'Pelag', 'Thalor', 'Veyros',
+    ],
+    feminino: [
+      'Aryn', 'Belthyn', 'Doryn', 'Edryn', 'Feloren', 'Halyn', 'Iryn', 'Kalyn', 'Loryn', 'Melyn',
+      'Nelyn', 'Oryn', 'Pelyn', 'Selyn', 'Shalyn', 'Telyn', 'Vlaryn', 'Yelyn', 'Zelyn', 'Nereia',
+    ],
+    neutro: [
+      'Ahlis', 'Benthin', 'Coral', 'Delfin', 'Elyr', 'Falin', 'Galin', 'Halis', 'Koralis', 'Maris',
+      'Nalis', 'Oris', 'Peloris', 'Salin', 'Talin', 'Thalis', 'Velys', 'Zalis',
+    ],
+    sobrenomes: [
+      'Ahlorsath', 'Benthosath', 'Corallath', 'Dalmorath', 'Maruvaxath', 'Nereusath',
+      'Pelagath', 'Pumanath', 'Salinath', 'Thalassath', 'Ulanath', 'Vuuvaxath',
+      'do Recife-Negro', 'da Fossa-Clara', 'Corrente-Fria', 'Guardião-da-Maré',
+    ],
+  },
+  'vgtm-bugbear': {
+    label: 'Bugbear',
+    masculino: [
+      'Brog', 'Crag', 'Durg', 'Gnar', 'Grak', 'Grog', 'Hrug', 'Karg', 'Krag', 'Krug',
+      'Morg', 'Norg', 'Ruk', 'Skar', 'Slog', 'Thok', 'Torg', 'Ulg', 'Vrag', 'Zog',
+    ],
+    feminino: [
+      'Baga', 'Brogra', 'Dura', 'Gnaa', 'Graka', 'Hruka', 'Karga', 'Kraga', 'Morga', 'Naga',
+      'Raka', 'Skara', 'Sloga', 'Thoka', 'Torga', 'Uga', 'Vaga', 'Vraga', 'Zaga', 'Zora',
+    ],
+    neutro: [
+      'Bag', 'Bork', 'Chomp', 'Druk', 'Gank', 'Glum', 'Grit', 'Grub', 'Hulk', 'Klomp',
+      'Lurk', 'Muck', 'Pelt', 'Runt', 'Snag', 'Stomp', 'Thud', 'Tusk',
+    ],
+    sobrenomes: [
+      'Braço-Longo', 'Cabeça-de-Pedra', 'Dente-Sujo', 'Esmaga-Osso', 'Fome-Eterna', 'Garra-Peluda',
+      'Mão-de-Ferro', 'Olho-Vermelho', 'Passo-Pesado', 'Pelo-de-Cinza', 'Quebra-Escudo',
+      'Riso-Rouco', 'Sombra-Bruta', 'Toca-de-Lama', 'Uivo-Baixo', 'Vulto-da-Caverna',
+    ],
+  },
+  'vgtm-goblin': {
+    label: 'Goblin',
+    masculino: [
+      'Bik', 'Drik', 'Fik', 'Gik', 'Gnak', 'Kik', 'Knik', 'Mik', 'Nik', 'Pik',
+      'Rik', 'Sik', 'Skik', 'Snik', 'Tik', 'Vik', 'Wrik', 'Yik', 'Zik', 'Znak',
+    ],
+    feminino: [
+      'Bika', 'Drika', 'Fika', 'Gika', 'Gnaa', 'Kika', 'Mika', 'Nika', 'Pika', 'Rika',
+      'Sika', 'Skika', 'Snika', 'Tika', 'Vika', 'Wrika', 'Yika', 'Zika', 'Znaa', 'Pip',
+    ],
+    neutro: [
+      'Bip', 'Blit', 'Chik', 'Drip', 'Fizz', 'Glit', 'Jip', 'Klip', 'Nib', 'Pip',
+      'Quip', 'Rip', 'Skrit', 'Snip', 'Tick', 'Twig', 'Zip', 'Zit',
+    ],
+    sobrenomes: [
+      'Bate-Lata', 'Bico-Torto', 'Bolso-Roto', 'Cata-Sucata', 'Dente-de-Lixo', 'Estoura-Pote',
+      'Foge-Rápido', 'Garra-Suja', 'Mão-Rápida', 'Nariz-Fino', 'Olho-de-Fogo',
+      'Pula-Cerca', 'Rato-de-Mina', 'Riso-Agudo', 'Sombra-Curta', 'Tropeça-Pedra',
+    ],
+  },
+  'vgtm-hobgoblin': {
+    label: 'Hobgoblin',
+    masculino: [
+      'Arvok', 'Bralk', 'Darnak', 'Drak', 'Garuk', 'Harak', 'Kardok', 'Khorak', 'Kragok', 'Maruk',
+      'Narkok', 'Orduk', 'Ragnar', 'Sarkok', 'Tarkok', 'Thrak', 'Urdok', 'Varkok', 'Vrak', 'Zarkok',
+    ],
+    feminino: [
+      'Arva', 'Brala', 'Darna', 'Draka', 'Garuka', 'Haraka', 'Karda', 'Khora', 'Kraga', 'Maruka',
+      'Narka', 'Orduka', 'Ragna', 'Sarka', 'Tarka', 'Thraka', 'Urduka', 'Varka', 'Vraka', 'Zarka',
+    ],
+    neutro: [
+      'Arval', 'Bral', 'Darn', 'Drax', 'Gar', 'Har', 'Kard', 'Khor', 'Krag', 'Mar',
+      'Nark', 'Ord', 'Sark', 'Tark', 'Thrax', 'Urd', 'Vark', 'Zark',
+    ],
+    sobrenomes: [
+      'Bandeira-Vermelha', 'Braço-de-Aço', 'Cinturão-de-Ferro', 'Elmo-Negro', 'Escudo-Firme',
+      'Espada-Reta', 'Falange-de-Aço', 'Fiel-ao-Pacto', 'Forja-de-Guerra', 'Lança-de-Ferro',
+      'Linha-de-Frente', 'Mão-de-Ordem', 'Marca-da-Legião', 'Olho-de-Ferro', 'Passo-de-Marcha', 'Punho-Firme',
+    ],
+  },
+  'vgtm-kobold': {
+    label: 'Kobold',
+    masculino: [
+      'Arix', 'Deekin', 'Grix', 'Kip', 'Meepo', 'Nix', 'Orix', 'Pox', 'Quix', 'Rik',
+      'Rix', 'Skrix', 'Snix', 'Tik', 'Trix', 'Vix', 'Wrix', 'Yip', 'Zix', 'Zok',
+    ],
+    feminino: [
+      'Aria', 'Deeka', 'Gria', 'Kipa', 'Meepa', 'Nixa', 'Oria', 'Poxa', 'Quia', 'Rika',
+      'Rixa', 'Skria', 'Snia', 'Tika', 'Tria', 'Vixa', 'Wria', 'Yipa', 'Zixa', 'Zoka',
+    ],
+    neutro: [
+      'Bip', 'Chip', 'Clak', 'Dink', 'Fink', 'Gink', 'Klink', 'Nik', 'Pip', 'Plink',
+      'Skink', 'Snik', 'Tink', 'Yip', 'Zink', 'Zip', 'Zok', 'Zot',
+    ],
+    sobrenomes: [
+      'Armadilha-Fina', 'Brilho-de-Ouro', 'Cava-Túnel', 'Cinza-de-Dragão', 'Dente-Pequeno',
+      'Escama-Rubra', 'Faísca-de-Vela', 'Fio-de-Cobre', 'Garra-Leve', 'Lanterna-Baixa',
+      'Olho-de-Rubi', 'Pó-de-Pedra', 'Presa-de-Prata', 'Rastro-de-Cinza', 'Sombra-de-Cova', 'Vigia-da-Mina',
+    ],
+  },
+  'mtof-gith': {
+    label: 'Gith',
+    masculino: [
+      'Dak', 'Gith', 'Kaar', 'Karr', 'Kez', 'Mek', 'Naar', 'Osk', 'Reth', 'Sar',
+      'Thar', 'Tzun', 'Usk', 'Vaak', 'Vael', 'Vok', 'Xaar', 'Yor', 'Zaar', 'Zerth',
+    ],
+    feminino: [
+      'Adra', 'Bara', 'Cera', 'Daka', 'Githa', 'Kara', 'Keza', 'Meka', 'Nara', 'Oska',
+      'Retha', 'Sara', 'Thara', 'Vaka', 'Vala', 'Voka', 'Xara', 'Yora', 'Zara', 'Zertha',
+    ],
+    neutro: [
+      'Adar', 'Astral', 'Daketh', 'Githal', 'Karith', 'Kezith', 'Limbo', 'Mekal', 'Narith', 'Oskal',
+      'Rethal', 'Sarith', 'Tharal', 'Vakal', 'Valeth', 'Vokal', 'Xarith', 'Zarith',
+    ],
+    sobrenomes: [
+      'de Tu’narath', 'da Lâmina-Prata', 'do Plano-Astral', 'do Limbo', 'Mente-de-Aço',
+      'Alma-Livre', 'Caça-Ilitide', 'Caminho-de-Zerthimon', 'Eco-do-Vazio', 'Estrela-Pálida',
+      'Fio-Psiônico', 'Gume-Astral', 'Luz-de-Vlaakith', 'Orbe-Mental', 'Passo-Planar', 'Voz-Silente',
     ],
   },
 };
