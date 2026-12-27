@@ -110,4 +110,44 @@ export const FR_2025_GLOSSARY_ENTRIES: GlossaryEntry[] = [
       'Estatísticas: Objeto Médio, CA 12, PV 30, Deslocamento 12 m. Flutua alguns centímetros acima da superfície, plana 1,5 m horizontalmente para cada 0,3 m que desce, e tanto o esquife quanto seus ocupantes não sofrem dano de queda.',
     ],
   },
+  {
+    id: 'fr25-sobrevivencia-artica',
+    term: 'Sobrevivência Ártica — Icewind Dale (FR 25)',
+    category: 'Regra',
+    summary:
+      'Efeitos ambientais e perigos regionais de Icewind Dale: Tempestade de Granizo, Vento Uivante, Campo Psiônico, Líquen de Bílis e Chardalyn Zlânica.',
+    details: [
+      'Tempestade de Granizo: Criaturas expostas fazem salvaguarda de Constituição ao final de cada hora (CD 5 + 1 por hora adicional) ou ganham 1 nível de Exaustão. Armadura Média ou Pesada concede Vantagem.',
+      'Vento Uivante: Ventos ensurdecedores ao ar livre impõem a condição Ensurdecido.',
+      'Campo Psiônico (Subterrâneo): Salvaguarda de Inteligência ao final de cada hora (CD 5 + 1 por hora adicional) ou 1 nível de Exaustão. Descanso Longo dentro do campo causa sonhos perturbadores e condição Amedrontado por 1d10 minutos (fonte: primeira criatura vista).',
+      'Líquen de Bílis (Perigo Mortal, nv. 1–4): Mancha de 1,5 m. Ao ser tocado, libera esporos em cubo de 3 m (dissipa em 1d4 horas). Entrar ou iniciar turno lá exige salvaguarda de Constituição CD 14: 11 (2d10) dano Venenoso e contrai Praga do Líquen em falha (metade do dano em sucesso).',
+      'Chardalyn Zlânica (Perigo Incômodo, nv. 11–16): Tocar exige salvaguarda de Carisma CD 12 ou sofre por 1 minuto após soltar: Amedrontado, Atordoado ou Enfeitiçado por Zlan (vê como inimigo quem tentar separá-lo da pedra).',
+    ],
+  },
+  {
+    id: 'fr25-sobrevivencia-deserto',
+    term: 'Sobrevivência no Deserto — Calimshan (FR 25)',
+    category: 'Regra',
+    summary:
+      'Clima extremo, viagem noturna, forrageio de água e Tempestade de Areia do Deserto de Calim (excedendo 38–49 °C).',
+    details: [
+      'Clima do Deserto de Calim (role 3× 1d20 por etapa): Temperatura diurna: 1–5 (27–38 °C), 6–15 (38–49 °C), 16–20 (acima de 49 °C). Vento: 1–10 nenhum, 11–15 leve, 16–19 forte, 20 Tempestade de Areia (com chuva pesada).',
+      'Viagem e Forrageio: Viajantes experientes cruzam o deserto à noite e dormem de dia para evitar calor extremo. Sucesso em forragear água rende 1 + modificador de Sabedoria galões (aprox. 3,8 L cada).',
+      'Tempestade de Areia de Calim: Pelo menos 90 m de diâmetro, dura 1d6 horas. Área Fortemente Obscurecida e chamas abertas se apagam. Salvaguarda de Constituição CD 10 ao final de cada hora ou ganha 1 nível de Exaustão.',
+      'Prever Tempestade de Relâmpagos: Teste de Inteligência (Natureza) ou Sabedoria (Sobrevivência) CD 10 prevê a tempestade 1d4 horas antes de se formar.',
+    ],
+  },
+  {
+    id: 'fr25-navegacao-moonshae',
+    term: 'Navegação e Embarcações — Ilhas Moonshae (FR 25)',
+    category: 'Regra',
+    summary:
+      'Embarcações regionais usadas entre as Ilhas Moonshae: Veleiro Ffolk, Dracar Norlander, Casco Enferrujado e Baleeira.',
+    details: [
+      'Veleiro Ffolk: Velocidade 3,2 km/h (2 mph), 20 tripulantes, 20 passageiros, 100 ton de carga, CA 15, PV 400, Limiar de Dano 20, Custo 20.000 PO.',
+      'Dracar Norlander: Velocidade 9,6 km/h (6 mph), 50 tripulantes, 100 passageiros, 10 ton de carga, CA 17, PV 300, Limiar de Dano 15, Custo 20.000 PO. Frequentemente carrega até três Baleeiras.',
+      'Casco Enferrujado (Rusted Hulk): Velocidade 3,2 km/h (2 mph), 60 tripulantes, 90 passageiros, 250 ton de carga (navio de guerra reforçado da Rainha Forfallen).',
+      'Baleeira: Embarcação leve especializada com 6 remadores e 1 arpoador.',
+    ],
+  },
 ];
