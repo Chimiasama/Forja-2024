@@ -3,6 +3,7 @@ import { SPELLS_PART_1 } from './spells/part1';
 import { SPELLS_PART_2 } from './spells/part2';
 import { SPELLS_PART_3 } from './spells/part3';
 import { AU_2026_SPELLS } from './supplements/arcanaUnleashedSpells';
+import { DNDU_SPELLS } from './supplements/dnduSpells';
 
 export {
   SPELL_CLASS_LABELS,
@@ -21,4 +22,5 @@ export const SPELLS: Spell[] = [
   ...SPELLS_PART_2,
   ...SPELLS_PART_3,
   ...AU_2026_SPELLS,
+  ...DNDU_SPELLS,
 ].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
