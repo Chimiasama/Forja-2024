@@ -130,7 +130,7 @@ export const SPECIES: Species[] = [
       {
         "id": "anao-sismico",
         "name": "Conhecimento de Pedras",
-        "description": "Ação Bônus (usos = BP/Descanso Longo): estando em ou tocando pedra, ganha Sismiconsciência com alcance de 18 metros por 10 minutos."
+        "description": "Como uma Ação Bônus, você adquire Sismiconsciência com um alcance de 18 metros por 10 minutos. Você deve estar em, ou tocar, uma superfície de pedra para usar a Sismiconsciência. A pedra pode ser natural ou trabalhada. Você pode usar essa Ação Bônus um número de vezes igual ao seu Bônus de Proficiência, e você restaura todos os usos gastos quando completa um Descanso Longo."
       }
     ]
   },
@@ -154,7 +154,7 @@ export const SPECIES: Species[] = [
       {
         "id": "drac-heranca",
         "name": "Herança Dracônica",
-        "description": "Escolha seu progenitor dracônico para definir o tipo de dano do Ataque de Sopro e da Resistência a Dano."
+        "description": "Sua linhagem deriva de um progenitor dracônico. Escolha o tipo de dragão da tabela Herança Dracônica. Sua escolha afeta suas características de Ataque de Sopro e Resistência a Dano, bem como sua aparência."
       },
       {
         "id": "drac-sopro",
@@ -164,7 +164,7 @@ export const SPECIES: Species[] = [
       {
         "id": "drac-resistencia",
         "name": "Resistência a Dano",
-        "description": "Você tem Resistência ao tipo de dano determinado por seu traço Herança Dracônica. Visão no Escuro. Você tem Visão no Escuro com um alcance de 18 metros."
+        "description": "Você tem Resistência ao tipo de dano determinado por seu traço Herança Dracônica."
       },
       {
         "id": "drac-visao",
@@ -175,7 +175,7 @@ export const SPECIES: Species[] = [
         "id": "drac-voo",
         "name": "Voo Dracônico",
         "level": 5,
-        "description": "No nível 5 (Ação Bônus, 1×/Descanso Longo): cria asas espectrais por 10 minutos, ganhando Deslocamento de Voo igual ao seu Deslocamento."
+        "description": "No nível 5 do personagem, você pode canalizar magia dracônica para beneficiar de um voo temporário. Como uma Ação Bônus, você cria asas espectrais nas costas que duram 10 minutos ou até que você as retraia (nenhuma ação é necessária) ou tem a condição Incapacitado. Pela duração, você tem um Deslocamento de Voo igual ao seu Deslocamento. Suas asas parecem feitas da mesma energia que o seu Ataque de Sopro. Após usar esse traço, você não pode usá-lo novamente até completar um Descanso Longo."
       }
     ],
     "lineages": [
@@ -411,7 +411,7 @@ export const SPECIES: Species[] = [
       {
         "id": "gnomo-linhagem",
         "name": "Linhagem Gnômica",
-        "description": "Escolha Gnomo das Rochas ou Gnomo do Bosque. INT, SAB ou CAR é seu atributo de conjuração."
+        "description": "Você pertence a uma linhagem que lhe confere habilidades sobrenaturais. Escolha uma das seguintes opções; sua escolha determina se Inteligência, Sabedoria ou Carisma é seu atributo de conjuração para as magias desse traço (escolha o atributo quando selecionar a linhagem): Gnomo das Rochas (Prestidigitação Arcana e Reparar, mais até 3 dispositivos mecânicos minúsculos de CA 5, 1 PV) ou Gnomo do Bosque (Ilusão Menor e Falar com Animais sempre preparada, usos grátis = Bônus de Proficiência por Descanso Longo)."
       }
     ],
     "lineages": [
@@ -552,7 +552,7 @@ export const SPECIES: Species[] = [
       {
         "id": "humano-versatil",
         "name": "Versátil",
-        "description": "Você adquire um talento de Origem à sua escolha (Habilidoso é recomendado)."
+        "description": "Você adquire um talento de Origem à sua escolha (veja o capítulo 5). Habilidoso é recomendado."
       }
     ]
   },
@@ -576,7 +576,7 @@ export const SPECIES: Species[] = [
       {
         "id": "orc-adrenalina",
         "name": "Pico de Adrenalina",
-        "description": "Você pode executar a ação Correr como uma Ação Bônus. Ao executar isso, você adquire um número de Pontos de Vida Temporários igual ao seu Bônus de Proficiência. Você pode usar este traço um número de vezes igual ao seu Bônus de Proficiência, e você restaura todos os usos gastos quando completa um Descanso Curto ou Longo. Visão no Escuro. Você tem Visão no Escuro com um alcance de 36 metros."
+        "description": "Você pode executar a ação Correr como uma Ação Bônus. Ao executar isso, você adquire um número de Pontos de Vida Temporários igual ao seu Bônus de Proficiência. Você pode usar este traço um número de vezes igual ao seu Bônus de Proficiência, e você restaura todos os usos gastos quando completa um Descanso Curto ou Longo."
       },
       {
         "id": "orc-visao",
@@ -586,7 +586,7 @@ export const SPECIES: Species[] = [
       {
         "id": "orc-vigor",
         "name": "Vigor Implacável",
-        "description": "Ao ser reduzido a 0 PV (sem morrer instantaneamente), fica com 1 PV em vez disso (1×/Descanso Longo)."
+        "description": "Ao ser reduzido a 0 Pontos de Vida, mas não morto imediatamente, você fica com 1 Ponto de Vida. Após usar este traço, você não pode fazê-lo novamente até completar um Descanso Longo."
       }
     ]
   },
