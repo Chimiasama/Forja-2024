@@ -11,6 +11,7 @@ import {
 } from './supplements/eberronEfa';
 import { COMPENDIUM_EXTRA_FEATS } from './supplements/compendiumFeats';
 import { SCAG_BACKGROUNDS } from './supplements/compendiumBackgrounds';
+import { EFA_SPECIES } from './supplements/eberronSpecies';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -72,7 +73,7 @@ import {
  * Nota: o catálogo completo de magias é carregado sob demanda via `src/data/spellsLoader.ts`.
  */
 export const COMPENDIUM = {
-  species: SPECIES,
+  species: [...SPECIES, ...EFA_SPECIES],
   backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS],
   classes: CLASSES,
   feats: [

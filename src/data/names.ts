@@ -12,7 +12,12 @@ export type NameSpeciesFilter =
   | 'humano'
   | 'orc'
   | 'halfling'
-  | 'tiferino';
+  | 'tiferino'
+  | 'efa-metamorfo'
+  | 'efa-kalashtar'
+  | 'efa-khoravar'
+  | 'efa-transmorfo'
+  | 'efa-forjado-belico';
 
 export type NameTheme =
   | 'qualquer'
@@ -79,6 +84,11 @@ export const NAME_SPECIES_OPTIONS: { id: NameSpeciesFilter; label: string }[] = 
   { id: 'orc', label: 'Orc' },
   { id: 'halfling', label: 'Pequenino' },
   { id: 'tiferino', label: 'Tiferino' },
+  { id: 'efa-metamorfo', label: 'Metamorfo (EFA)' },
+  { id: 'efa-kalashtar', label: 'Kalashtar (EFA)' },
+  { id: 'efa-khoravar', label: 'Khoravar (EFA)' },
+  { id: 'efa-transmorfo', label: 'Transmorfo (EFA)' },
+  { id: 'efa-forjado-belico', label: 'Forjado Bélico (EFA)' },
 ];
 
 export const NAME_THEME_OPTIONS: { id: NameTheme; label: string }[] = [
@@ -383,6 +393,111 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
       'da Encruzilhada', 'do Eclipse', 'Dente-de-Ônix', 'Fio-de-Prata', 'Fogo-Frio',
       'Meia-Noite', 'Olho-de-Brasa', 'Pacto-Antigo', 'Pétala-Negra', 'Rastro-de-Fumaça',
       'Rubi-Sombrio', 'Sangue-de-Estrela', 'Sussurro-Rubro', 'Véu-de-Obsidiana', 'Vaelthorne',
+    ],
+  },
+  'efa-metamorfo': {
+    label: 'Metamorfo',
+    masculino: [
+      'Aum', 'Bin', 'Dox', 'Fen', 'Gad', 'Hask', 'Jin', 'Kix', 'Lom', 'Mav',
+      'Nyx', 'Osk', 'Pex', 'Quil', 'Rax', 'Sim', 'Taz', 'Ulm', 'Vex', 'Yor',
+    ],
+    feminino: [
+      'Aya', 'Bria', 'Cea', 'Dina', 'Emi', 'Fae', 'Gis', 'Hala', 'Ira', 'Jex',
+      'Kira', 'Lia', 'Mira', 'Nora', 'Ona', 'Pia', 'Rina', 'Sela', 'Tia', 'Vea',
+    ],
+    neutro: [
+      'Alba', 'Bico', 'Cera', 'Dama', 'Eco', 'Face', 'Giro', 'Iris', 'Juno', 'Kova',
+      'Lume', 'Mimo', 'Nexo', 'Orbe', 'Pele', 'Riso', 'Seda', 'Tom', 'Véu', 'Zelo',
+    ],
+    sobrenomes: [
+      'Camaleão', 'Cem-Rostos', 'Espelho-Vazio', 'Falso-Nome', 'Fio-Mutável',
+      'Lâmina-de-Seda', 'Máscara-Pálida', 'Mil-Vozes', 'Névoa-de-Prata', 'Passo-Fugaz',
+      'Pena-Gris', 'Rosto-Liso', 'Sombra-Clara', 'Tinta-Branca', 'Troca-Pele',
+      'Véu-de-Cinza', 'Voz-Emprestada',
+    ],
+  },
+  'efa-kalashtar': {
+    label: 'Kalashtar',
+    masculino: [
+      'Adar', 'Ashar', 'Corad', 'Dalash', 'Elnar', 'Gharad', 'Halkad', 'Ishat', 'Kalar', 'Kosh',
+      'Lanar', 'Malad', 'Narat', 'Orad', 'Sarat', 'Tash', 'Tolar', 'Vakar', 'Varad', 'Zalar',
+    ],
+    feminino: [
+      'Asha', 'Dala', 'Haka', 'Ilana', 'Jasha', 'Kala', 'Kasha', 'Lana', 'Mala', 'Nari',
+      'Orin', 'Rasha', 'Sari', 'Shala', 'Tala', 'Tari', 'Usha', 'Vani', 'Yara', 'Zari',
+    ],
+    neutro: [
+      'Adarath', 'Ashan', 'Dalor', 'Elan', 'Harath', 'Ishar', 'Kaleth', 'Koren', 'Laneth', 'Malor',
+      'Nareth', 'Oreth', 'Saren', 'Shaleth', 'Taleth', 'Tarath', 'Vaketh', 'Varen', 'Yareth', 'Zareth',
+    ],
+    sobrenomes: [
+      'do Elo-Claro', 'Sonho-Sereno', 'Mente-Alta', 'Luz-de-Adar', 'Voz-Calma',
+      'Espelho-Quori', 'Guardião-da-Alva', 'Chama-Quietude', 'Sopro-da-Mente', 'Trilha-Onírica',
+      'Véu-do-Sonho', 'Eco-de-Cristal', 'Alma-Gêmea', 'Olho-Sereno', 'Brilho-Silente',
+      'Ponte-de-Éter',
+    ],
+  },
+  'efa-khoravar': {
+    label: 'Khoravar',
+    masculino: [
+      'Aelar', 'Caelan', 'Dorian', 'Elian', 'Faelen', 'Galan', 'Kael', 'Lorian', 'Maelor', 'Nolan',
+      'Oren', 'Rael', 'Soren', 'Taren', 'Theron', 'Valen', 'Varian', 'Xander', 'Yorik', 'Zeren',
+    ],
+    feminino: [
+      'Alina', 'Aurelia', 'Caelia', 'Elara', 'Fiora', 'Ilyana', 'Kaela', 'Liora', 'Lyra', 'Maia',
+      'Nadia', 'Oriana', 'Sera', 'Shae', 'Sienna', 'Talia', 'Thea', 'Valeria', 'Vesper', 'Zara',
+    ],
+    neutro: [
+      'Aeren', 'Cael', 'Elen', 'Faren', 'Jorim', 'Kiran', 'Liren', 'Maren', 'Neren', 'Olin',
+      'Riven', 'Sael', 'Siren', 'Talis', 'Tarin', 'Vael', 'Veren', 'Wren', 'Zael', 'Zin',
+    ],
+    sobrenomes: [
+      "d'Lyrandar", "d'Medani", 'Alvorecer', 'Brisa-de-Mar', 'Céu-Aberto',
+      'da Ponte-Viva', 'Elo-de-Prata', 'Folha-de-Ouro', 'Gota-de-Chuva', 'Horizonte-Claro',
+      'Maré-Mansa', 'Nuvem-Alta', 'Ponte-das-Estrelas', 'Raio-Suave', 'Vento-Firme',
+      'Voz-de-Cristal',
+    ],
+  },
+  'efa-transmorfo': {
+    label: 'Transmorfo',
+    masculino: [
+      'Bram', 'Cane', 'Dorn', 'Fang', 'Garr', 'Hark', 'Jagg', 'Korg', 'Lupo', 'Malk',
+      'Nash', 'Orsk', 'Rask', 'Sable', 'Talon', 'Thorn', 'Torv', 'Ulf', 'Varg', 'Wulf',
+    ],
+    feminino: [
+      'Asha', 'Bria', 'Dusk', 'Fera', 'Gale', 'Haze', 'Jana', 'Kira', 'Luna', 'Mara',
+      'Nyx', 'Opal', 'Raina', 'Sera', 'Shira', 'Tala', 'Ursa', 'Vega', 'Vix', 'Wren',
+    ],
+    neutro: [
+      'Ash', 'Bane', 'Briar', 'Claw', 'Dart', 'Flint', 'Grit', 'Hawk', 'Lynx', 'Moss',
+      'Pike', 'Reed', 'Ridge', 'Rush', 'Slate', 'Spike', 'Storm', 'Swift', 'Twig', 'Wild',
+    ],
+    sobrenomes: [
+      'Casca-Fria', 'Coração-de-Lobo', 'Dente-Firme', 'Garra-Rápida', 'Língua-de-Bruma',
+      'Lua-Cheia', 'Olho-de-Águia', 'Passo-de-Lince', 'Pele-de-Urso', 'Pelo-Cinza',
+      'Presa-Longa', 'Rastro-Selvagem', 'Sangue-de-Fera', 'Sombra-da-Mata', 'Vento-do-Norte',
+      'Uivo-Distante',
+    ],
+  },
+  'efa-forjado-belico': {
+    label: 'Forjado Bélico',
+    masculino: [
+      'Aço', 'Bastião', 'Baluarte', 'Brado', 'Cão-de-Guarda', 'Cravo', 'Dardo', 'Escudo', 'Ferro', 'Forja',
+      'Ginete', 'Golpe', 'Lança', 'Malho', 'Muro', 'Pilar', 'Prumo', 'Sentinela', 'Torre', 'Vigia',
+    ],
+    feminino: [
+      'Agulha', 'Âncora', 'Bigorna', 'Chapa', 'Centelha', 'Cota', 'Efigie', 'Égide', 'Faca', 'Fenda',
+      'Gema', 'Lâmina', 'Linha', 'Marca', 'Mira', 'Placa', 'Roda', 'Sonda', 'Trama', 'Viga',
+    ],
+    neutro: [
+      'Arco', 'Bronz', 'Cabo', 'Cinzel', 'Cobre', 'Eco', 'Eixo', 'Elmo', 'Fio', 'Foco',
+      'Gume', 'Haste', 'Lume', 'Malha', 'Nexo', 'Orbe', 'Parafuso', 'Rebite', 'Selo', 'Terno',
+    ],
+    sobrenomes: [
+      'Aliança-de-Aço', 'Braço-de-Ferro', 'Casca-de-Carvalho', 'Chama-de-Forja', 'Cinza-de-Guerra',
+      'da Última-Linha', 'de Bronce', 'de Ferro-Negro', 'Escudo-Vigilante', 'Fio-de-Prata',
+      'Lança-Firme', 'Mão-de-Pedra', 'Núcleo-Firme', 'Passo-de-Ferro', 'Placa-Antiga',
+      'Voz-de-Latão',
     ],
   },
 };
