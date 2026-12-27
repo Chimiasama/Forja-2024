@@ -14,6 +14,7 @@ import { SCAG_BACKGROUNDS } from './supplements/compendiumBackgrounds';
 import { EFA_SPECIES } from './supplements/eberronSpecies';
 import { FR_2025_GLOSSARY_ENTRIES } from './supplements/forgottenRealms2025';
 import { COMPENDIUM_LEGACY_SPECIES } from './supplements/compendiumSpecies';
+import { DNDU_SPECIES } from './supplements/dnduSpecies';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -75,7 +76,7 @@ import {
  * Nota: o catálogo completo de magias é carregado sob demanda via `src/data/spellsLoader.ts`.
  */
 export const COMPENDIUM = {
-  species: [...SPECIES, ...EFA_SPECIES, ...COMPENDIUM_LEGACY_SPECIES],
+  species: [...SPECIES, ...EFA_SPECIES, ...DNDU_SPECIES, ...COMPENDIUM_LEGACY_SPECIES],
   backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS, ...SCAG_BACKGROUNDS],
   classes: CLASSES,
   feats: [

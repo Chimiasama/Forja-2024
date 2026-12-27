@@ -27,7 +27,11 @@ export type NameSpeciesFilter =
   | 'vgtm-goblin'
   | 'vgtm-hobgoblin'
   | 'vgtm-kobold'
-  | 'mtof-gith';
+  | 'mtof-gith'
+  | 'dndu-corvian'
+  | 'dndu-crystalkin'
+  | 'dndu-deepling'
+  | 'dndu-fairy';
 
 export type NameTheme =
   | 'qualquer'
@@ -109,6 +113,10 @@ export const NAME_SPECIES_OPTIONS: { id: NameSpeciesFilter; label: string }[] = 
   { id: 'vgtm-hobgoblin', label: 'Hobgoblin (VGtM)' },
   { id: 'vgtm-kobold', label: 'Kobold (VGtM)' },
   { id: 'mtof-gith', label: 'Gith (MToF)' },
+  { id: 'dndu-corvian', label: 'Corviano (D&DU)' },
+  { id: 'dndu-crystalkin', label: 'Cristalino (D&DU)' },
+  { id: 'dndu-deepling', label: 'Abissal (D&DU)' },
+  { id: 'dndu-fairy', label: 'Fada (D&DU)' },
 ];
 
 export const NAME_THEME_OPTIONS: { id: NameTheme; label: string }[] = [
@@ -718,6 +726,86 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
       'de Tu’narath', 'da Lâmina-Prata', 'do Plano-Astral', 'do Limbo', 'Mente-de-Aço',
       'Alma-Livre', 'Caça-Ilitide', 'Caminho-de-Zerthimon', 'Eco-do-Vazio', 'Estrela-Pálida',
       'Fio-Psiônico', 'Gume-Astral', 'Luz-de-Vlaakith', 'Orbe-Mental', 'Passo-Planar', 'Voz-Silente',
+    ],
+  },
+  'dndu-corvian': {
+    label: 'Corviano',
+    masculino: [
+      'Aeraka', 'Aial', 'Anzu', 'Ayuk', 'Corax', 'Cren', 'Dral', 'Gawen', 'Hask', 'Krak',
+      'Kren', 'Morn', 'Nox', 'Orrak', 'Prax', 'Quor', 'Ravik', 'Sorn', 'Vrak', 'Zorn',
+    ],
+    feminino: [
+      'Aera', 'Aila', 'Anza', 'Ayra', 'Cora', 'Crena', 'Drala', 'Gara', 'Kala', 'Krena',
+      'Mora', 'Nyxa', 'Orra', 'Prena', 'Quora', 'Ravena', 'Sora', 'Veya', 'Vraka', 'Zora',
+    ],
+    neutro: [
+      'Asa-Gris', 'Bico-Seco', 'Cinza', 'Corvo', 'Eco', 'Fenda', 'Grasno', 'Lume-Frio', 'Névoa',
+      'Olho-Vivo', 'Pena', 'Risco', 'Sombra', 'Talo', 'Vento-Alto', 'Vértice', 'Zunido',
+    ],
+    sobrenomes: [
+      'Asa-de-Cinza', 'Bico-de-Ônix', 'Coração-Frio', 'da Torre-Alta', 'do Vento-Negro',
+      'Guardião-de-Segredos', 'Memória-Longa', 'Olho-Aberto', 'Pena-de-Obsidiana', 'Pena-Gris',
+      'Rastro-de-Corvo', 'Sombra-Seca', 'Tinta-Negra', 'Vigilante', 'Voo-Quebrado', 'Voz-Rouca',
+    ],
+  },
+  'dndu-crystalkin': {
+    label: 'Cristalino',
+    masculino: [
+      'Ametis', 'Beril', 'Cian', 'Draco', 'Estilha', 'Facet', 'Granit', 'Helio', 'Jade', 'Kuartz',
+      'Lapis', 'Malac', 'Nefrit', 'Onix', 'Opalo', 'Pirox', 'Rubis', 'Safir', 'Topaz', 'Zirco',
+    ],
+    feminino: [
+      'Agata', 'Alba', 'Ametra', 'Berila', 'Celesta', 'Ciana', 'Esmera', 'Faceta', 'Helia', 'Iridia',
+      'Jada', 'Lapisa', 'Nefra', 'Opalina', 'Perla', 'Prisma', 'Rubra', 'Safira', 'Topaza', 'Vitra',
+    ],
+    neutro: [
+      'Âmbar', 'Brilho', 'Cristal', 'Drusa', 'Espelho', 'Estilhaço', 'Faceta', 'Geodo', 'Gema',
+      'Lume', 'Núcleo', 'Orbe', 'Prisma', 'Quartzo', 'Reflexo', 'Seixo', 'Sílica', 'Vidro',
+    ],
+    sobrenomes: [
+      'Alma-de-Vidro', 'Canto-Astral', 'Coração-Claro', 'da Cristal-Mãe', 'de Luz-Pura', 'de Quartzo',
+      'Eco-de-Cristal', 'Estilhaço-Rubro', 'Faceta-Alta', 'Lume-Eterno', 'Mente-Clara',
+      'Núcleo-de-Safira', 'Orbe-Puro', 'Ponta-de-Rubi', 'Reflexo-Branco', 'Voz-de-Prisma',
+    ],
+  },
+  'dndu-deepling': {
+    label: 'Abissal',
+    masculino: [
+      'Abol', 'Benth', 'Corak', 'Dagon', 'Ghol', 'Ilith', 'Jorun', 'Kral', 'Marek', 'Naut',
+      'Oktav', 'Pelag', 'Quol', 'Ralok', 'Sklath', 'Thal', 'Ulmor', 'Vorg', 'Xol', 'Zol',
+    ],
+    feminino: [
+      'Abla', 'Benta', 'Cora', 'Daga', 'Ghola', 'Ilia', 'Jora', 'Krala', 'Mara', 'Nauta',
+      'Okta', 'Pela', 'Quola', 'Rala', 'Sklata', 'Thala', 'Ulma', 'Vorga', 'Xola', 'Zola',
+    ],
+    neutro: [
+      'Abismo', 'Bruma', 'Concha', 'Coral', 'Fossa', 'Gota', 'Limo', 'Maré', 'Náufrago',
+      'Onda', 'Polvo', 'Profundo', 'Sal', 'Sombra-Azul', 'Tinta', 'Vaga', 'Ventre',
+    ],
+    sobrenomes: [
+      'Braço-Múltiplo', 'Corrente-Funda', 'da Fossa-Negra', 'do Recife', 'Eco-do-Mar',
+      'Fala-em-Tinta', 'Mente-Vasta', 'Névoa-Salgada', 'Olho-da-Profundeza', 'Passo-de-Limo',
+      'Pele-Mutável', 'Sombra-do-Fundo', 'Tinta-Escura', 'Vento-Abissal', 'Vigia-da-Maré', 'Voz-de-Água',
+    ],
+  },
+  'dndu-fairy': {
+    label: 'Fada',
+    masculino: [
+      'Alcor', 'Bramble', 'Briar', 'Clover', 'Dandel', 'Fennel', 'Flick', 'Glim', 'Hawk', 'Jinx',
+      'Lark', 'Midge', 'Pippin', 'Puck', 'Quill', 'Reed', 'Robin', 'Snap', 'Thistle', 'Twig',
+    ],
+    feminino: [
+      'Aurelia', 'Blossom', 'Bree', 'Celandine', 'Daisy', 'Dew', 'Fae', 'Fern', 'Flora', 'Iris',
+      'Lily', 'Mabel', 'Nectar', 'Petal', 'Pix', 'Poppy', 'Posy', 'Tilly', 'Willow', 'Wren',
+    ],
+    neutro: [
+      'Acorn', 'Berry', 'Spark', 'Breeze', 'Buzz', 'Chime', 'Dusk', 'Flutter', 'Glow',
+      'Honey', 'Mist', 'Moss', 'Nutmeg', 'Pollen', 'Shimmer', 'Sprig', 'Wisp', 'Zest',
+    ],
+    sobrenomes: [
+      'Asa-de-Orvalho', 'Brilho-de-Pólen', 'Canto-do-Prado', 'da Clareira', 'da Flor-Azul',
+      'Dança-no-Ar', 'Folha-de-Mel', 'Gota-de-Luz', 'Lua-de-Seda', 'Ninho-de-Musgo',
+      'Pétala-Fina', 'Pó-de-Estrela', 'Riso-Leve', 'Sopro-Doce', 'Vento-Fino', 'Voa-Baixo',
     ],
   },
 };
