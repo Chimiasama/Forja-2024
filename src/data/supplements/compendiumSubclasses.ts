@@ -770,4 +770,390 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
       ],
     },
   ],
+  guerreiro: [
+    {
+      id: 'scag-cavaleiro-dragao-purpura',
+      name: 'Cavaleiro do Dragão Púrpura (Estandarte)',
+      source: 'scag',
+      summary:
+        'Guerreiros inspiradores ligados à coroa de Cormyr (ou senhores da guerra/Estandartes) que curam aliados com Retomar o Fôlego e lideram ataques coordenados.',
+      features: [
+        {
+          id: 'gue-cdp-3',
+          level: 3,
+          name: 'Grito de Reagrupamento',
+          description:
+            'Quando você usa sua característica Retomar o Fôlego, pode escolher até três criaturas aliadas a até 18 m de você. Cada uma recupera Pontos de Vida iguais ao seu nível de Guerreiro, desde que possa vê-lo ou ouvi-lo.',
+        },
+        {
+          id: 'gue-cdp-7',
+          level: 7,
+          name: 'Enviado Real',
+          description:
+            'Você adquire proficiência na perícia Persuasão. Se já for proficiente nela, adquire proficiência em uma das perícias: Lidar com Animais, Intuição, Intimidação ou Atuação. Seu Bônus de Proficiência é dobrado para qualquer teste de atributo que use Persuasão (independentemente da perícia escolhida).',
+        },
+        {
+          id: 'gue-cdp-10',
+          level: 10,
+          name: 'Surto Inspirador',
+          description:
+            'Quando você usa sua característica Surto de Ação, pode escolher uma criatura aliada a até 18 m que possa vê-lo ou ouvi-lo para realizar um ataque com arma corpo a corpo ou à distância usando a Reação dela. No nível 17, você pode escolher dois aliados em vez de um.',
+        },
+        {
+          id: 'gue-cdp-15',
+          level: 15,
+          name: 'Baluarte',
+          description:
+            'Quando você decide usar Indomável para rolar novamente uma salvaguarda de Inteligência, Sabedoria ou Carisma e não está Incapacitado, pode escolher um aliado a até 18 m que também tenha falhado na salvaguarda contra o mesmo efeito. Se puder vê-lo ou ouvi-lo, ele pode rolar novamente a salvaguarda e deve usar o novo resultado.',
+        },
+      ],
+    },
+    {
+      id: 'xge-cavaleiro',
+      name: 'Cavaleiro',
+      source: 'xge',
+      summary:
+        'Excelência em combate montado e proteção de aliados, marcando inimigos para punir quem atacar outros alvos.',
+      features: [
+        {
+          id: 'gue-cv-3-prof',
+          level: 3,
+          name: 'Proficiência Bônus e Nascido na Sela',
+          description:
+            'Proficiência Bônus: Escolha uma perícia entre Lidar com Animais, História, Intuição, Atuação ou Persuasão — ou aprenda um idioma à sua escolha.\n\nNascido na Sela: Você tem Vantagem em salvaguardas para evitar cair da montaria. Se cair de uma montaria e descer no máximo 3 m, pode aterrissar de pé se não estiver Incapacitado. Montar ou desmontar custa apenas 1,5 m de movimento em vez de metade do Deslocamento.',
+        },
+        {
+          id: 'gue-cv-3-mark',
+          level: 3,
+          name: 'Marca Inabalável',
+          description:
+            'Quando você atinge uma criatura com um ataque corpo a corpo com arma, pode marcá-la até o final do seu próximo turno (termina se você ficar Incapacitado, morrer ou outra pessoa marcá-la). Enquanto estiver a até 1,5 m de você, a criatura marcada tem Desvantagem em qualquer jogada de ataque que não tenha você como alvo.\n\nAlém disso, se uma criatura marcada causar dano a alguém além de você, pode fazer um ataque corpo a corpo especial com arma contra ela como Ação Bônus no seu próximo turno, com Vantagem e dano extra igual à metade do seu nível de Guerreiro. Usos desse ataque especial iguais ao seu modificador de Força (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'gue-cv-7',
+          level: 7,
+          name: 'Manobra Protetora',
+          description:
+            'Se você ou uma criatura que possa ver a até 1,5 m for atingida por um ataque, pode usar sua Reação (empunhando arma corpo a corpo ou escudo) para rolar 1d8 e somar o resultado à CA do alvo contra aquele ataque. Se o ataque ainda acertar, o alvo tem Resistência ao dano dele. Usos iguais ao seu modificador de Constituição (mínimo 1), recuperados em Descanso Longo.',
+        },
+        {
+          id: 'gue-cv-10',
+          level: 10,
+          name: 'Segurar a Linha',
+          description:
+            'Criaturas provocam Ataque de Oportunidade seu quando se movem 1,5 m ou mais dentro do seu alcance. Se você acertar uma criatura com um Ataque de Oportunidade, o Deslocamento dela é reduzido a 0 até o final do turno atual.',
+        },
+        {
+          id: 'gue-cv-15',
+          level: 15,
+          name: 'Investida Feroz',
+          description:
+            'Se você se mover pelo menos 3 m em linha reta logo antes de atacar uma criatura e acertá-la (montado ou não), o alvo deve passar em uma salvaguarda de Força (CD 8 + BP + modificador de Força) ou ficar Caído. Máximo uma vez por turno.',
+        },
+        {
+          id: 'gue-cv-18',
+          level: 18,
+          name: 'Defensor Vigilante',
+          description:
+            'Em combate, você ganha uma Reação especial uma vez em cada turno de outra criatura (exceto o seu). Ela só pode ser usada para fazer Ataque de Oportunidade e não pode ser usada no mesmo turno em que você usar sua Reação normal.',
+        },
+      ],
+    },
+    {
+      id: 'xge-samurai',
+      name: 'Samurai',
+      source: 'xge',
+      summary:
+        'Canaliza um espírito de luta implacável para ganhar Vantagem, PV Temporários, cortes rápidos e resistir à morte por um turno extra.',
+      features: [
+        {
+          id: 'gue-sa-3-prof',
+          level: 3,
+          name: 'Proficiência Bônus',
+          description:
+            'Você adquire proficiência em uma perícia à sua escolha entre História, Intuição, Atuação ou Persuasão — ou aprende um idioma à sua escolha.',
+        },
+        {
+          id: 'gue-sa-3-spirit',
+          level: 3,
+          name: 'Espírito de Luta',
+          description:
+            'Como uma Ação Bônus no seu turno, conceda a si mesmo Vantagem em jogadas de ataque com arma até o final do turno atual e receba 5 Pontos de Vida Temporários (10 no nível 10 e 15 no nível 15). Você tem 3 usos, recuperados ao completar um Descanso Longo.',
+        },
+        {
+          id: 'gue-sa-7',
+          level: 7,
+          name: 'Cortesão Elegante',
+          description:
+            'Sempre que fizer um teste de Carisma (Persuasão), recebe um bônus igual ao seu modificador de Sabedoria. Além disso, adquire proficiência em salvaguardas de Sabedoria (ou de Inteligência ou Carisma se já possuir).',
+        },
+        {
+          id: 'gue-sa-10',
+          level: 10,
+          name: 'Espírito Incansável',
+          description:
+            'Quando você rola Iniciativa e não possui mais usos de Espírito de Luta, recupera 1 uso.',
+        },
+        {
+          id: 'gue-sa-15',
+          level: 15,
+          name: 'Golpe Rápido',
+          description:
+            'Se você executar a ação Atacar no seu turno e tiver Vantagem em uma jogada de ataque contra um dos alvos, pode abrir mão da Vantagem nessa rolagem para fazer um ataque com arma adicional contra esse alvo como parte da mesma ação (máximo uma vez por turno).',
+        },
+        {
+          id: 'gue-sa-18',
+          level: 18,
+          name: 'Força Antes da Morte',
+          description:
+            'Se você sofrer dano que o reduza a 0 PV sem matá-lo instantaneamente, pode usar sua Reação para adiar a inconsciência e realizar imediatamente um turno extra, interrompendo o turno atual. Durante esse turno extra com 0 PV, sofrer dano ainda causa falhas em salvaguardas contra a morte. Ao fim do turno, você cai inconsciente se continuar com 0 PV. Recuperável após Descanso Longo.',
+        },
+      ],
+    },
+    {
+      id: 'tce-cavaleiro-runico',
+      name: 'Cavaleiro Rúnico',
+      source: 'tce',
+      summary:
+        'Grava runas mágicas de gigantes (Nuvem, Fogo, Gelo, Pedra, Colina e Tempestade) no equipamento e assume tamanho Grande/Enorme.',
+      features: [
+        {
+          id: 'gue-cr-3-prof',
+          level: 3,
+          name: 'Proficiências Bônus',
+          description:
+            'Você adquire proficiência em Ferramentas de Ferreiro e aprende a falar, ler e escrever Gigante.',
+        },
+        {
+          id: 'gue-cr-3-runes',
+          level: 3,
+          name: 'Entalhador de Runas',
+          description:
+            'Você aprende 2 runas à sua escolha (aumenta para 3 no nível 7, 4 no nível 10 e 5 no nível 15). Sempre que ganhar um nível, pode trocar uma runa. Ao fim de um Descanso Longo, inscreva cada runa conhecida em um objeto diferente (arma, armadura, escudo, joia etc. que vista ou segure; 1 runa por objeto). CD das runas = 8 + BP + modificador de Constituição. Cada runa pode ser invocada 1 vez por Descanso Curto ou Longo:\n\n• Runa da Nuvem: Vantagem em Prestidigitação e Enganação. Reação: quando você ou criatura a até 9 m é atingida por ataque, transfere o ataque para outra criatura a até 9 m (exceto o atacante).\n• Runa do Fogo: Dobro do BP em testes de ferramenta. Ao acertar ataque com arma: +2d6 Ígneo e alvo faz salvaguarda de Força ou fica Contido por 1 min (sofre 2d6 Ígneo no início de cada turno; repete salvaguarda ao final).\n• Runa do Gelo: Vantagem em Lidar com Animais e Intimidação. Ação Bônus: por 10 min, +2 em todos os testes e salvaguardas de Força ou Constituição.\n• Runa da Pedra: Vantagem em Intuição e Visão no Escuro 36 m. Reação: quando criatura a até 9 m termina o turno, salvaguarda de Sabedoria ou fica Enfeitiçada, com deslocamento 0 e Incapacitada por 1 min (repete salvaguarda ao final).\n• Runa da Colina (Nível 7+): Vantagem contra Envenenado e Resistência a dano Venenoso. Ação Bônus: Resistência a danos Contundente, Perfurante e Cortante por 1 min.\n• Runa da Tempestade (Nível 7+): Vantagem em Arcanismo e não pode ser Surpreendido enquanto não estiver Incapacitado. Ação Bônus: estado profético por 1 min; pode usar Reação para impor Vantagem ou Desvantagem em jogada de ataque, salvaguarda ou teste de atributo de criatura a até 18 m.',
+        },
+        {
+          id: 'gue-cr-3-might',
+          level: 3,
+          name: 'Poder do Gigante',
+          description:
+            'Como uma Ação Bônus, por 1 minuto: se for menor que Grande, torna-se Grande (se houver espaço); tem Vantagem em testes e salvaguardas de Força; e uma vez por turno, um ataque seu com arma ou golpe desarmado causa 1d6 de dano extra. Usos iguais ao seu BP, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'gue-cr-7',
+          level: 7,
+          name: 'Escudo Rúnico',
+          description:
+            'Quando outra criatura que possa ver a até 18 m é atingida por uma jogada de ataque, use sua Reação para forçar o atacante a rolar novamente o d20 e usar o novo resultado. Usos iguais ao seu BP, recuperados em Descanso Longo.',
+        },
+        {
+          id: 'gue-cr-10',
+          level: 10,
+          name: 'Grande Estatura',
+          description:
+            'Role 3d4: você cresce permanentemente essa quantidade em polegadas (aprox. 2,5 cm por ponto). Além disso, o dano extra do Poder do Gigante aumenta para 1d8.',
+        },
+        {
+          id: 'gue-cr-15',
+          level: 15,
+          name: 'Mestre das Runas',
+          description:
+            'Você pode invocar cada runa conhecida duas vezes por Descanso Curto ou Longo em vez de uma.',
+        },
+        {
+          id: 'gue-cr-18',
+          level: 18,
+          name: 'Colosso Rúnico',
+          description:
+            'O dano extra do Poder do Gigante aumenta para 1d10. Além disso, ao usá-lo, seu tamanho pode aumentar para Enorme e seu alcance aumenta em 1,5 m.',
+        },
+      ],
+    },
+  ],
+  monge: [
+    {
+      id: 'scag-longa-morte',
+      name: 'Guerreiro da Longa Morte',
+      source: 'scag',
+      summary:
+        'Estudioso obcecado pelos mecanismos da morte, extraindo PV Temporários ao abater inimigos e evitando cair a 0 PV com Pontos de Foco.',
+      features: [
+        {
+          id: 'mon-lm-3',
+          level: 3,
+          name: 'Toque da Morte',
+          description:
+            'Quando você reduz uma criatura a até 1,5 m a 0 Pontos de Vida, recebe Pontos de Vida Temporários iguais ao seu modificador de Sabedoria + seu nível de Monge (mínimo 1).',
+        },
+        {
+          id: 'mon-lm-6',
+          level: 6,
+          name: 'Hora da Colheita',
+          description:
+            'Como uma ação, cada criatura a até 9 m que possa vê-lo deve passar em uma salvaguarda de Sabedoria ou ficará Amedrontada de você até o final do seu próximo turno.',
+        },
+        {
+          id: 'mon-lm-11',
+          level: 11,
+          name: 'Maestria sobre a Morte',
+          description:
+            'Quando você for reduzido a 0 Pontos de Vida, pode gastar 1 Ponto de Foco (sem ação necessária) para ficar com 1 Ponto de Vida em vez disso.',
+        },
+        {
+          id: 'mon-lm-17',
+          level: 17,
+          name: 'Toque da Longa Morte',
+          description:
+            'Como uma ação, toque uma criatura a até 1,5 m e gaste de 1 a 10 Pontos de Foco. O alvo deve fazer uma salvaguarda de Constituição, sofrendo 2d10 pontos de dano Necrótico por Ponto de Foco gasto em caso de falha ou metade em caso de sucesso.',
+        },
+      ],
+    },
+    {
+      id: 'xge-mestre-bebado',
+      name: 'Guerreiro do Mestre Bêbado',
+      source: 'xge',
+      summary:
+        'Movimentos imprevisíveis que ocultam uma dança marcial de esquivas, redirecionamento de ataques e rajadas contra múltiplos inimigos.',
+      features: [
+        {
+          id: 'mon-mb-3-prof',
+          level: 3,
+          name: 'Proficiências Bônus e Técnica Bêbada',
+          description:
+            'Você adquire proficiência em Atuação e Suprimentos de Cervejeiro (se ainda não possuir).\n\nTécnica Bêbada: Sempre que você usar Rajada de Golpes, recebe os benefícios da ação Desengajar e seu Deslocamento de caminhada aumenta em 3 m até o final do turno atual.',
+        },
+        {
+          id: 'mon-mb-6',
+          level: 6,
+          name: 'Balanço Cambaleante',
+          description:
+            '• Levantar de um Pulo: Quando estiver Caído, pode se levantar gastando apenas 1,5 m de movimento em vez de metade do Deslocamento.\n• Redirecionar Ataque: Quando uma criatura erra você com uma jogada de ataque corpo a corpo, gaste 1 Ponto de Foco como Reação para fazer o ataque atingir outra criatura à sua escolha que possa ver a até 1,5 m (exceto o atacante).',
+        },
+        {
+          id: 'mon-mb-11',
+          level: 11,
+          name: 'Sorte de Bêbado',
+          description:
+            'Quando você fizer um teste de atributo, jogada de ataque ou salvaguarda com Desvantagem, pode gastar 2 Pontos de Foco para cancelar a Desvantagem nessa rolagem.',
+        },
+        {
+          id: 'mon-mb-17',
+          level: 17,
+          name: 'Frenesi Embriagado',
+          description:
+            'Quando você usa sua Rajada de Golpes, pode fazer até três ataques adicionais (totalizando até cinco ataques), desde que cada ataque da Rajada de Golpes tenha como alvo uma criatura diferente neste turno.',
+        },
+      ],
+    },
+    {
+      id: 'xge-kensei',
+      name: 'Guerreiro Kensei',
+      source: 'xge',
+      summary:
+        'Transforma armas corpo a corpo e à distância em extensões do próprio corpo e expressão artística de precisão marcial.',
+      features: [
+        {
+          id: 'mon-ke-3',
+          level: 3,
+          name: 'Caminho do Kensei',
+          description:
+            '• Armas Kensei: Escolha duas armas (1 corpo a corpo e 1 à distância), Simples ou Marciais sem as propriedades Pesada e Especial (Arco Longo é válido). Elas contam como armas de monge para você e você ganha proficiência com elas. Escolha +1 arma Kensei adicional nos níveis 6, 11 e 17.\n• Aparar Ágil: Se fizer um ataque desarmado como parte da ação Atacar segurando uma arma Kensei corpo a corpo, ganha +2 na CA até o início do seu próximo turno (se não estiver Incapacitado).\n• Tiro do Kensei: Como Ação Bônus, ataques à distância com arma Kensei causam 1d4 de dano extra do tipo da arma até o final do turno atual.\n• Caminho do Pincel: Proficiência em Suprimentos de Calígrafo ou de Pintor.',
+        },
+        {
+          id: 'mon-ke-6',
+          level: 6,
+          name: 'Um com a Lâmina',
+          description:
+            '• Armas Kensei Mágicas: Seus ataques com armas Kensei contam como mágicos para superar resistência e imunidade a ataques não mágicos.\n• Golpe Hábil: Ao atingir um alvo com uma arma Kensei, gaste 1 Ponto de Foco para causar dano extra igual ao seu dado de Artes Marciais (uma vez por turno).',
+        },
+        {
+          id: 'mon-ke-11',
+          level: 11,
+          name: 'Afiar a Lâmina',
+          description:
+            'Como uma Ação Bônus, gaste até 3 Pontos de Foco para conceder a uma arma Kensei que tocar um bônus nas jogadas de ataque e dano igual aos pontos gastos, por 1 minuto (ou até usar novamente). Não afeta armas mágicas que já tenham bônus de ataque e dano.',
+        },
+        {
+          id: 'mon-ke-17',
+          level: 17,
+          name: 'Precisão Infalível',
+          description:
+            'Se você errar uma jogada de ataque usando uma arma de monge no seu turno, pode rolá-la novamente (uma vez por turno).',
+        },
+      ],
+    },
+    {
+      id: 'xge-alma-solar',
+      name: 'Guerreiro da Alma Solar',
+      source: 'xge',
+      summary:
+        'Canaliza energia vital em rajadas ardentes de luz radiante, ondas de fogo e uma aura luminosa protetora.',
+      features: [
+        {
+          id: 'mon-as-3',
+          level: 3,
+          name: 'Raio Solar Radiante',
+          description:
+            'Você recebe uma nova opção de ataque para a ação Atacar: ataque mágico à distância (alcance 9 m), proficiente, usando Destreza no ataque e dano. Causa dano Radiante com seu dado de Artes Marciais (d4 inicial). Ao usar esse ataque na ação Atacar, pode gastar 1 Ponto de Foco para fazê-lo duas vezes como Ação Bônus.',
+        },
+        {
+          id: 'mon-as-6',
+          level: 6,
+          name: 'Golpe do Arco Ardente',
+          description:
+            'Imediatamente após executar a ação Atacar no seu turno, gaste 2 Pontos de Foco para conjurar Mãos Flamejantes como Ação Bônus. Cada Ponto de Foco extra gasto aumenta o círculo da magia em 1 (máximo de pontos totais = metade do seu nível de Monge).',
+        },
+        {
+          id: 'mon-as-11',
+          level: 11,
+          name: 'Explosão Solar Ardente',
+          description:
+            'Como uma ação, crie um orbe de luz e lance-o em um ponto a até 45 m, explodindo em uma esfera de 6 m de raio. Criaturas na área (exceto atrás de cobertura total opaca) fazem salvaguarda de Constituição ou sofrem 2d6 pontos de dano Radiante. Você pode gastar até 3 Pontos de Foco adicionais (+2d6 por ponto).',
+        },
+        {
+          id: 'mon-as-17',
+          level: 17,
+          name: 'Escudo Solar',
+          description:
+            'Você emite Luz Plena em um raio de 9 m e Meia-Luz por mais 9 m (extinguível/reativável como Ação Bônus). Enquanto essa luz brilhar, se uma criatura o atingir com ataque corpo a corpo, use sua Reação para causar dano Radiante igual a 5 + seu modificador de Sabedoria.',
+        },
+      ],
+    },
+    {
+      id: 'tce-eu-astral',
+      name: 'Guerreiro do Eu Astral',
+      source: 'tce',
+      summary:
+        'Manifesta braços, rosto e corpo espectrais da própria alma com dano Energético, alcance estendido e ataques usando Sabedoria.',
+      features: [
+        {
+          id: 'mon-ea-3',
+          level: 3,
+          name: 'Braços do Eu Astral',
+          description:
+            'Como Ação Bônus, gaste 1 Ponto de Foco para invocar braços espectrais por 10 minutos (desaparecem se você ficar Incapacitado ou morrer). Ao invocar, cada criatura à sua escolha a até 3 m faz salvaguarda de Destreza ou sofre dano Energético igual a 2 rolagens do seu dado de Artes Marciais.\n\nEnquanto ativos:\n• Usa Sabedoria no lugar de Força para testes e salvaguardas de Força.\n• Pode fazer ataques desarmados com eles (+1,5 m de alcance no seu turno).\n• Pode usar Sabedoria em vez de Força/Destreza nas jogadas de ataque e dano, causando dano Energético.',
+        },
+        {
+          id: 'mon-ea-6',
+          level: 6,
+          name: 'Semblante do Eu Astral',
+          description:
+            'Como Ação Bônus (ou junto da ativação dos Braços), gaste 1 Ponto de Foco por 10 minutos:\n• Visão Astral: Enxerga normalmente na escuridão (mágica e não mágica) até 36 m.\n• Sabedoria do Espírito: Vantagem em testes de Sabedoria (Intuição) e Carisma (Intimidação).\n• Palavra do Espírito: Direcione sua fala para apenas uma criatura a até 18 m ou amplifique para que todos a até 180 m ouçam.',
+        },
+        {
+          id: 'mon-ea-11',
+          level: 11,
+          name: 'Corpo do Eu Astral',
+          description:
+            'Quando braços e semblante estiverem invocados, o corpo astral surge (sem ação):\n• Desviar Energia: Reação ao sofrer dano Ácido, Gélido, Ígneo, Energético, Elétrico ou Trovejante para reduzi-lo em 1d10 + modificador de Sabedoria (mínimo 1).\n• Braços Potencializados: Uma vez por turno ao acertar com os Braços do Eu Astral, causa dano extra igual ao seu dado de Artes Marciais.',
+        },
+        {
+          id: 'mon-ea-17',
+          level: 17,
+          name: 'Eu Astral Desperto',
+          description:
+            'Como Ação Bônus, gaste 5 Pontos de Foco para invocar braços, semblante e corpo despertos por 10 minutos:\n• Armadura do Espírito: +2 de bônus na Classe de Armadura.\n• Rajada Astral: Sempre que usar Ataque Extra para atacar duas vezes, pode atacar três vezes se todos os ataques forem com seus braços astrais.',
+        },
+      ],
+    },
+  ],
 };
