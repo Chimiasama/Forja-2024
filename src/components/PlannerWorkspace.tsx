@@ -1123,14 +1123,27 @@ export function PlannerWorkspace({
           selectedIds: character.selectedCantripIds,
           items: (spellsCatalog ?? [])
             .filter((s) => s.level === 0 && s.classIds.some((cid) => spellClassIds.includes(cid)))
-            .map((s) => ({
-              id: s.id,
-              title: s.name,
-              subtitle: `Truque · ${s.school}`,
-              metaRight: s.castingTime,
-              description: s.description,
-              extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
-            })),
+            .map((s) => {
+              const comps = [
+                s.components.v ? 'V' : null,
+                s.components.s ? 'S' : null,
+                s.components.m ? `M (${s.components.m})` : null,
+              ].filter(Boolean).join(', ');
+              return {
+                id: s.id,
+                title: s.name,
+                subtitle: `Truque · ${s.school}`,
+                metaRight: s.castingTime,
+                description: s.description,
+                bullets: [
+                  `Tempo de conjuração: ${s.castingTime}`,
+                  `Alcance: ${s.range}`,
+                  `Componentes: ${comps || 'Nenhum'}`,
+                  `Duração: ${s.duration}`,
+                ],
+                extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
+              };
+            }),
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, selectedCantripIds: ids })),
         };
       }
@@ -1160,14 +1173,27 @@ export function PlannerWorkspace({
                   s.level <= availableMaxCircle)
             )
             .sort((a, b) => a.level - b.level)
-            .map((s) => ({
-              id: s.id,
-              title: s.name,
-              subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
-              metaRight: s.castingTime,
-              description: s.description,
-              extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
-            })),
+            .map((s) => {
+              const comps = [
+                s.components.v ? 'V' : null,
+                s.components.s ? 'S' : null,
+                s.components.m ? `M (${s.components.m})` : null,
+              ].filter(Boolean).join(', ');
+              return {
+                id: s.id,
+                title: s.name,
+                subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
+                metaRight: s.castingTime,
+                description: s.description,
+                bullets: [
+                  `Tempo de conjuração: ${s.castingTime}`,
+                  `Alcance: ${s.range}`,
+                  `Componentes: ${comps || 'Nenhum'}`,
+                  `Duração: ${s.duration}`,
+                ],
+                extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
+              };
+            }),
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, preparedSpellIds: ids })),
         };
       }
@@ -1266,14 +1292,27 @@ export function PlannerWorkspace({
                 (computed.spellcasting.slots[s.level] ?? 0) === 0
             )
             .sort((a, b) => a.level - b.level)
-            .map((s) => ({
-              id: s.id,
-              title: s.name,
-              subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
-              metaRight: s.castingTime,
-              description: s.description,
-              extraLine: `Alcance: ${s.range} · Duração: ${s.duration}`,
-            })),
+            .map((s) => {
+              const comps = [
+                s.components.v ? 'V' : null,
+                s.components.s ? 'S' : null,
+                s.components.m ? `M (${s.components.m})` : null,
+              ].filter(Boolean).join(', ');
+              return {
+                id: s.id,
+                title: s.name,
+                subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
+                metaRight: s.castingTime,
+                description: s.description,
+                bullets: [
+                  `Tempo de conjuração: ${s.castingTime}`,
+                  `Alcance: ${s.range}`,
+                  `Componentes: ${comps || 'Nenhum'}`,
+                  `Duração: ${s.duration}`,
+                ],
+                extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
+              };
+            }),
           onConfirm: () => {},
         };
 

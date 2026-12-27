@@ -482,6 +482,53 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 10, spells: ['Tentáculos Negros de Evard'] },
     ],
   },
+
+  // === Forgotten Realms: Heroes of Faerûn (FR 25) ===
+  'fr25-colegio-lua': {
+    sourceLabel: 'Colégio da Lua (FR 25)',
+    byLevel: [
+      { level: 6, spells: ['Raio Lunar'] },
+    ],
+  },
+  'fr25-dominio-conhecimento': {
+    sourceLabel: 'Domínio do Conhecimento (FR 25)',
+    byLevel: [
+      { level: 3, spells: ['Comando', 'Compreender Idiomas', 'Detectar Magia', 'Detectar Pensamentos', 'Identificar', 'Espinho Mental'] },
+      { level: 5, spells: ['Dissipar Magia', 'Indetectável', 'Línguas'] },
+      { level: 7, spells: ['Olho Arcano', 'Banimento', 'Confusão'] },
+      { level: 9, spells: ['Lendas e Histórias', 'Vidência', 'Estática Sináptica'] },
+    ],
+  },
+  'fr25-juramento-genios-nobres': {
+    sourceLabel: 'Juramento dos Gênios Nobres (FR 25)',
+    byLevel: [
+      { level: 3, spells: ['Orbe Cromático', 'Elementalismo', 'Destruição Estrondosa'] },
+      { level: 5, spells: ['Reflexos', 'Força Espectral'] },
+      { level: 9, spells: ['Voo', 'Forma Gasosa'] },
+      { level: 13, spells: ['Invocar Elementais Menores', 'Invocar Elemental'] },
+      { level: 17, spells: ['Destruição Banidora', 'Contato Extraplanar'] },
+    ],
+  },
+  'fr25-andarilho-inverno': {
+    sourceLabel: 'Andarilho do Inverno (FR 25)',
+    byLevel: [
+      { level: 3, spells: ['Faca de Gelo'] },
+      { level: 5, spells: ['Paralisar Pessoa'] },
+      { level: 9, spells: ['Remover Maldição'] },
+      { level: 13, spells: ['Tempestade Glacial'] },
+      { level: 17, spells: ['Cone de Frio'] },
+    ],
+  },
+  'fr25-feiticaria-fogo-magico': {
+    sourceLabel: 'Feitiçaria de Fogo Mágico (FR 25)',
+    byLevel: [
+      { level: 3, spells: ['Curar Ferimentos', 'Raio Guia', 'Restauração Menor', 'Raio Ardente'] },
+      { level: 5, spells: ['Aura de Vitalidade', 'Dissipar Magia'] },
+      { level: 6, spells: ['Contramagia'] },
+      { level: 7, spells: ['Escudo Ardente', 'Muralha de Fogo'] },
+      { level: 9, spells: ['Restauração Maior', 'Coluna de Chamas'] },
+    ],
+  },
 };
 
 export interface ResolvedAutoSpell {

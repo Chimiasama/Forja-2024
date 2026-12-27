@@ -425,7 +425,7 @@ export function ChoiceModal({
                   )}
                 </div>
 
-                <p className="text-sm leading-relaxed text-[#1C1917] dark:text-[#CBD5E1]">
+                <p className="text-sm leading-relaxed text-[#1C1917] dark:text-[#CBD5E1] whitespace-pre-line">
                   {previewItem.description}
                 </p>
 
