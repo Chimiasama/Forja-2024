@@ -98,66 +98,67 @@ export const NAME_TITLE_OPTIONS: { id: NameTitleMode; label: string }[] = [
 ];
 
 /**
- * Imenso acervo de nomes típicos por espécie D&D 2024 + banco genérico de fantasia.
+ * Imenso acervo de nomes de alta fantasia por espécie D&D 2024 + banco genérico.
+ * Evita nomes cotidianos reais em favor de sonoridade épica e identidade racial marcante.
  */
 export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, SpeciesNamePool> = {
   generico: {
     label: 'Genérico',
     masculino: [
-      'Aldric', 'Alaric', 'Arden', 'Balthazar', 'Bastian', 'Bram', 'Caelum', 'Cedric',
-      'Corvin', 'Dante', 'Darian', 'Dorian', 'Edric', 'Elias', 'Evander', 'Fabian',
-      'Faelan', 'Gareth', 'Gideon', 'Hadrian', 'Henrik', 'Iago', 'Isidore', 'Julian',
-      'Kael', 'Kalen', 'Lander', 'Leander', 'Lucian', 'Magnus', 'Malrik', 'Marcus',
-      'Matthias', 'Nikolai', 'Orion', 'Oswin', 'Roderick', 'Rowan', 'Sander', 'Sebastian',
-      'Silas', 'Soren', 'Tarek', 'Theron', 'Tobias', 'Tristan', 'Ulric', 'Valen',
-      'Victor', 'Willem', 'Xander', 'Zane',
+      'Afrian', 'Arkin', 'Aldric', 'Alaric', 'Arden', 'Avelar', 'Baelor', 'Balthazar',
+      'Bramor', 'Caelum', 'Calder', 'Corvin', 'Daelor', 'Darian', 'Dorian', 'Draven',
+      'Edric', 'Eryx', 'Evander', 'Faelan', 'Garrick', 'Gideon', 'Hadrian', 'Haldor',
+      'Kaelor', 'Kalen', 'Kargan', 'Korvin', 'Lander', 'Leander', 'Lorcan', 'Lucian',
+      'Malrik', 'Marek', 'Orik', 'Oswin', 'Roderick', 'Soren', 'Tarek', 'Thalric',
+      'Theron', 'Torin', 'Tristan', 'Ulric', 'Vaelen', 'Valen', 'Varek', 'Vorn',
+      'Xandar', 'Zarek',
     ],
     feminino: [
-      'Adelaide', 'Aelin', 'Alina', 'Amara', 'Anastasia', 'Ariadne', 'Astrid', 'Aurelia',
-      'Beatrice', 'Brielle', 'Camila', 'Cassia', 'Celeste', 'Clara', 'Cordelia', 'Dahlia',
-      'Diana', 'Elena', 'Elara', 'Elowen', 'Evelyn', 'Freya', 'Gabriela', 'Gwendolyn',
-      'Helena', 'Iris', 'Isabela', 'Isolde', 'Juliana', 'Kira', 'Lavinia', 'Liana',
-      'Liliana', 'Linnea', 'Lyra', 'Maeve', 'Marina', 'Mirela', 'Morgana', 'Nadia',
-      'Noemi', 'Nora', 'Ophelia', 'Ravena', 'Rosalind', 'Sabrina', 'Selene', 'Seraphina',
-      'Sienna', 'Thalia', 'Valeria', 'Vivienne', 'Yara',
+      'Aelin', 'Alara', 'Amara', 'Ariadne', 'Astrid', 'Aurelia', 'Brielle', 'Calista',
+      'Cassia', 'Celenia', 'Cordelia', 'Dahlia', 'Elaria', 'Elora', 'Elowen', 'Fiora',
+      'Freya', 'Gwendolyn', 'Iliana', 'Isadora', 'Isolde', 'Kaelia', 'Kira', 'Lirael',
+      'Lyra', 'Maeve', 'Melisandra', 'Mireya', 'Morgana', 'Naera', 'Nerys', 'Nyxia',
+      'Ophelia', 'Ravena', 'Rhoswyn', 'Rosalind', 'Selene', 'Seraphina', 'Syra', 'Thalia',
+      'Vaelis', 'Valeria', 'Vespera', 'Vivienne', 'Yara', 'Zorya',
     ],
     neutro: [
-      'Aeron', 'Arden', 'Ariel', 'Ash', 'Avery', 'Briar', 'Caden', 'Cael', 'Cipher',
-      'Daryn', 'Devon', 'Echo', 'Eden', 'Ellis', 'Ember', 'Fable', 'Finley', 'Haven',
-      'Indigo', 'Jules', 'Kestrel', 'Lark', 'Linden', 'Morgan', 'Nyx', 'Onyx', 'Orion',
-      'Phoenix', 'Quinn', 'Raven', 'Rei', 'Ren', 'Riven', 'Robin', 'Rowan', 'Rune',
-      'Sage', 'Sable', 'Shay', 'Sol', 'Soren', 'Talen', 'Tarin', 'Vael', 'Vesper', 'Wren', 'Zephyr',
+      'Aeron', 'Aeth', 'Arden', 'Briar', 'Cael', 'Cinder', 'Cipher', 'Daryn',
+      'Echo', 'Ember', 'Eryx', 'Fable', 'Kestrel', 'Lark', 'Linden', 'Lumen',
+      'Nyx', 'Onyx', 'Orion', 'Quill', 'Riven', 'Rowan', 'Rune', 'Sable',
+      'Sage', 'Soren', 'Talen', 'Tarin', 'Vael', 'Vesper', 'Wren', 'Zephyr',
     ],
     sobrenomes: [
-      'Alvorada', 'Águia-Prateada', 'Blackwood', 'Brasa-Fria', 'Caldeira', 'Caminhante',
-      'Coração-de-Ferro', 'Corvo-Branco', 'da Névoa', 'da Torre', 'do Vale', 'Espada-Alta',
-      'Estrela-do-Norte', 'Falcão', 'Ferro-Negro', 'Folha-de-Prata', 'Grimm', 'Guarda-Céu',
-      'Lobo-Cinza', 'Lume-de-Ouro', 'Mãos-de-Bruma', 'Montenegro', 'Noite-Eterna', 'Pedraverde',
-      'Pena-Negra', 'Quebra-Escudo', 'Rios-Claros', 'Rocha-Alta', 'Sanguinário', 'Silvaris',
-      'Solís', 'Sombra-Longa', 'Tempestade', 'Thorne', 'Vane', 'Vento-Forte', 'Vespera',
-      'Voz-de-Trovão', 'Winterfell', 'Zéfiro',
+      'Geist', 'Gorus', 'Ashford', 'Blackspire', 'Blackwood', 'Brasa-Fria', 'Caminhante',
+      'Coração-de-Ferro', 'Corvo-Branco', 'da Névoa', 'Dorn', 'Drakmoor', 'Espada-Alta',
+      'Estrela-do-Norte', 'Ferro-Negro', 'Folha-de-Prata', 'Grimm', 'Guarda-Céu', 'Ironveil',
+      'Krag', 'Lobo-Cinza', 'Lume-de-Ouro', 'Montenegro', 'Morrow', 'Noite-Eterna',
+      'Pedraverde', 'Pena-Negra', 'Quebra-Escudo', 'Ravencroft', 'Rocha-Alta', 'Silvaris',
+      'Solward', 'Sombra-Longa', 'Tempestade', 'Thorne', 'Valemont', 'Vance', 'Vane',
+      'Vento-Forte', 'Vespera', 'Voss', 'Voz-de-Trovão', 'Winterfell', 'Zéfiro',
     ],
   },
   aasimar: {
     label: 'Aasimar',
     masculino: [
-      'Abiel', 'Azael', 'Caelum', 'Cassiel', 'Daelor', 'Eliam', 'Gabriel', 'Haelion',
-      'Ithuriel', 'Jophiel', 'Lumen', 'Mael', 'Nathaniel', 'Oriel', 'Rafael', 'Samael',
-      'Seraphiel', 'Solaris', 'Taelen', 'Uriel', 'Valerion', 'Zadkiel',
+      'Abiel', 'Azael', 'Caelum', 'Cassiel', 'Daelor', 'Eliam', 'Erelion', 'Haelion',
+      'Ithuriel', 'Jophiel', 'Lumenor', 'Maelor', 'Oriel', 'Raziel', 'Samael', 'Seraphiel',
+      'Solarius', 'Taelen', 'Urael', 'Valerion', 'Zaelor', 'Zadkiel', 'Auriel', 'Caelor',
+      'Sariel', 'Virelion',
     ],
     feminino: [
-      'Amariel', 'Aurelia', 'Caelia', 'Celestia', 'Eloria', 'Gabrielly', 'Iarael', 'Lumina',
-      'Micaela', 'Nuria', 'Ophiel', 'Raziela', 'Seraphina', 'Solana', 'Talia', 'Uriela',
-      'Valeska', 'Vesperia', 'Zariel', 'Zoraia',
+      'Amariel', 'Aurelia', 'Caelia', 'Celestia', 'Eloria', 'Elysia', 'Haelia', 'Iarael',
+      'Lumina', 'Lyralei', 'Nuriael', 'Ophiel', 'Raziela', 'Seraia', 'Seraphina', 'Solana',
+      'Solaris', 'Thaliel', 'Uriela', 'Valeska', 'Vesperia', 'Zariel', 'Zoraia', 'Alvoria',
     ],
     neutro: [
-      'Alba', 'Aster', 'Aurora', 'Cael', 'Ciel', 'Clarim', 'Elohim', 'Halos', 'Lux',
-      'Meridian', 'Nove', 'Ori', 'Radiance', 'Serafim', 'Solstice', 'Zenith',
+      'Aether', 'Alba', 'Aster', 'Aurora', 'Cael', 'Ciel', 'Clarim', 'Elys',
+      'Halos', 'Lux', 'Meridian', 'Ori', 'Radiance', 'Serafim', 'Solstice', 'Vaelis',
+      'Zenith', 'Lume',
     ],
     sobrenomes: [
-      'Alva-Asa', 'Aurora-Dourada', 'Brilho-Calmo', 'Chama-Sagrada', 'Coroa-de-Luz',
-      'da Alvorada', 'do Firmamento', 'Estrela-Guia', 'Fulgor', 'Guardião-Celeste',
-      'Luz-Eterna', 'Manto-Alvo', 'Pena-Solar', 'Raio-de-Prata', 'Sol-Nascente',
+      'Alva-Asa', 'Aurora-Dourada', 'Brilho-Calmo', 'Caelborn', 'Chama-Sagrada', 'Coroa-de-Luz',
+      'da Alvorada', 'Dawnspire', 'do Firmamento', 'Estrela-Guia', 'Fulgor', 'Guardião-Celeste',
+      'Luz-Eterna', 'Manto-Alvo', 'Pena-Solar', 'Raio-de-Prata', 'Sol-Nascente', 'Solarius',
       'Voz-Angelical', 'Zênite',
     ],
   },
@@ -165,24 +166,26 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
     label: 'Anão',
     masculino: [
       'Adrik', 'Alberich', 'Baern', 'Barendd', 'Brottor', 'Bruenor', 'Dain', 'Darrak',
-      'Delg', 'Eberk', 'Einkil', 'Fargrim', 'Flint', 'Gardain', 'Harbek', 'Kildrak',
-      'Morgran', 'Orsik', 'Oskar', 'Rangrim', 'Rurik', 'Taklinn', 'Thoradin', 'Thorin',
-      'Tordek', 'Traubon', 'Travok', 'Ulfgar', 'Veit', 'Vondal',
+      'Delg', 'Dorin', 'Eberk', 'Einkil', 'Fargrim', 'Flint', 'Gardain', 'Gimli',
+      'Harbek', 'Kildrak', 'Morgran', 'Orsik', 'Oskar', 'Rangrim', 'Rurik', 'Taklinn',
+      'Thoradin', 'Thorin', 'Tordek', 'Traubon', 'Travok', 'Ulfgar', 'Veit', 'Vondal',
     ],
     feminino: [
-      'Amber', 'Artin', 'Audhild', 'Bardryn', 'Dagnal', 'Diesa', 'Eldeth', 'Falkrunn',
-      'Finellen', 'Gunnloda', 'Gurdis', 'Helja', 'Hlin', 'Kathra', 'Kristryd', 'Ilde',
-      'Liftrasa', 'Mardred', 'Riswynn', 'Sannl', 'Torbera', 'Torgga', 'Vistra',
+      'Artin', 'Audhild', 'Bardryn', 'Dagnal', 'Diesa', 'Eldeth', 'Falkrunn', 'Finellen',
+      'Gunnloda', 'Gurdis', 'Helja', 'Hlin', 'Kathra', 'Kristryd', 'Ilde', 'Liftrasa',
+      'Mardred', 'Riswynn', 'Sannl', 'Torbera', 'Torgga', 'Vistra', 'Brilda', 'Thordis',
     ],
     neutro: [
-      'Beryl', 'Bram', 'Cairn', 'Chumbo', 'Cobre', 'Dorn', 'Forja', 'Granito',
-      'Krag', 'Malho', 'Mica', 'Núcleo', 'Ônix', 'Pyrite', 'Quartzo', 'Runa', 'Torr',
+      'Beryl', 'Bram', 'Cairn', 'Chumbo', 'Cobre', 'Dorn', 'Durin', 'Forja',
+      'Granito', 'Krag', 'Malho', 'Mica', 'Ônix', 'Pyrite', 'Quartzo', 'Runa',
+      'Torr', 'Vein',
     ],
     sobrenomes: [
       'Barba-de-Fogo', 'Barba-de-Ferro', 'Bigorna-Forte', 'Bota-de-Pedra', 'Braço-de-Bronze',
-      'Coração-de-Granito', 'Escudo-de-Carvalho', 'Forjador', 'Fundidor', 'Fúria-da-Rocha',
-      'Machado-de-Ouro', 'Martelo-de-Prata', 'Mão-de-Aço', 'Mina-Funda', 'Montanha-Cinza',
-      'Pedra-Alta', 'Pico-Gelado', 'Punho-de-Ferro', 'Quebra-Pedra', 'Runaforte', 'Torrão-Duro',
+      'Coração-de-Granito', 'Durak', 'Escudo-de-Carvalho', 'Forjador', 'Fundidor',
+      'Fúria-da-Rocha', 'Grumforge', 'Ironhelm', 'Machado-de-Ouro', 'Martelo-de-Prata',
+      'Mão-de-Aço', 'Mina-Funda', 'Montanha-Cinza', 'Pedra-Alta', 'Pico-Gelado',
+      'Punho-de-Ferro', 'Quebra-Pedra', 'Runaforte', 'Stonebrow', 'Torrão-Duro',
     ],
   },
   draconato: {
@@ -190,22 +193,23 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
     masculino: [
       'Arjhan', 'Balasar', 'Bharash', 'Donaar', 'Ghesh', 'Heskan', 'Kriv', 'Medrash',
       'Mehen', 'Nadarr', 'Pandjed', 'Patrin', 'Rhogar', 'Shamash', 'Shedinn', 'Tarhun',
-      'Torinn', 'Vaelgor', 'Vrak', 'Zorath',
+      'Torinn', 'Vaelgor', 'Vrak', 'Zorath', 'Drakar', 'Kaelgor', 'Syrak', 'Tharox',
     ],
     feminino: [
       'Akra', 'Biri', 'Daar', 'Farideh', 'Harann', 'Havilar', 'Jheri', 'Kava',
       'Korinn', 'Mishann', 'Nala', 'Perra', 'Raiann', 'Sora', 'Surina', 'Thava',
-      'Uadjit', 'Vezera', 'Zara', 'Zyntha',
+      'Uadjit', 'Vezera', 'Zara', 'Zyntha', 'Kalessin', 'Rhazira', 'Syraxis', 'Vyra',
     ],
     neutro: [
       'Arkan', 'Brassa', 'Cinder', 'Drakon', 'Ember', 'Ignis', 'Kaelith', 'Korr',
-      'Pyros', 'Rhox', 'Sarn', 'Scyl', 'Tarkh', 'Vexir', 'Vyrm', 'Zeph',
+      'Pyros', 'Rhox', 'Sarn', 'Scyl', 'Tarkh', 'Vexir', 'Vyrm', 'Zeph', 'Ashar', 'Syth',
     ],
     sobrenomes: [
-      'Clethtinthiallor', 'Daardendrian', 'Delmirev', 'Drachedandion', 'Fenkenkabradon',
-      'Kepeshkmolik', 'Kerrhylon', 'Kimbatuul', 'Linxakasendalor', 'Myastan', 'Nemmonis',
-      'Norixius', 'Ophinshtalajiir', 'Prexijandilin', 'Shestendeliath', 'Turnuroth',
-      'Verthisathurgiesh', 'Yarjerit', 'Escama-de-Ouro', 'Sopro-de-Brasa', 'Garra-Rubra',
+      'Clethtinthiallor', 'Daardendrian', 'Delmirev', 'Drachedandion', 'Escama-de-Ouro',
+      'Fenkenkabradon', 'Garra-Rubra', 'Kepeshkmolik', 'Kerrhylon', 'Kimbatuul',
+      'Linxakasendalor', 'Myastan', 'Nemmonis', 'Norixius', 'Ophinshtalajiir',
+      'Prexijandilin', 'Shestendeliath', 'Sopro-de-Brasa', 'Turnuroth',
+      'Verthisathurgiesh', 'Yarjerit', 'Cinza-de-Fogo',
     ],
   },
   elfo: {
@@ -214,23 +218,25 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
       'Adran', 'Aelar', 'Aramil', 'Arannis', 'Aust', 'Beiro', 'Berrian', 'Carric',
       'Enialis', 'Erdan', 'Erevan', 'Galinndan', 'Hadarai', 'Heian', 'Himo', 'Immeral',
       'Ivellios', 'Laucian', 'Mindartis', 'Paelias', 'Peren', 'Quarion', 'Riardon',
-      'Rolen', 'Soveliss', 'Thamior', 'Tharivol', 'Theren', 'Varis',
+      'Rolen', 'Soveliss', 'Thamior', 'Tharivol', 'Theren', 'Varis', 'Caladrel', 'Sylvar',
     ],
     feminino: [
       'Adrie', 'Althaea', 'Anastrianna', 'Andraste', 'Antinua', 'Bethrynna', 'Birel',
       'Caelynn', 'Drusilia', 'Enna', 'Felosial', 'Ielenia', 'Jelenneth', 'Keyleth',
       'Leshanna', 'Lia', 'Meriele', 'Mialee', 'Naivara', 'Quelenna', 'Quillathe',
-      'Sariel', 'Shanairra', 'Shava', 'Silaqui', 'Theirastra', 'Thia', 'Vadania', 'Valanthe', 'Xanaphia',
+      'Sariel', 'Shanairra', 'Shava', 'Silaqui', 'Theirastra', 'Thia', 'Vadania',
+      'Valanthe', 'Xanaphia', 'Elanor', 'Luthien',
     ],
     neutro: [
-      'Aelen', 'Aeryn', 'Ail', 'Caelis', 'Elar', 'Fael', 'Ilyas', 'Lir', 'Lórien',
-      'Nym', 'Quin', 'Rael', 'Sael', 'Selen', 'Syl', 'Thael', 'Vaelen', 'Yllin',
+      'Aelen', 'Aeryn', 'Ail', 'Caelis', 'Elar', 'Fael', 'Ilyas', 'Lir',
+      'Lórien', 'Nym', 'Quin', 'Rael', 'Sael', 'Selen', 'Syl', 'Thael',
+      'Vaelen', 'Yllin', 'Calen',
     ],
     sobrenomes: [
       'Amakiir', 'Amastacia', 'Brisa-Prateada', 'Canto-da-Floresta', 'Estrela-da-Manhã',
       'Flor-de-Outono', 'Folha-de-Ouro', 'Galanodel', 'Holimion', 'Ilphelkiir',
       'Liadon', 'Lume-de-Luar', 'Meliamne', 'Naïlo', 'Passo-de-Sombra', 'Raiz-Antiga',
-      'Siannodel', 'Sussurro-Verde', 'Vento-Estelar', 'Xiloscient',
+      'Siannodel', 'Sussurro-Verde', 'Vento-Estelar', 'Xiloscient', 'Sylvaer', 'Aelwyn',
     ],
   },
   gnomo: {
@@ -238,21 +244,21 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
     masculino: [
       'Alston', 'Alvyn', 'Boddynock', 'Brocc', 'Burgell', 'Dimble', 'Eldon', 'Erky',
       'Fonkin', 'Frug', 'Gerbo', 'Gimble', 'Glim', 'Jebeddo', 'Kellen', 'Namfoodle',
-      'Orryn', 'Roondar', 'Seebo', 'Sindri', 'Warryn', 'Wrenn', 'Zook',
+      'Orryn', 'Roondar', 'Seebo', 'Sindri', 'Warryn', 'Wrenn', 'Zook', 'Bimble', 'Fizzwick',
     ],
     feminino: [
-      'Bimpnottin', 'Breena', 'Caramip', 'Carlin', 'Donella', 'Duvamil', 'Ella', 'Ellyjobell',
+      'Bimpnottin', 'Breena', 'Caramip', 'Carlin', 'Donella', 'Duvamil', 'Ellyjobell',
       'Ellywick', 'Lilli', 'Loopmottin', 'Lorilla', 'Mardnab', 'Nissa', 'Nyx', 'Oda',
-      'Orla', 'Roywyn', 'Shamil', 'Tana', 'Waywocket', 'Zanna',
+      'Orla', 'Roywyn', 'Shamil', 'Tana', 'Waywocket', 'Zanna', 'Pippa', 'Tinkla', 'Wizzle',
     ],
     neutro: [
       'Bibble', 'Bink', 'Clink', 'Cog', 'Fizz', 'Gidget', 'Jink', 'Lumen',
-      'Moppet', 'Nib', 'Pip', 'Quill', 'Spark', 'Tink', 'Wick', 'Zig',
+      'Moppet', 'Nib', 'Pip', 'Quill', 'Spark', 'Tink', 'Wick', 'Zig', 'Sprig', 'Tick',
     ],
     sobrenomes: [
       'Beren', 'Botão-de-Cobre', 'Chispa-Rápida', 'Coroa-de-Engrenagem', 'Daergel',
-      'Folkor', 'Garrick', 'Gira-Roda', 'Mola-Fina', 'Nackle', 'Murnig', 'Ningel',
-      'Olho-de-Lupa', 'Pena-de-Tinta', 'Raulnor', 'Scheppen', 'Sino-de-Latão',
+      'Folkor', 'Garrick', 'Gearspun', 'Gira-Roda', 'Mola-Fina', 'Murnig', 'Nackle',
+      'Ningel', 'Olho-de-Lupa', 'Pena-de-Tinta', 'Raulnor', 'Scheppen', 'Sino-de-Latão',
       'Tique-Taque', 'Timbers', 'Turen', 'Zombeteiro',
     ],
   },
@@ -261,86 +267,92 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
     masculino: [
       'Aukan', 'Eglath', 'Gae-Al', 'Gauthak', 'Ilikan', 'Keothi', 'Kuori', 'Lo-Kag',
       'Manneo', 'Maveith', 'Nalla', 'Orilo', 'Paavu', 'Pethani', 'Thalai', 'Thotham',
-      'Uthal', 'Vaunea', 'Vimak', 'Vokar',
+      'Uthal', 'Vaunea', 'Vimak', 'Vokar', 'Kragan', 'Mornak', 'Torgath',
     ],
     feminino: [
       'Beatha', 'Gathakanathi', 'Haelia', 'Kalai', 'Kori', 'Letha', 'Mavea', 'Nallia',
       'Orea', 'Paavia', 'Soraia', 'Thalia', 'Uthara', 'Vaunara', 'Vimia', 'Zora',
-      'Kaelga', 'Mornia', 'Tala', 'Ygritte',
+      'Kaelga', 'Mornia', 'Tala', 'Ygritte', 'Braka', 'Volda',
     ],
     neutro: [
-      'Auk', 'Bruma', 'Cume', 'Geada', 'Gran', 'Kag', 'Kor', 'Lume', 'Morn',
-      'Neve', 'Pico', 'Rocha', 'Thal', 'Trovão', 'Uth', 'Vento',
+      'Auk', 'Bruma', 'Cume', 'Geada', 'Gran', 'Kag', 'Kor', 'Lume',
+      'Morn', 'Neve', 'Pico', 'Rocha', 'Thal', 'Trovão', 'Uth', 'Vento', 'Skal',
     ],
     sobrenomes: [
       'Agarra-Nuvem', 'Alto-Pico', 'Amansa-Ursa', 'Anda-no-Gelo', 'Bate-Rocha',
-      'Caça-Avalanche', 'Coração-de-Pedra', 'Esmaga-Escudo', 'Fende-Cume',
-      'Guarda-Passo', 'Lança-Trovão', 'Olho-de-Águia', 'Passo-de-Trovão',
-      'Quebra-Gelo', 'Raio-de-Montanha', 'Sangue-de-Geada', 'Sem-Medo', 'Voz-de-Pedra',
+      'Caça-Avalanche', 'Coração-de-Pedra', 'Esmaga-Escudo', 'Fende-Cume', 'Guarda-Passo',
+      'Lança-Trovão', 'Olho-de-Águia', 'Passo-de-Trovão', 'Quebra-Gelo',
+      'Raio-de-Montanha', 'Sangue-de-Geada', 'Sem-Medo', 'Voz-de-Pedra', 'Skarn', 'Valkor',
     ],
   },
   humano: {
     label: 'Humano',
     masculino: [
-      'Adriano', 'Afonso', 'Arthur', 'Bernardo', 'Bruno', 'Caio', 'Carlos', 'Daniel',
-      'Diogo', 'Eduardo', 'Enrico', 'Felipe', 'Gabriel', 'Gonçalo', 'Guilherme', 'Heitor',
-      'Henrique', 'Hugo', 'Igor', 'João', 'Leonardo', 'Lorenzo', 'Lucas', 'Marcos',
-      'Mateus', 'Miguel', 'Nicolau', 'Otávio', 'Pedro', 'Rafael', 'Ricardo', 'Rodrigo',
-      'Samuel', 'Thiago', 'Tomás', 'Vasco', 'Vicente',
+      'Afrian', 'Arkin', 'Alder', 'Baelen', 'Brennan', 'Caelor', 'Corvus', 'Darek',
+      'Dorian', 'Eamon', 'Eryx', 'Faelor', 'Gareth', 'Gideon', 'Halvard', 'Jareth',
+      'Kaelen', 'Kalen', 'Kargan', 'Lander', 'Lorcan', 'Marek', 'Orik', 'Orin',
+      'Roderic', 'Rowan', 'Soren', 'Tarek', 'Thalor', 'Thane', 'Torin', 'Ulric',
+      'Vaelen', 'Varek', 'Varian', 'Vorin', 'Warden', 'Zane',
     ],
     feminino: [
-      'Alice', 'Amanda', 'Ana', 'Beatriz', 'Bianca', 'Camila', 'Carolina', 'Catarina',
-      'Cecília', 'Clara', 'Eduarda', 'Elisa', 'Fernanda', 'Gabriela', 'Giovanna', 'Helena',
-      'Inês', 'Isabela', 'Joana', 'Júlia', 'Laura', 'Letícia', 'Lívia', 'Luísa',
-      'Manuela', 'Mariana', 'Melissa', 'Natália', 'Olívia', 'Rafaela', 'Sofia', 'Teresa', 'Valentina',
+      'Aelin', 'Alara', 'Alys', 'Ardena', 'Ashlyn', 'Brenna', 'Briar', 'Caelia',
+      'Carys', 'Dahlia', 'Eira', 'Elara', 'Elowen', 'Fiora', 'Freya', 'Isla',
+      'Kaelia', 'Kira', 'Lyra', 'Lyssa', 'Maeve', 'Maren', 'Mira', 'Morwen',
+      'Naera', 'Nerys', 'Nyra', 'Rhea', 'Rhian', 'Rowena', 'Selene', 'Seren',
+      'Syla', 'Tamsin', 'Thalia', 'Vaelis', 'Vespera', 'Ysolde',
     ],
     neutro: [
-      'Alex', 'Ariel', 'Cris', 'Dani', 'Dominique', 'Eden', 'Gabi', 'Jules',
-      'Léo', 'Lucca', 'Mika', 'Noah', 'René', 'Robin', 'Sam', 'Sasha', 'Theo', 'Val', 'Yuri',
+      'Aeron', 'Arden', 'Ashen', 'Briar', 'Cael', 'Cinder', 'Corin', 'Daryn',
+      'Echo', 'Ember', 'Fable', 'Kestrel', 'Lark', 'Linden', 'Onyx', 'Quill',
+      'Riven', 'Rowan', 'Rune', 'Sable', 'Sage', 'Talen', 'Vael', 'Vesper', 'Wren',
     ],
     sobrenomes: [
-      'Alencar', 'Almeida', 'Andrade', 'Araújo', 'Barbosa', 'Barros', 'Bastos', 'Borges',
-      'Brandão', 'Cavalcanti', 'Correia', 'Costa', 'Duarte', 'Ferreira', 'Fonseca',
-      'Freitas', 'Gomes', 'Lopes', 'Macedo', 'Machado', 'Martins', 'Medeiros', 'Mendes',
-      'Monteiro', 'Moreira', 'Moura', 'Nogueira', 'Oliveira', 'Pereira', 'Pinto',
-      'Ribeiro', 'Rocha', 'Santos', 'Silva', 'Silveira', 'Sousa', 'Teixeira', 'Vasconcelos', 'Vieira',
+      'Geist', 'Gorus', 'Aldgate', 'Ashford', 'Blackthorn', 'Blackwood', 'Brand',
+      'Caldwell', 'Corvus', 'Crowe', 'Dorn', 'Drakmoor', 'Falken', 'Frost',
+      'Graves', 'Greycloak', 'Halden', 'Hawthorne', 'Ironwood', 'Korr', 'Marrow',
+      'Morvaine', 'Nightwell', 'Northwind', 'Oakhart', 'Ravencourt', 'Redgrave',
+      'Silverbrook', 'Stallard', 'Sterling', 'Stormhold', 'Strickland', 'Thorne',
+      'Valemont', 'Valen', 'Vance', 'Vane', 'Voss', 'Warden', 'Westfall', 'Wolfe',
     ],
   },
   orc: {
     label: 'Orc',
     masculino: [
-      'Dench', 'Feng', 'Gell', 'Grom', 'Henk', 'Holg', 'Imsh', 'Keth', 'Krusk',
-      'Mhurren', 'Ront', 'Shump', 'Thokk', 'Uzgash', 'Varg', 'Zug', 'Drog', 'Goruk', 'Kragor', 'Mog',
+      'Dench', 'Drog', 'Feng', 'Gell', 'Goruk', 'Grom', 'Henk', 'Holg',
+      'Imsh', 'Keth', 'Kragor', 'Krusk', 'Mhurren', 'Mog', 'Ront', 'Shump',
+      'Thokk', 'Uzgash', 'Varg', 'Zug', 'Grash', 'Khorg', 'Morgath', 'Skarn',
     ],
     feminino: [
-      'Baggi', 'Emen', 'Engong', 'Kansif', 'Myev', 'Neega', 'Ovak', 'Ownka',
-      'Shautha', 'Sutha', 'Vola', 'Volen', 'Yevelda', 'Zora', 'Grisha', 'Korga', 'Morga', 'Ursa',
+      'Baggi', 'Emen', 'Engong', 'Grisha', 'Kansif', 'Korga', 'Morga', 'Myev',
+      'Neega', 'Ovak', 'Ownka', 'Shautha', 'Sutha', 'Ursa', 'Vola', 'Volen',
+      'Yevelda', 'Zora', 'Dura', 'Kragha', 'Rukha', 'Vorgra',
     ],
     neutro: [
-      'Ash', 'Brug', 'Dorn', 'Gar', 'Gorg', 'Gru', 'Hark', 'Krag', 'Mog', 'Nok', 'Ruk', 'Skar', 'Thag', 'Urg', 'Vrak',
+      'Ash', 'Brug', 'Dorn', 'Gar', 'Gorg', 'Gru', 'Hark', 'Krag',
+      'Mog', 'Nok', 'Ruk', 'Skar', 'Thag', 'Urg', 'Vrak', 'Grax', 'Krok',
     ],
     sobrenomes: [
       'Cicatriz-Funda', 'Colmado-de-Aço', 'Crânio-Rendido', 'Dente-de-Lobo', 'Derruba-Muro',
       'Espírito-Feroz', 'Grito-de-Guerra', 'Lança-Quebrada', 'Machado-Roxo', 'Mão-Vermelha',
       'Olho-de-Fogo', 'Passo-Pesado', 'Pele-de-Ferro', 'Presa-Branca', 'Punho-de-Pedra',
-      'Quebra-Ossos', 'Sangue-Quente', 'Sem-Correntes', 'Trovão-Verde',
+      'Quebra-Ossos', 'Sangue-Quente', 'Sem-Correntes', 'Trovão-Verde', 'Garra-Negra',
     ],
   },
   halfling: {
     label: 'Pequenino',
     masculino: [
-      'Alton', 'Ander', 'Cade', 'Corrin', 'Eldon', 'Errich', 'Finnan', 'Garret',
-      'Lindal', 'Lyle', 'Merric', 'Milo', 'Osborn', 'Perrin', 'Reed', 'Roscoe',
-      'Samwise', 'Wellby', 'Bram', 'Pippin', 'Toby', 'Will',
+      'Alton', 'Ander', 'Bram', 'Cade', 'Corrin', 'Eldon', 'Errich', 'Finnan',
+      'Garret', 'Lindal', 'Lyle', 'Merric', 'Milo', 'Osborn', 'Perrin', 'Pippin',
+      'Reed', 'Roscoe', 'Samwise', 'Wellby', 'Bungo', 'Odo', 'Fosco',
     ],
     feminino: [
-      'Andry', 'Bree', 'Callie', 'Cora', 'Euphemia', 'Jillian', 'Kithri', 'Lavinia',
-      'Lidda', 'Merla', 'Nedda', 'Paela', 'Portia', 'Seraphina', 'Shaena', 'Trym',
-      'Vani', 'Verna', 'Flora', 'Milly', 'Nora', 'Rosie',
+      'Andry', 'Bree', 'Callie', 'Cora', 'Euphemia', 'Flora', 'Jillian', 'Kithri',
+      'Lavinia', 'Lidda', 'Merla', 'Milly', 'Nedda', 'Paela', 'Portia', 'Rosie',
+      'Seraphina', 'Shaena', 'Trym', 'Vani', 'Verna', 'Primula', 'Tansy',
     ],
     neutro: [
       'Bean', 'Bram', 'Clover', 'Fin', 'Jem', 'Kit', 'Lark', 'Merry',
-      'Pip', 'Poppy', 'Reed', 'Rob', 'Sage', 'Sunny', 'Toby', 'Wren',
+      'Pip', 'Poppy', 'Reed', 'Sage', 'Sunny', 'Wren', 'Bramble', 'Hazel', 'Thistle',
     ],
     sobrenomes: [
       'Bolseiro', 'Boa-Pinta', 'Bota-Rápida', 'Cacho-de-Ouro', 'Colina-Verde',
@@ -352,40 +364,41 @@ export const SPECIES_NAME_POOLS: Record<Exclude<NameSpeciesFilter, 'todas'>, Spe
   tiferino: {
     label: 'Tiferino',
     masculino: [
-      'Akmenos', 'Amnon', 'Barakas', 'Damakos', 'Ekemon', 'Iados', 'Kairon', 'Leucis',
-      'Melech', 'Mordai', 'Morthos', 'Pelaios', 'Skamos', 'Therai', 'Azazel', 'Malphas',
-      'Vex', 'Zarek', 'Dante', 'Lucien',
+      'Akmenos', 'Amnon', 'Azazel', 'Barakas', 'Damakos', 'Dante', 'Ekemon', 'Iados',
+      'Kairon', 'Leucis', 'Lucien', 'Malphas', 'Melech', 'Mordai', 'Morthos', 'Pelaios',
+      'Skamos', 'Therai', 'Vex', 'Zarek', 'Xylar', 'Nyxon', 'Vaelor',
     ],
     feminino: [
-      'Akta', 'Anakis', 'Bryseis', 'Criella', 'Damaia', 'Ea', 'Kallista', 'Lerissa',
-      'Makaria', 'Nemeia', 'Orianna', 'Phelaia', 'Rieta', 'Lilith', 'Carmilla', 'Nyxia',
-      'Ravena', 'Sable', 'Vespera', 'Zara',
+      'Akta', 'Anakis', 'Bryseis', 'Carmilla', 'Criella', 'Damaia', 'Ea', 'Kallista',
+      'Lerissa', 'Lilith', 'Makaria', 'Nemeia', 'Nyxia', 'Orianna', 'Phelaia', 'Ravena',
+      'Rieta', 'Sable', 'Vespera', 'Zara', 'Belladona', 'Xylia',
     ],
     neutro: [
       'Arte', 'Bruma', 'Carmesim', 'Cinza', 'Crença', 'Desespero', 'Eco', 'Glória',
-      'Ideal', 'Ironia', 'Lamento', 'Medo', 'Música', 'Pena', 'Promessa', 'Sombra', 'Temeridade', 'Tormento',
+      'Ideal', 'Ironia', 'Lamento', 'Medo', 'Música', 'Pena', 'Promessa', 'Sombra',
+      'Temeridade', 'Tormento', 'Obsidiana',
     ],
     sobrenomes: [
       'Asa-de-Cinza', 'Brasa-Sombria', 'Chifre-Quebrado', 'Chama-Pálida', 'Coroa-de-Espinhos',
       'da Encruzilhada', 'do Eclipse', 'Dente-de-Ônix', 'Fio-de-Prata', 'Fogo-Frio',
       'Meia-Noite', 'Olho-de-Brasa', 'Pacto-Antigo', 'Pétala-Negra', 'Rastro-de-Fumaça',
-      'Rubi-Sombrio', 'Sangue-de-Estrela', 'Sussurro-Rubro', 'Véu-de-Obsidiana',
+      'Rubi-Sombrio', 'Sangue-de-Estrela', 'Sussurro-Rubro', 'Véu-de-Obsidiana', 'Vaelthorne',
     ],
   },
 };
 
 /**
- * Pools temáticos (nomes extras, sobrenomes e títulos/epítetos com concordância de gênero).
+ * Pools temáticos (nomes extras de fantasia, sobrenomes e títulos/epítetos com concordância de gênero).
  */
 export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
   heroi: {
     label: 'Herói',
     nomes: {
-      masculino: ['Valerius', 'Galahad', 'Aurelian', 'Triumph', 'Leônidas', 'Sigurd', 'Arthurus', 'Solaire'],
-      feminino: ['Athena', 'Valquíria', 'Aurora', 'Alvorada', 'Esperança', 'Vitória', 'Brilhante', 'Solange'],
+      masculino: ['Valerius', 'Galahad', 'Aurelian', 'Triumph', 'Leônidas', 'Sigurd', 'Arthurus', 'Solaire', 'Alaric', 'Arkin'],
+      feminino: ['Athena', 'Valquíria', 'Aurora', 'Alvorada', 'Esperança', 'Brilhante', 'Solaria', 'Aurelia'],
       neutro: ['Alvor', 'Baluarte', 'Centelha', 'Égide', 'Faro', 'Justiça', 'Solstice', 'Valor'],
     },
-    sobrenomes: ['Coragem', 'Escudo-do-Povo', 'Estrela-da-Alvorada', 'Lâmina-Justa', 'Luz-Invicta', 'Quebra-Correntes', 'Sem-Temor'],
+    sobrenomes: ['Coragem', 'Escudo-do-Povo', 'Estrela-da-Alvorada', 'Lâmina-Justa', 'Luz-Invicta', 'Quebra-Correntes', 'Sem-Temor', 'Alvorada'],
     prefixos: [
       { m: 'Sir', f: 'Dama', n: 'Guardião' },
       { m: 'Paladino', f: 'Paladina', n: 'Campeã(o)' },
@@ -406,11 +419,11 @@ export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
   vilao: {
     label: 'Vilão',
     nomes: {
-      masculino: ['Malakor', 'Vordak', 'Morgath', 'Xalazar', 'Draven', 'Severus', 'Kaelthor', 'Necron'],
+      masculino: ['Malakor', 'Vordak', 'Morgath', 'Xalazar', 'Draven', 'Severus', 'Kaelthor', 'Necron', 'Varkas'],
       feminino: ['Malefica', 'Bellatrix', 'Vespera', 'Morwenna', 'Carmilla', 'Jezebel', 'Nyxara', 'Sanguina'],
       neutro: ['Abyss', 'Flagelo', 'Malícia', 'Peste', 'Rancor', 'Ruína', 'Sombra', 'Veneno'],
     },
-    sobrenomes: ['Coração-de-Cinza', 'Corta-Gargantas', 'Devorador', 'Dono-da-Noite', 'Esmaga-Almas', 'Lâmina-Podre', 'Traição'],
+    sobrenomes: ['Coração-de-Cinza', 'Corta-Gargantas', 'Devorador', 'Dono-da-Noite', 'Esmaga-Almas', 'Lâmina-Podre', 'Traição', 'Morgoth'],
     prefixos: [
       { m: 'Lorde', f: 'Lady', n: 'Soberano' },
       { m: 'Tirano', f: 'Tirana', n: 'Algoz' },
@@ -431,8 +444,8 @@ export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
   engracado: {
     label: 'Engraçado',
     nomes: {
-      masculino: ['Bolinho', 'Trololó', 'Zé', 'Batata', 'Bisteca', 'Caneca', 'Chulé', 'Fubá', 'Gordinho', 'Jubileu', 'Pãozinho', 'Pipoca', 'Quindim', 'Salsicha'],
-      feminino: ['Ameixa', 'Biscoita', 'Cebolinha', 'Dona', 'Farofa', 'Jujuba', 'Lasanha', 'Mandioca', 'Paçoca', 'Pamonha', 'Sardinha', 'Tangerina', 'Zuzu'],
+      masculino: ['Bimbal', 'Bolinho', 'Trololó', 'Pluft', 'Grub', 'Bisteca', 'Caneca', 'Chamusco', 'Fubá', 'Jubileu', 'Pãozinho', 'Pipoca', 'Quindim', 'Catraca'],
+      feminino: ['Ameixa', 'Biscoita', 'Cebolinha', 'Farofa', 'Jujuba', 'Lasanha', 'Mandioca', 'Paçoca', 'Pamonha', 'Sardinha', 'Tangerina', 'Zuzu'],
       neutro: ['Azeitona', 'Baguete', 'Cuscuz', 'Dengoso', 'Esponja', 'Goiaba', 'Miojo', 'Nhoque', 'Pudim', 'Queijo', 'Ravioli', 'Torrada'],
     },
     sobrenomes: [
@@ -444,7 +457,7 @@ export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
       { m: 'Doutor', f: 'Doutora', n: 'Especialista' },
       { m: 'Capitão', f: 'Capitã', n: 'Estagiário' },
       { m: 'Rei', f: 'Rainha', n: 'Lorde' },
-      { m: 'Tio', f: 'Tia', n: 'Primo' },
+      { m: 'Barão', f: 'Baronesa', n: 'Conde' },
       { m: 'Ilustríssimo', f: 'Ilustríssima', n: 'Supremo' },
     ],
     sufixos: [
@@ -460,8 +473,8 @@ export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
   romantico: {
     label: 'Romântico',
     nomes: {
-      masculino: ['Aurelio', 'Casanova', 'Dorian', 'Florian', 'Isandro', 'Leandro', 'Lúcio', 'Rafaelo', 'Romeu', 'Valentino'],
-      feminino: ['Amada', 'Aurora', 'Belinda', 'Clarice', 'Dália', 'Florência', 'Isadora', 'Julieta', 'Lis', 'Rosália', 'Serenata', 'Violante'],
+      masculino: ['Aurelio', 'Caelor', 'Dorian', 'Florian', 'Isandro', 'Lorien', 'Orpheus', 'Sylvain', 'Valerian', 'Zephiran'],
+      feminino: ['Amara', 'Aurora', 'Belinda', 'Celestia', 'Dália', 'Elowen', 'Isadora', 'Lyra', 'Rosália', 'Serenata', 'Violante'],
       neutro: ['Ágape', 'Brisa', 'Canção', 'Estrela', 'Íris', 'Lírio', 'Luar', 'Poesia', 'Soneto', 'Suspiro'],
     },
     sobrenomes: [
@@ -512,13 +525,13 @@ export const THEME_POOLS: Record<Exclude<NameTheme, 'qualquer'>, ThemePool> = {
   nobre: {
     label: 'Nobre',
     nomes: {
-      masculino: ['Afonso', 'Alistair', 'Astor', 'Benedict', 'Constantino', 'Frederico', 'Henrico', 'Leopoldo', 'Maximiliano', 'Octávio', 'Sebastian', 'Teodoro'],
-      feminino: ['Adelaide', 'Anastásia', 'Arabela', 'Beatrice', 'Carlota', 'Catarina', 'Eleanor', 'Guilhermina', 'Henrieta', 'Isabela', 'Josefina', 'Vitória'],
-      neutro: ['Aureon', 'Célio', 'Dorian', 'Honor', 'Imperial', 'Laurel', 'Nobilis', 'Regent', 'Sovereign', 'Valois'],
+      masculino: ['Alaric', 'Alistair', 'Astor', 'Benedict', 'Caelum', 'Corvin', 'Darius', 'Halvard', 'Thalor', 'Valdris', 'Varian'],
+      feminino: ['Adelaide', 'Anastásia', 'Arabela', 'Aurelia', 'Eleanor', 'Isolde', 'Morvaine', 'Seraphina', 'Valeria', 'Vesperia'],
+      neutro: ['Aureon', 'Caelis', 'Dorian', 'Honor', 'Imperial', 'Laurel', 'Nobilis', 'Regent', 'Sovereign', 'Valois'],
     },
     sobrenomes: [
-      'de Montfort', 'de Valença', 'von Eisen', 'de Alencar', 'de Bragança',
-      'Coroa-de-Ouro', 'da Casa Alta', 'du Soleil', 'di Fiore', 'Castelbranco', 'Sovereign', 'Villarreal',
+      'de Montfort', 'de Valença', 'von Eisen', 'von Geist', 'de Gorus',
+      'Coroa-de-Ouro', 'da Casa Alta', 'du Soleil', 'di Fiore', 'Castelbranco', 'Ravencourt', 'Valemont',
     ],
     prefixos: [
       { m: 'Duque', f: 'Duquesa', n: 'Vossa Graça' },
@@ -575,19 +588,26 @@ export function generateCharacterName(options: NameGeneratorOptions): string {
   const activeTheme = themeKey ? THEME_POOLS[themeKey] : null;
   const titleThemePool = activeTheme ?? pick(Object.values(THEME_POOLS));
 
-  // Primeiro nome: quando há tema selecionado, 45% de chance de vir do pool temático e 55% da espécie
+  // Preserva identidade racial: quando uma espécie específica está selecionada,
+  // prioriza fortemente o pool da espécie (85%), exceto no tema "engraçado".
+  const specificSpecies = options.species !== 'todas' && options.species !== 'generico';
+  const themeFirstChance =
+    themeKey === 'engracado' ? 0.65 : specificSpecies ? 0.15 : 0.4;
+  const themeSurnameChance =
+    themeKey === 'engracado' ? 0.65 : specificSpecies ? 0.2 : 0.4;
+
   let firstName: string;
-  if (activeTheme?.nomes && Math.random() < 0.45) {
+  if (activeTheme?.nomes && Math.random() < themeFirstChance) {
     firstName = pick(activeTheme.nomes[gender]);
   } else {
     firstName = pick(speciesPool[gender]);
   }
 
-  // Sobrenome / clã: 90% de chance por padrão
+  // Sobrenome / clã
   const includeSurname = options.includeSurname !== false;
   let surname = '';
   if (includeSurname) {
-    if (activeTheme?.sobrenomes && Math.random() < 0.45) {
+    if (activeTheme?.sobrenomes && Math.random() < themeSurnameChance) {
       surname = pick(activeTheme.sobrenomes);
     } else {
       surname = pick(speciesPool.sobrenomes);

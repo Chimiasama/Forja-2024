@@ -81,4 +81,32 @@ describe('Gerador de Nomes D&D 2024', () => {
     expect(batch.length).toBe(30);
     expect(new Set(batch).size).toBe(30);
   });
+
+  it('evita nomes cotidianos reais e prioriza sonoridade de alta fantasia', () => {
+    const mundaneFirst = [
+      'Adriano', 'Bruno', 'Carlos', 'Eduardo', 'Felipe', 'Gabriel', 'João',
+      'Lucas', 'Marcos', 'Mateus', 'Pedro', 'Rafael', 'Ricardo', 'Rodrigo',
+      'Thiago', 'Ana', 'Amanda', 'Beatriz', 'Camila', 'Fernanda', 'Giovanna',
+      'Isabela', 'Júlia', 'Letícia', 'Mariana', 'Natália', 'Rafaela', 'Zé',
+    ];
+    const mundaneSurnames = [
+      'Gomes', 'Silva', 'Santos', 'Oliveira', 'Ferreira', 'Almeida', 'Pereira',
+      'Barbosa', 'Cavalcanti', 'Vasconcelos', 'Ribeiro', 'Martins', 'Sousa',
+    ];
+
+    for (const pool of [SPECIES_NAME_POOLS.humano, SPECIES_NAME_POOLS.generico, SPECIES_NAME_POOLS.aasimar]) {
+      const allFirst = [...pool.masculino, ...pool.feminino, ...pool.neutro];
+      for (const bad of mundaneFirst) {
+        expect(allFirst).not.toContain(bad);
+      }
+      for (const bad of mundaneSurnames) {
+        expect(pool.sobrenomes).not.toContain(bad);
+      }
+    }
+
+    expect(SPECIES_NAME_POOLS.humano.masculino).toContain('Afrian');
+    expect(SPECIES_NAME_POOLS.humano.masculino).toContain('Arkin');
+    expect(SPECIES_NAME_POOLS.humano.sobrenomes).toContain('Geist');
+    expect(SPECIES_NAME_POOLS.humano.sobrenomes).toContain('Gorus');
+  });
 });
