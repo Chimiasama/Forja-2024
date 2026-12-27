@@ -11,6 +11,7 @@ import { matchesSearch } from '../utils/search';
 import { getClassPortrait } from '../utils/classPortraits';
 import { getSpeciesPortrait } from '../utils/speciesPortraits';
 import { getBackgroundArt } from '../utils/backgroundArt';
+import { getSubclassArt } from '../utils/subclassArt';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
@@ -296,35 +297,47 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           Subclasses de {cls.name} ({cls.subclasses.length}) · Desbloqueio no nível {cls.subclassUnlockLevel}
         </h3>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-          {cls.subclasses.map((sc) => (
-            <article
-              key={sc.id}
-              className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5"
-            >
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                    {sc.name}
-                  </h4>
-                  <SourceBadge source={sc.source} />
-                </div>
-                <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5">{sc.summary}</p>
-              </div>
-              <div className="space-y-2 pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-xs">
-                {sc.features.map((f) => (
-                  <div key={f.id}>
-                    <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171] mr-1.5">
-                        Nv. {f.level ?? cls.subclassUnlockLevel}
-                      </span>
-                      {f.name}
-                    </p>
-                    <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">
-                      {f.description}
-                    </p>
+          {cls.subclasses.map((sc) => {
+            const art = getSubclassArt(sc.id);
+            return (
+              <article
+                key={sc.id}
+                className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5"
+              >
+                <div className="flex items-start gap-3">
+                  {art && (
+                    <img
+                      src={art}
+                      alt={sc.name}
+                      loading="lazy"
+                      className="w-16 h-[85px] rounded-lg object-cover shrink-0 border border-[#E5E2DA] dark:border-[#2B3342]"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h4 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                        {sc.name}
+                      </h4>
+                      <SourceBadge source={sc.source} />
+                    </div>
+                    <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5">{sc.summary}</p>
                   </div>
-                ))}
-              </div>
+                </div>
+                <div className="space-y-2 pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-xs">
+                  {sc.features.map((f) => (
+                    <div key={f.id}>
+                      <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                        <span className="font-mono text-[#7F1D1D] dark:text-[#F87171] mr-1.5">
+                          Nv. {f.level ?? cls.subclassUnlockLevel}
+                        </span>
+                        {f.name}
+                      </p>
+                      <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line">
+                        {f.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               {cls.id === 'feiticeiro' && COMPENDIUM.sorcerer.subclassSpells[sc.id] && (
                 <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1 text-[11px]">
                   <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
@@ -340,8 +353,9 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
                   ))}
                 </div>
               )}
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </section>
 
