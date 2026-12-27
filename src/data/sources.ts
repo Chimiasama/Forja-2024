@@ -2,6 +2,7 @@ export type SourceBookId =
   | 'phb-2024'
   | 'au-2026'
   | 'eb-forge'
+  | 'fr-2025'
   | 'xge'
   | 'tce'
   | 'scag'
@@ -38,6 +39,12 @@ export const SOURCE_BOOKS: Record<SourceBookId, SourceBookMeta> = {
     id: 'eb-forge',
     shortLabel: 'EFA',
     fullName: 'Eberron: Forja do Artífice',
+    category: 'official-supplement',
+  },
+  'fr-2025': {
+    id: 'fr-2025',
+    shortLabel: 'FR 25',
+    fullName: 'Forgotten Realms: Aventuras em Faerûn (2025)',
     category: 'official-supplement',
   },
   xge: {
@@ -93,6 +100,7 @@ export function resolveSourceBookId(source?: string): SourceBookId {
   if (s.includes('arcana unleashed') || s === 'au-2026' || s === 'au 26') return 'au-2026';
   if (s.includes('elements and beyond') || s.includes('elementos e além') || s.includes('unleashed')) return 'dndu-eab';
   if (s.includes('forja do artífice') || s.includes('forge of the artificer')) return 'eb-forge';
+  if (s.includes('forgotten realms') || s.includes('adventures in faer') || s.includes('aventuras em faer')) return 'fr-2025';
   if (s.includes('xanathar')) return 'xge';
   if (s.includes('tasha')) return 'tce';
   if (s.includes('costa da espada') || s.includes('sword coast')) return 'scag';

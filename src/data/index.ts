@@ -12,6 +12,7 @@ import {
 import { COMPENDIUM_EXTRA_FEATS } from './supplements/compendiumFeats';
 import { SCAG_BACKGROUNDS } from './supplements/compendiumBackgrounds';
 import { EFA_SPECIES } from './supplements/eberronSpecies';
+import { FR_2025_GLOSSARY_ENTRIES } from './supplements/forgottenRealms2025';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -124,7 +125,7 @@ export const COMPENDIUM = {
     rules: REGRAS_CONJURACAO_CAP7,
   },
   glossary: {
-    entries: RULES_GLOSSARY,
+    entries: [...RULES_GLOSSARY, ...FR_2025_GLOSSARY_ENTRIES],
     abbreviations: GLOSSARY_ABBREVIATIONS,
     knowledgeAreas: KNOWLEDGE_AREAS_TABLE,
     influenceTests: INFLUENCE_TESTS_TABLE,

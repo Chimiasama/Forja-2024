@@ -1,0 +1,113 @@
+import { GlossaryEntry } from '../glossary';
+
+/**
+ * Conteúdo de referência traduzido integralmente para PT-BR de:
+ * Forgotten Realms: Adventures in Faerûn (2025) [FR 25].
+ * Nota: Subclasses, antecedentes, talentos e magias de jogador de Faerûn pertencem
+ * ao livro complementar "Forgotten Realms: Heroes of Faerûn".
+ */
+export const FR_2025_GLOSSARY_ENTRIES: GlossaryEntry[] = [
+  {
+    id: 'fr25-destinos-epicos',
+    term: 'Destinos Épicos (FR 25)',
+    category: 'Regra',
+    summary:
+      'Arcos narrativos planejados entre jogador e Mestre com marcos por nível (talentos, dádivas sobrenaturais, itens mágicos ou benefícios de campanha).',
+    details: [
+      'Como Funciona: Trabalhe com o Mestre para definir marcos ligados a níveis específicos de personagem (ex.: patamares de jogo). Ao atingir cada marco, o destino se manifesta por meio de talentos, dádivas sobrenaturais, itens mágicos ou recompensas especiais.',
+      'Um destino épico nunca é imutável: o personagem pode tentar rejeitá-lo, ou o jogador e o Mestre podem alterá-lo ao longo da campanha. Caso concedam poder acima da média, recomenda-se distribuir benefícios equivalentes ao restante do grupo.',
+      'Exemplo — Herdeiro do Trono: Antecedente Nobre no nv. 1; treinamento intensivo no nv. 4 (talento Especialista em Perícia); ascensão ao trono no nv. 11 (item mágico Lendário); visão do futuro no nv. 17 (Amuleto que permite conjurar Sexto Sentido uma vez em si mesmo).',
+      'Exemplo — Pupilo do Arquimago: Antecedente Sábio no nv. 1; desaparecimento do mestre no nv. 5 (herda o grimório do arquimago); resgate/retorno no nv. 12 (talento como Tocado pelas Fadas ou Tocado pelas Sombras); herança da torre no nv. 17 (adiciona a instalação especial Semiplano ao Bastião).',
+    ],
+  },
+  {
+    id: 'fr25-cristal-calimemnon',
+    term: 'Cristal de Calimemnon (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Artefato (requer sintonização). Diamante de 60 faces que aprisiona os senhores gênios Calim e Memnon; concede voo, aura gélida e 6 raios de dano/cura.',
+    details: [
+      'Foco Arcano: Pode ser usado como Foco Arcano. Voo: Deslocamento de Voo de 9 m (pairar).',
+      'Magias (CD 18): Criar ou Destruir Água, Aumentar/Reduzir, Invisibilidade (apenas em si) e Imagem Maior.',
+      'Aura de Frio: Emanação de 6 m centrada no cristal. Criaturas que entram ou terminam o turno lá sofrem 2d6 de dano Gélido (1×/turno). Você é imune enquanto sintonizado e pode ativar/desativar com ação de Magia.',
+      'Raios de Cura/Dano: Como ação de Magia, dispara 6 raios em alvos a até 18 m. Raio de Dano: salvaguarda de Destreza CD 18 (6d6 + 6 Radiante, metade em sucesso). Raio de Cura: recupera 2d6 + 2 PV.',
+      'Propriedades Aleatórias: 1 benéfica menor, 1 benéfica maior, 1 prejudicial menor e 1 prejudicial maior.',
+    ],
+  },
+  {
+    id: 'fr25-coroa-chifres',
+    term: 'Coroa de Chifres (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Artefato (requer sintonização). Artefato senciente e amaldiçoado de Myrkul; concede imunidade Necrótica, aura de medo, Cone de Mortos-Vivos e Palavra de Poder: Matar.',
+    details: [
+      'Maldição: Remover apenas com Desejo ou vontade de Myrkul. Vinculada (não remove voluntariamente), tendência muda para Neutro e Mau, e transformação lenta em Lich em 365 dias (10% cumulativo por uso de Cone ou Mão de Myrkul).',
+      'Cone de Mortos-Vivos: Ação de Magia, Cone de 18 m, salvaguarda de Constituição CD 18, 4d8 Necrótico (metade em sucesso). Humanoides mortos erguem-se como Espectro no início do próximo turno.',
+      'Imunidade e Aura: Imunidade a dano Necrótico. Aura de Medo em Emanação de 18 m (CD 16 Sabedoria ou Amedrontado; foge pelo caminho seguro; desativável como Ação Bônus).',
+      'Mão de Myrkul e Teleporte: Conjura Palavra de Poder: Matar 1×/aurora (Humanoides mortos viram Aparição/Wraith) e Teleporte 1× a cada 7 dias.',
+      'Senciência e Destruição: Neutro e Mau, Int 10, Sab 16, Car 19, Visão no Escuro 36 m. Destruída se usada por Kelemvor sentado no trono do Castelo dos Ossos.',
+    ],
+  },
+  {
+    id: 'fr25-broche-harpista',
+    term: 'Broche dos Harpistas (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Incomum (Prata) ou Raro (Ouro) (requer sintonização). Mascara tendência, tipo de criatura e localização sob uma persona Harpista.',
+    details: [
+      'Persona: Ao sintonizar, escolha uma persona Harpista (tendência e tipo de criatura). Magias que detectam tipo, tendência ou localização registram a persona escolhida.',
+      'Broche de Prata (Incomum): Define uma linha de pensamento geral de até 25 palavras; leituras mentais detectam essa linha (ação Estudar, Investigação CD 13 para perceber que é pré-programada).',
+      'Broche de Ouro (Raro): Permite conjurar Indetectável em si mesmo com duração permanente até desativar (sem ação), remover ou encerrar a sintonização.',
+    ],
+  },
+  {
+    id: 'fr25-maravilha-mecanica',
+    term: 'Maravilha Mecânica (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Raridade Variada. Constructo semiautônomo movido a corda (1 min com ação Utilizar): Doméstica, Voadora, Girocóptero ou de Mobilidade.',
+    details: [
+      'Doméstica (Incomum): Opera por 10 dias. Constructo Médio, CA 9, PV 5 (1d8+1), Deslocamento 9 m, Imune a Veneno/Exaustão/Envenenado. Determinação Mecânica (salva CON CD 5+dano para cair a 1 PV).',
+      'Voadora (Comum): Opera por 24 horas. Constructo Miúdo, CA 12, PV 2 (1d4), Deslocamento 1,5 m / Voo 9 m. Ação Bônus Carrilhão: aliado a até 18 m tem Vantagem no próximo teste com Instrumento Musical ou Ferramentas de Funileiro.',
+      'Girocóptero (Raro): Opera por 8 horas. Veículo Enorme (225 kg), CA 14, PV 50, Deslocamento 1,5 m / Voo 6 m, carga máx. 900 kg. 8 cordas espectrais permitem planar (1,5 m horizontal por 0,3 m de queda; alcance máx. 150 m).',
+      'Mobilidade (Comum): Opera por 24 horas. Casco metálico pessoal que eleva seu Deslocamento para 9 m e não pode ser removido contra sua vontade.',
+    ],
+  },
+  {
+    id: 'fr25-orbe-damara',
+    term: 'Orbe de Damara (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Artefato (requer sintonização). Orbe de obsidiana iridescente ligado a Tiamat; concede Sopro Dracônico, Aura de Medo, Voo e 6 cargas de magia.',
+    details: [
+      'Sopro do Dragão: Ação de Magia, Cone de 4,5 m (Ácido, Gélido, Ígneo, Elétrico ou Venenoso), salvaguarda de Destreza CD 18, 6d6 de dano (metade em sucesso).',
+      'Aura de Medo: Emanação de 6 m (inimigos que iniciam o turno lá fazem salvaguarda de Sabedoria CD 18 ou ficam Amedrontados até o início do próximo turno; sucesso dá imunidade por 24 h).',
+      'Voo: Deslocamento de Voo de 18 m (pairar).',
+      'Conjuração (6 cargas, recupera 1d4+2/aurora, ataque +10, CD 18): Disfarçar-se (0), Paralisar Pessoa (1), Ver o Invisível (1), Escudo Ardente (2) e Invocar Dragão nv. 9 (4).',
+      'Transformação e Destruição: Engolir o orbe transforma permanentemente em dragão cromático adulto (sob controle do Mestre). Destruído se um Dragão Dourado Ancião o engolir voluntariamente.',
+    ],
+  },
+  {
+    id: 'fr25-tomo-dragao',
+    term: 'Tomo do Dragão (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Lendário. Grimório em couro de dragão do Culto do Dragão contendo o ritual secreto para criar um Dracolich.',
+    details: [
+      'Requisitos: Ser conjurador com pelo menos dois espaços de magia de 5º círculo ou ser um Dragão. Assistentes também devem atender aos requisitos.',
+      'Ritual: Corpo de dragão adulto ou ancião (vivo ou morto), 80.000 PO em suprimentos (incluindo a gema-âncora) e 180 dias divididos pelo número de participantes (custo e tempo pela metade se você for um Dragão).',
+      'Conclusão: Explode causando 12d6 de dano Necrótico (mortos viram Zumbi) e transforma o alvo em Dracolich, sem obrigação de obedecer aos criadores.',
+    ],
+  },
+  {
+    id: 'fr25-esquife-vento',
+    term: 'Esquife de Vento (FR 25)',
+    category: 'Regra',
+    summary:
+      'Item Maravilhoso, Raro. Joia com 3 cargas que se transforma em um veículo pessoal voador à vela por 1 hora, capaz de planar e anular dano de queda.',
+    details: [
+      'Cargas: 3 cargas (recupera todas diariamente ao amanhecer). Ação de Magia gasta 1 carga para transformar em veículo do tamanho de uma porta com vela de 3 m por 1 hora.',
+      'Estatísticas: Objeto Médio, CA 12, PV 30, Deslocamento 12 m. Flutua alguns centímetros acima da superfície, plana 1,5 m horizontalmente para cada 0,3 m que desce, e tanto o esquife quanto seus ocupantes não sofrem dano de queda.',
+    ],
+  },
+];
