@@ -150,4 +150,66 @@ export const FR_2025_GLOSSARY_ENTRIES: GlossaryEntry[] = [
       'Baleeira: Embarcação leve especializada com 6 remadores e 1 arpoador.',
     ],
   },
+  {
+    id: 'fr25-herdeiro-tres-mortos',
+    term: 'Herdeiro dos Três Mortos — Bestiário (FR 25)',
+    category: 'Regra',
+    summary:
+      'Humanoide Médio ou Pequeno, Neutro e Mau · ND 16 (15.000 XP, BP +5). CA 17 · PV 221 · Deslocamento 9 m · Iniciativa +7 (17).',
+    details: [
+      'Atributos: FOR 20 (+5), DES 14 (+2), CON 19 (+4 / salv. +9), INT 18 (+4), SAB 21 (+5 / salv. +10), CAR 24 (+7). Perícias: Arcanismo +9, Intimidação +12, Furtividade +7.',
+      'Imunidades: Necrótico; Enfeitiçado, Amedrontado. Sentidos: Visão Verdadeira 36 m, Percepção Passiva 15. Idiomas: Comum.',
+      'Aura de Abate: Emanação de 9 m no fim do turno — criaturas Ensanguentadas fazem salvaguarda de CON CD 20 ou não podem recuperar PV até o início do próximo turno.',
+      'Traços: Resistência Lendária (3/dia), Resistência Mágica.',
+      'Ações: Ataque Múltiplo (2× Toque da Morte +12, 1,5 m, 4d8+7 Necrótico; ou Raio Destroça-Mente +12, 36 m, 6d6 Psíquico + Envenenado até início do próximo turno). Conjuração (CAR, CD 20): À vontade (Detectar Pensamentos, Dissipar Magia); 2/dia (Porta Dimensional, Invisibilidade, Vidência); 1/dia (Círculo da Morte, Criar Mortos-Vivos).',
+      'Ações Lendárias (3): Ataque (Toque da Morte ou Raio Destroça-Mente) ou Comando (2º círculo).',
+    ],
+  },
+  {
+    id: 'fr25-manshoon',
+    term: 'Manshoon — Bestiário (FR 25)',
+    category: 'Regra',
+    summary:
+      'Humanoide Médio (Humano, Mago), Leal e Mau · ND 13. CA 15 · PV 214 (33d8+66) · Deslocamento 9 m · Iniciativa +7 (17).',
+    details: [
+      'Atributos: FOR 10 (+0), DES 14 (+2), CON 14 (+2), INT 23 (+6 / salv. +11), SAB 14 (+2 / salv. +7), CAR 16 (+3).',
+      'História: Mago fundador dos Zhentarim; o Manshoon atual é um clone mágico com prótese mecânica no braço esquerdo (perdido para Halaster Blackcloak). Mantém múltiplos clones e simulacros para manipular inimigos e aliados.',
+      'Ações: Ataque Múltiplo (3× Rajada Arcana; pode substituir dois ataques por um uso de Conjuração).',
+    ],
+  },
+  {
+    id: 'fr25-fera-malar',
+    term: 'Fera de Malar — Bestiário (FR 25)',
+    category: 'Regra',
+    summary:
+      'Monstruosidade Média, Caótico e Mau. CA 17 · PV 168 (16d8+96) · Deslocamento 15 m, Escavar 12 m (terrestre), Voar 18 m (aérea), Nadar 12 m (marinha) · Iniciativa +7 (17).',
+    details: [
+      'Atributos: FOR 21 (+5 / salv. +9), DES 16 (+3), CON 23 (+6), INT 10 (+0).',
+      'Traços: Resistência Mágica (Vantagem em salvaguardas contra magias e efeitos mágicos).',
+      'Formas: Predador metamorfo criado por Malar com três formas (terrestre, marinha e aérea), de pelagem negra brilhante com marcas vermelhas nas mandíbulas e garras.',
+    ],
+  },
+  {
+    id: 'fr25-dragoes-profundezas',
+    term: 'Dragões das Profundezas — Bestiário (FR 25)',
+    category: 'Regra',
+    summary:
+      'Dragões subterrâneos furtivos do Subterrâneo, cultuadores de fungos e colecionadores de tomos perdidos e mapas.',
+    details: [
+      'Habitat: Subterrâneo (cercanias úmidas e sem luz); Tesouro: Arcano.',
+      'Comportamento: Excelentes nadadores, disputam tributos com sociedades aquáticas como kuo-toa e saqueiam coleções de drow e duergar.',
+      'Característica: Com a idade, seus corpos serpentinos acumulam fungos que imbuem seu sopro com esporos indutores de terror.',
+    ],
+  },
+  {
+    id: 'fr25-nimblewrights',
+    term: 'Autômatos Ágeis (Nimblewrights) — Bestiário (FR 25)',
+    category: 'Regra',
+    summary:
+      'Construtos de madeira e engrenagens mágicas comuns em Calimshan, usados como guardas, batedores ou assassinos.',
+    details: [
+      'Variantes de Calimshan: Corcel Nimblewright (ND 2), Guarda Nimblewright (ND 3 — Construto Médio Neutro, CA 16, PV 67, Deslocamento 18 m, FOR 12, DES 18 / salv. +6, CON 16), Colosso Nimblewright (ND 7).',
+      'Tarefas típicas (d6): 1. Guarda-costas de dignitário; 2. Batedor para assassinato; 3. Caçando ladrão de engrenagem; 4–6. Sentinelas e patrulhas urbanas.',
+    ],
+  },
 ];
