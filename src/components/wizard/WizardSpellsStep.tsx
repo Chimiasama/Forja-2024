@@ -1,4 +1,5 @@
-import { Lock, Sparkles } from 'lucide-react';
+import { useState } from 'react';
+import { BookOpen, Lock, Sparkles, X } from 'lucide-react';
 import {
   Character,
   CharacterClass,
@@ -7,6 +8,7 @@ import {
 } from '../../types/dnd2024';
 import { SourceBadge } from '../SourceBadge';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
+import { COMPENDIUM } from '../../data';
 
 interface WizardSpellsStepProps {
   character: Character;
@@ -37,6 +39,8 @@ export function WizardSpellsStep({
   onTogglePreparedSpell,
   onOpenSpellPreview,
 }: WizardSpellsStepProps) {
+  const [detailSpell, setDetailSpell] = useState<Spell | null>(null);
+
   const magicInitiateGrants = computed.activeFeats
     .map((f) => MAGIC_INITIATE_MAP[f.id])
     .filter((entry): entry is { classId: string; label: string } => Boolean(entry));
@@ -143,11 +147,18 @@ export function WizardSpellsStep({
                 const selected = character.selectedCantripIds.includes(sp.id);
                 const featTag = getFeatSourceTag(sp);
                 return (
-                  <button
+                  <div
                     key={sp.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onToggleCantrip(sp.id)}
-                    className={`p-3 rounded-lg border text-left cursor-pointer ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onToggleCantrip(sp.id);
+                      }
+                    }}
+                    className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                       selected
                         ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
                         : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
@@ -168,7 +179,20 @@ export function WizardSpellsStep({
                     <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
                       {sp.summary}
                     </p>
-                  </button>
+                    <div className="mt-2 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailSpell(sp);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-white dark:hover:bg-[#1B2230] cursor-pointer"
+                      >
+                        <BookOpen className="w-3 h-3" />
+                        Ver mais informações
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -189,11 +213,18 @@ export function WizardSpellsStep({
                 const selected = character.preparedSpellIds.includes(sp.id);
                 const featTag = getFeatSourceTag(sp);
                 return (
-                  <button
+                  <div
                     key={sp.id}
-                    type="button"
+                    role="button"
+                    tabIndex={0}
                     onClick={() => onTogglePreparedSpell(sp.id)}
-                    className={`p-3 rounded-lg border text-left cursor-pointer ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onTogglePreparedSpell(sp.id);
+                      }
+                    }}
+                    className={`p-3 rounded-lg border text-left cursor-pointer transition-colors ${
                       selected
                         ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
                         : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
@@ -214,7 +245,20 @@ export function WizardSpellsStep({
                     <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-1">
                       {sp.summary}
                     </p>
-                  </button>
+                    <div className="mt-2 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDetailSpell(sp);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-white dark:hover:bg-[#1B2230] cursor-pointer"
+                      >
+                        <BookOpen className="w-3 h-3" />
+                        Ver mais informações
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
@@ -229,6 +273,127 @@ export function WizardSpellsStep({
           <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
             Você pode avançar diretamente para o nome e resumo do personagem.
           </p>
+        </div>
+      )}
+
+      {/* Modal com texto completo e bloco estatístico oficial da magia */}
+      {detailSpell && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wizard-spell-detail-title"
+          onClick={() => setDetailSpell(null)}
+        >
+          <div
+            className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#161A22] shadow-2xl p-5 space-y-4 text-xs text-[#1C1917] dark:text-[#CBD5E1]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3
+                    id="wizard-spell-detail-title"
+                    className="font-serif text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC]"
+                  >
+                    {detailSpell.name}
+                  </h3>
+                  <SourceBadge source={detailSpell.source} hideCore />
+                </div>
+                <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  {detailSpell.level === 0 ? 'Truque' : `${detailSpell.level}º círculo`} · {detailSpell.school}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailSpell(null)}
+                aria-label="Fechar detalhes da magia"
+                className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-white dark:hover:bg-[#1E2532] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#12161D] p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+              <div>
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Tempo de Conjuração:</span>{' '}
+                <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                  {detailSpell.castingTime}
+                  {detailSpell.ritual ? ' (Ritual)' : ''}
+                </span>
+              </div>
+              <div>
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Alcance:</span>{' '}
+                <span className="text-[#57534E] dark:text-[#CBD5E1]">{detailSpell.range}</span>
+              </div>
+              <div className="sm:col-span-2">
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Duração:</span>{' '}
+                <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                  {detailSpell.concentration && !detailSpell.duration.toLowerCase().includes('concentra')
+                    ? `Concentração, ${detailSpell.duration}`
+                    : detailSpell.duration}
+                </span>
+              </div>
+              <div className="sm:col-span-2">
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Componentes:</span>{' '}
+                <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                  {[
+                    detailSpell.components.v ? 'V' : null,
+                    detailSpell.components.s ? 'S' : null,
+                    detailSpell.components.m ? `M (${detailSpell.components.m})` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || 'Nenhum'}
+                </span>
+              </div>
+              {detailSpell.classIds.length > 0 && (
+                <div className="sm:col-span-2">
+                  <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Classes:</span>{' '}
+                  <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                    {detailSpell.classIds
+                      .map((cid) => COMPENDIUM.classes.find((c) => c.id === cid)?.name ?? cid)
+                      .join(', ')}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <p className="text-sm leading-relaxed whitespace-pre-line">{detailSpell.description}</p>
+
+            {detailSpell.higherLevels && (
+              <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
+                  Usando um Espaço de Magia de Círculo Superior:
+                </strong>{' '}
+                {detailSpell.higherLevels}
+              </p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <button
+                type="button"
+                onClick={() => setDetailSpell(null)}
+                className="px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#57534E] dark:text-[#CBD5E1] cursor-pointer"
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (detailSpell.level === 0) onToggleCantrip(detailSpell.id);
+                  else onTogglePreparedSpell(detailSpell.id);
+                  setDetailSpell(null);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#DC4C46] text-white text-xs font-semibold cursor-pointer"
+              >
+                {(detailSpell.level === 0
+                  ? character.selectedCantripIds.includes(detailSpell.id)
+                  : character.preparedSpellIds.includes(detailSpell.id))
+                  ? 'Remover seleção'
+                  : 'Selecionar magia'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
