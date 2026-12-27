@@ -416,3 +416,251 @@ export const EFA_BACKGROUNDS: Background[] = [
     startingGold: 50,
   },
 ];
+
+/**
+ * 13 Talentos Gerais de Marca do Dragão Maior, Marca do Dragão Potente e
+ * a Dádiva Épica Dádiva de Siberys — Eberron: Forge of the Artificer (EFA).
+ */
+export const EFA_GREATER_DRAGONMARK_FEATS: Feat[] = [
+  {
+    id: 'efa-marca-maior-aberrante',
+    name: 'Marca Aberrante Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca do Dragão Aberrante',
+    summary:
+      '+1 em Constituição (máx. 20), melhora Fortitude Aberrante para 1d6 (Descanso Curto ou Longo) e ao conjurar truque permite gastar 1–2 Dados de Vida para PV Temporários e dano Energético.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente seu valor de Constituição em 1, até o máximo de 20.',
+      'Fortitude Aprimorada. Quando usar o benefício Fortitude Aberrante do seu talento Marca do Dragão Aberrante, você pode rolar 1d6 em vez de 1d4. Você também passa a recuperar o uso de Fortitude Aberrante sempre que terminar um Descanso Curto ou Longo.',
+      'Marca de Inspiração. Quando você conjurar um truque, pode rolar um ou dois dos seus Dados de Vida não gastos. Você ganha Pontos de Vida Temporários iguais ao total rolado + seu modificador de Constituição, e uma criatura à sua escolha a até 9 m (exceto você) sofre dano Energético igual ao total rolado. Esses dados são então gastos. Você pode usar este benefício um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-deteccao',
+    name: 'Marca da Detecção Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Detecção',
+    summary:
+      '+1 em um atributo à escolha (máx. 20), melhora Intuição Dedutiva para 1d6 e permite compartilhar Ver o Invisível com outra criatura a até 9 m.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição Dedutiva do seu talento Marca da Detecção, você pode rolar 1d6 em vez de 1d4.',
+      'Detecção Compartilhada. Quando usar o benefício Detecção Mágica do seu talento Marca da Detecção para conjurar Ver o Invisível sem gastar um espaço de magia, você pode escolher uma criatura que possa ver a até 9 m. Essa criatura também recebe os benefícios da magia pela duração.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-encontrar',
+    name: 'Marca de Encontrar Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca de Encontrar',
+    summary:
+      '+1 em um atributo à escolha (máx. 20), melhora Intuição do Caçador para 1d6, dobra o alcance de Marca do Predador e impede que o alvo se beneficie da condição Invisível.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição do Caçador do seu talento Marca de Encontrar, você pode rolar 1d6 em vez de 1d4.',
+      'Rastreamento Aprimorado. Quando usar o benefício Magia do Rastreador do seu talento Marca de Encontrar para conjurar Marca do Predador sem gastar um espaço de magia, o alcance da magia é dobrado, e você pode modificar a magia para que o alvo não possa se beneficiar da condição Invisível pela duração.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-manejo',
+    name: 'Marca do Manejo Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca do Manejo',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição Selvagem sobe para 1d6, montaria reage ao acertar ataque corpo a corpo e ação Subjugar Animal amedronta Feras/Monstruosidades.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição Selvagem do seu talento Marca do Manejo, você pode rolar 1d6 em vez de 1d4.',
+      'Manejo Aprimorado. Enquanto estiver montado, imediatamente após acertar um alvo a até 1,5 m da sua montaria com uma jogada de ataque corpo a corpo, sua montaria pode usar uma Reação para se mover até o deslocamento dela ou realizar a ação Atacar para fazer apenas um ataque (à sua escolha).',
+      'Subjugar Animal. Como uma ação de Magia, você impõe seu comando sobre uma Fera ou Monstruosidade que possa ver a até 9 m. O alvo deve passar em uma salvaguarda de Sabedoria (CD 8 + seu modificador de Sabedoria + seu Bônus de Proficiência) ou fica com a condição Amedrontado até o início do seu próximo turno. Você pode usar este benefício um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-cura',
+    name: 'Marca da Cura Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Cura',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição Médica sobe para 1d6, permite conjurar Curar Ferimentos grátis BP vezes/Descanso Longo e trata 1 ou 2 nos dados como 3.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição Médica do seu talento Marca da Cura, você pode rolar 1d6 em vez de 1d4.',
+      'Cura Aprimorada. Você agora pode usar o benefício Toque Curativo do seu talento Marca da Cura para conjurar Curar Ferimentos sem gastar um espaço de magia um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo. Além disso, sempre que conjurar Curar Ferimentos e rolar dados para determinar os Pontos de Vida restaurados, você pode tratar qualquer resultado 1 ou 2 como 3.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-hospitalidade',
+    name: 'Marca da Hospitalidade Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Hospitalidade',
+    summary:
+      '+1 em um atributo (máx. 20), Sempre Hospitaleiro sobe para 1d6 e Purificar Alimentos e Bebidas pode reduzir Exaustão em 1 e dar PV Temporários a aliados a até 9 m.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Sempre Hospitaleiro do seu talento Marca da Hospitalidade, você pode rolar 1d6 em vez de 1d4.',
+      'Hospitalidade Inspirada. Quando conjurar Purificar Alimentos e Bebidas, você pode modificar a magia para que, em vez do efeito normal, cada criatura à sua escolha a até 9 m de você seja revigorada. Cada criatura afetada reduz seu nível de Exaustão em 1 e recebe Pontos de Vida Temporários iguais ao seu Bônus de Proficiência + seu modificador de Inteligência, Sabedoria ou Carisma (escolha ao selecionar este talento). Depois de modificar a magia com este benefício, você não pode fazê-lo novamente até terminar um Descanso Longo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-criacao',
+    name: 'Marca da Criação Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Criação',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição do Artesão sobe para 1d6 e conjurar Arma Mágica grátis sai como versão de 3º círculo.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição do Artesão do seu talento Marca da Criação, você pode rolar 1d6 em vez de 1d4.',
+      'Criação Aprimorada. Quando usar o benefício Ferreiro de Magia do seu talento Marca da Criação para conjurar Arma Mágica sem gastar um espaço de magia, você a conjura como a versão de 3º círculo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-passagem',
+    name: 'Marca da Passagem Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Passagem',
+    summary:
+      '+1 em um atributo (máx. 20), Movimento Intuitivo sobe para 1d6 e Passo Nebuloso grátis permite que até dois aliados voluntários também se teleportem até 9 m como Reação.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Movimento Intuitivo do seu talento Marca da Passagem, você pode rolar 1d6 em vez de 1d4.',
+      'Passagem Inspirada. Quando usar o benefício Passagem Mágica do seu talento Marca da Passagem para conjurar Passo Nebuloso sem gastar um espaço de magia, você também pode escolher até duas criaturas voluntárias que possa ver a até 9 m antes de se teleportar. Cada alvo pode então usar uma Reação para também se teleportar até 9 m para um espaço desocupado que possa ver.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-escrita',
+    name: 'Marca da Escrita Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Escrita',
+    summary:
+      '+1 em um atributo (máx. 20), Escriba Talentoso sobe para 1d6 e Compreender Idiomas pode incluir até 3 aliados a até 15 m com telepatia a até 1,5 km.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Escriba Talentoso do seu talento Marca da Escrita, você pode rolar 1d6 em vez de 1d4.',
+      'Escrita Inspirada. Quando conjurar Compreender Idiomas, você pode modificar a magia para abranger até três criaturas voluntárias que possa ver a até 15 m. Cada criatura escolhida também recebe os benefícios da magia pela duração. Além disso, durante a duração da magia, você e as criaturas escolhidas podem se comunicar telepaticamente entre si enquanto estiverem a até 1,5 km umas das outras. Depois de modificar a magia com este benefício, você não pode fazê-lo novamente até terminar um Descanso Longo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-sentinela',
+    name: 'Marca da Sentinela Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Sentinela',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição da Sentinela sobe para 1d6 e Guardião Vigilante permite fazer um ataque ou Ataque Desarmado na mesma Reação.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição da Sentinela do seu talento Marca da Sentinela, você pode rolar 1d6 em vez de 1d4.',
+      'Sentinela Aprimorada. Quando usar o benefício Guardião Vigilante do seu talento Marca da Sentinela, você também pode realizar um ataque com uma arma ou um Ataque Desarmado como parte dessa mesma Reação.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-sombra',
+    name: 'Marca da Sombra Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Sombra',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição Astuta sobe para 1d6 e conjurar Invisibilidade grátis sai como versão de 3º círculo.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição Astuta do seu talento Marca da Sombra, você pode rolar 1d6 em vez de 1d4.',
+      'Sombra Aprimorada. Quando usar o benefício Moldar Sombras do seu talento Marca da Sombra para conjurar Invisibilidade sem gastar um espaço de magia, você a conjura como a versão de 3º círculo.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-tempestade',
+    name: 'Marca da Tempestade Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Tempestade',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição do Navegador sobe para 1d6 e conjurar Lufada de Vento grátis concede Deslocamento de Voo de 18 m pela duração.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição do Navegador do seu talento Marca da Tempestade, você pode rolar 1d6 em vez de 1d4.',
+      'Tempestade Aprimorada. Quando usar o benefício Magia da Tempestade do seu talento Marca da Tempestade para conjurar Lufada de Vento sem gastar um espaço de magia, você também ganha Deslocamento de Voo de 18 m pela duração da magia.',
+    ],
+  },
+  {
+    id: 'efa-marca-maior-protecao',
+    name: 'Marca da Proteção Maior',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, talento Marca da Proteção',
+    summary:
+      '+1 em um atributo (máx. 20), Intuição do Guardião sobe para 1d6 e permite usar Reação para impor Desvantagem em ataques contra você ou aliado a até 9 m (BP×/Descanso Longo).',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 20.',
+      'Intuição Aprimorada. Quando usar o benefício Intuição do Guardião do seu talento Marca da Proteção, você pode rolar 1d6 em vez de 1d4.',
+      'Proteção Aprimorada. Quando uma criatura fizer uma jogada de ataque contra você ou uma criatura que possa ver a até 9 m, você pode usar uma Reação para impor Desvantagem nessa jogada. Você pode usar este benefício um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.',
+    ],
+  },
+  {
+    id: 'efa-marca-potente',
+    name: 'Marca do Dragão Potente',
+    category: 'Geral',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 4,
+    prerequisiteText: 'Nível 4+, qualquer talento de Marca do Dragão',
+    summary:
+      'Sempre prepara todas as Magias da Marca e recebe um espaço de magia extra exclusivo (círculo = metade do nível, arredondado para cima, máx. 5º), recuperável em Descanso Curto ou Longo.',
+    benefits: [
+      'Preparação da Marca. Você sempre tem preparadas as magias da sua lista de Magias da Marca (se houver).',
+      'Conjuração da Marca. Você possui um espaço de magia extra para conjurar as magias concedidas pelo seu talento de Marca do Dragão. O círculo desse espaço é igual à metade do seu nível de personagem (arredondado para cima), até o máximo de 5º círculo. Você recupera o espaço gasto ao terminar um Descanso Curto ou Longo. Você pode usar este espaço apenas para conjurar uma magia que tenha preparada devido ao seu talento de Marca do Dragão ou ao benefício Preparação da Marca deste talento.',
+    ],
+  },
+  {
+    id: 'efa-dadiva-siberys',
+    name: 'Dádiva de Siberys',
+    category: 'Dádiva Épica',
+    source: 'eb-forge',
+    sourceStatus: 'doc',
+    minLevel: 19,
+    prerequisiteText: 'Nível 19+, Campanha de Eberron',
+    summary:
+      '+1 em um atributo (máx. 30) e concede uma magia épica de até 8º círculo de Feiticeiro ou da tabela de Siberys, conjurável 1× grátis sem componentes por Descanso Curto ou Longo.',
+    benefits: [
+      'Aumento no Valor de Atributo. Aumente um valor de atributo à sua escolha em 1, até o máximo de 30.',
+      'Magia Aberrante. Escolha uma magia de 8º círculo ou inferior da lista de Feiticeiro ou uma magia da tabela de Magias da Marca de Siberys. Você sempre tem essa magia preparada. Pode conjurá-la uma vez sem gastar espaço de magia ou componentes, recuperando a capacidade de fazê-lo ao terminar um Descanso Curto ou Longo. Também pode conjurá-la usando quaisquer espaços de magia de círculo apropriado. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração para essa magia (escolha ao obter este talento).',
+      'Magias da Marca de Siberys (sugestão por marca):\n• Formas Animais (Manejo) • Controlar o Clima (Tempestade) • Semiplano (Criação) • Banquete de Heróis (Hospitalidade) • Labirinto (Proteção) • Limpar a Mente (Sentinela) • Viagem Planar (Passagem) • Projetar Imagem (Sombra) • Regeneração (Cura) • Símbolo (Escrita) • Teleporte (Encontrar) • Visão da Verdade (Detecção)',
+    ],
+  },
+];
+

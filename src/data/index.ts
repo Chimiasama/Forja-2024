@@ -4,7 +4,11 @@ import { CLASSES, INVOCACOES_MISTICAS, MANOBRAS_MESTRE_BATALHA } from './classes
 import { FEATS } from './feats';
 import { AU_2026_BACKGROUNDS, AU_2026_ORIGIN_FEATS } from './supplements/arcanaUnleashed2026';
 import { AU_2026_EXTRA_FEATS } from './supplements/arcanaUnleashedFeats';
-import { EFA_BACKGROUNDS, EFA_DRAGONMARK_FEATS } from './supplements/eberronEfa';
+import {
+  EFA_BACKGROUNDS,
+  EFA_DRAGONMARK_FEATS,
+  EFA_GREATER_DRAGONMARK_FEATS,
+} from './supplements/eberronEfa';
 import {
   ESCOLAS_DE_MAGIA,
   MAGIAS_PREPARADAS_POR_CLASSE,
@@ -69,7 +73,13 @@ export const COMPENDIUM = {
   species: SPECIES,
   backgrounds: [...BACKGROUNDS, ...AU_2026_BACKGROUNDS, ...EFA_BACKGROUNDS],
   classes: CLASSES,
-  feats: [...FEATS, ...AU_2026_ORIGIN_FEATS, ...AU_2026_EXTRA_FEATS, ...EFA_DRAGONMARK_FEATS],
+  feats: [
+    ...FEATS,
+    ...AU_2026_ORIGIN_FEATS,
+    ...AU_2026_EXTRA_FEATS,
+    ...EFA_DRAGONMARK_FEATS,
+    ...EFA_GREATER_DRAGONMARK_FEATS,
+  ],
   creatures: CREATURES,
   weapons: WEAPONS,
   armors: ARMORS,
