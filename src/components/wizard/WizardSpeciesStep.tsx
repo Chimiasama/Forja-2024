@@ -42,7 +42,9 @@ export function WizardSpeciesStep({
     }, 60);
   };
 
-  const selectedLineage = species?.lineages?.find((l) => l.id === character.lineageId) ?? species?.lineages?.[0];
+  const selectedLineage =
+    species?.lineages?.find((l) => l.id === character.lineageId) ??
+    (species?.lineages?.length === 1 ? species.lineages[0] : undefined);
   const hasChoices = Boolean(
     species &&
       ((species.lineages && species.lineages.length > 0) ||
@@ -73,7 +75,11 @@ export function WizardSpeciesStep({
               </>
             )}
             <span className="mx-1.5 text-[#A8A29E]">·</span>
-            <span className="font-mono text-[#57534E] dark:text-[#CBD5E1]">{character.chosenSize}</span>
+            <span className="font-mono text-[#57534E] dark:text-[#CBD5E1]">
+              {species.sizes.length > 1 && character.wizardSizeChosen === false
+                ? 'Tamanho pendente'
+                : character.chosenSize}
+            </span>
           </div>
           <button
             type="button"
@@ -85,7 +91,7 @@ export function WizardSpeciesStep({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
         {visibleSpecies.map((sp) => {
           const selected = sp.id === character.speciesId;
           const portrait = getSpeciesPortrait(sp.id);
@@ -151,9 +157,9 @@ export function WizardSpeciesStep({
               {selected && species && (
                 <div
                   ref={selectedPanelRef}
-                  className="col-span-full p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 grid grid-cols-1 sm:grid-cols-2 gap-4 scroll-mt-24"
+                  className="col-span-full min-w-0 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
                 >
-                  <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#FCA5A5]">
                       Escolhas e benefícios — {species.name}
                     </span>
@@ -163,51 +169,76 @@ export function WizardSpeciesStep({
                   </div>
 
                   {/* ESCOLHAS SEMPRE NO TOPO DO QUADRO */}
-                  {species.lineages && species.lineages.length > 0 && (
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                        Linhagem de {species.name}
-                      </span>
-                      <select
-                        value={character.lineageId ?? species.lineages[0].id}
-                        onChange={(e) => onUpdateCharacter((p) => ({ ...p, lineageId: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
-                      >
-                        {species.lineages.map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
+                  {((species.lineages && species.lineages.length > 0) || species.sizes.length > 1) && (
+                    <div
+                      className={`grid grid-cols-1 gap-3 ${
+                        species.lineages && species.lineages.length > 0 && species.sizes.length > 1
+                          ? 'sm:grid-cols-2'
+                          : ''
+                      }`}
+                    >
+                      {species.lineages && species.lineages.length > 0 && (
+                        <label className="block space-y-1.5 min-w-0">
+                          <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Linhagem de {species.name}
+                          </span>
+                          <select
+                            value={
+                              character.lineageId ??
+                              (species.lineages.length === 1 ? species.lineages[0].id : '')
+                            }
+                            onChange={(e) =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                lineageId: e.target.value || undefined,
+                                lineageSpellcastingAbility: undefined,
+                              }))
+                            }
+                            className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
+                          >
+                            {species.lineages.length > 1 && (
+                              <option value="">— Escolha uma linhagem —</option>
+                            )}
+                            {species.lineages.map((l) => (
+                              <option key={l.id} value={l.id}>
+                                {l.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
 
-                  {species.sizes.length > 1 && (
-                    <label className="block space-y-1.5">
-                      <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                        Tamanho
-                      </span>
-                      <select
-                        value={character.chosenSize}
-                        onChange={(e) =>
-                          onUpdateCharacter((p) => ({
-                            ...p,
-                            chosenSize: e.target.value as Character['chosenSize'],
-                          }))
-                        }
-                        className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
-                      >
-                        {species.sizes.map((sz) => (
-                          <option key={sz} value={sz}>
-                            {sz}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                      {species.sizes.length > 1 && (
+                        <label className="block space-y-1.5 min-w-0">
+                          <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            Tamanho
+                          </span>
+                          <select
+                            value={character.wizardSizeChosen === false ? '' : character.chosenSize}
+                            onChange={(e) => {
+                              const nextSize = e.target.value as Character['chosenSize'] | '';
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                chosenSize: nextSize || p.chosenSize,
+                                wizardSizeChosen: Boolean(nextSize),
+                              }));
+                            }}
+                            className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
+                          >
+                            <option value="">— Escolha o tamanho —</option>
+                            {species.sizes.map((sz) => (
+                              <option key={sz} value={sz}>
+                                {sz}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
                   )}
 
                   {selectedLineage?.allowsSpellcastingAbilityChoice && (
-                    <div className="sm:col-span-2 p-3 rounded-xl bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-1.5">
+                    <div className="p-3 rounded-xl bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                           Atributo usado para conjurar as magias da linhagem ({selectedLineage.name}):
@@ -218,7 +249,7 @@ export function WizardSpeciesStep({
                             type="button"
                             onClick={() => onUpdateCharacter((p) => ({ ...p, lineageSpellcastingAbility: ab }))}
                             className={`px-2.5 py-1 rounded border text-[11px] font-mono cursor-pointer ${
-                              (character.lineageSpellcastingAbility ?? 'int') === ab
+                              (character.lineageSpellcastingAbility === ab)
                                 ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white'
                                 : 'border-[#DCD7CD] dark:border-[#2B3342]'
                             }`}
@@ -234,7 +265,7 @@ export function WizardSpeciesStep({
                   )}
 
                   {species.extraSkillChoiceCount ? (
-                    <div className="sm:col-span-2 space-y-2">
+                    <div className="space-y-2">
                       <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                         {species.extraSkillChoiceLabel ?? `Perícia extra de ${species.name}`} ({character.speciesSkillChoices.length}/{species.extraSkillChoiceCount})
                       </span>
@@ -285,7 +316,7 @@ export function WizardSpeciesStep({
                       character.featSelections.find((f) => f.slotId === 'species-origin-1')?.featId ?? '';
                     const currentSpSpec = getFeatGrantSpec(currentSpFeatId);
                     return (
-                      <div className="sm:col-span-2 space-y-2">
+                      <div className="space-y-2">
                         <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                           Talento de Origem extra ({species.name})
                         </span>
@@ -295,10 +326,14 @@ export function WizardSpeciesStep({
                             const nextFeatId = e.target.value;
                             onApplySanitizedUpdate((p) => {
                               const prevSel = p.featSelections.find((f) => f.slotId === 'species-origin-1');
+                              const rest = p.featSelections.filter((f) => f.slotId !== 'species-origin-1');
+                              if (!nextFeatId) {
+                                return { ...p, featSelections: rest };
+                              }
                               return {
                                 ...p,
                                 featSelections: [
-                                  ...p.featSelections.filter((f) => f.slotId !== 'species-origin-1'),
+                                  ...rest,
                                   buildFeatSelectionForSlot(
                                     'species-origin-1',
                                     `Espécie (${species.name})`,
@@ -313,6 +348,7 @@ export function WizardSpeciesStep({
                           }}
                           className="w-full sm:w-80 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
                         >
+                          <option value="">— Escolha um Talento de Origem —</option>
                           {COMPENDIUM.feats
                             .filter((f) => f.category === 'Origem')
                             .map((f) => (
@@ -332,7 +368,7 @@ export function WizardSpeciesStep({
 
                   {/* DESCRIÇÕES E TRAÇOS LOGO ABAIXO DAS ESCOLHAS */}
                   {selectedLineage && (
-                    <div className="sm:col-span-2 p-3.5 rounded-xl bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+                    <div className="p-3.5 rounded-xl bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs min-w-0 break-words">
                       <p className="text-[#1C1917] dark:text-[#E2E8F0] leading-relaxed">{selectedLineage.description}</p>
                       {selectedLineage.lore && (
                         <p className="text-[#57534E] dark:text-[#94A3B8] italic">{selectedLineage.lore}</p>
@@ -358,7 +394,7 @@ export function WizardSpeciesStep({
                   )}
 
                   {species.traits.length > 0 && (
-                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                    <div className="space-y-2 text-[11px]">
                       {species.traits.map((tr) => (
                         <div
                           key={tr.id}

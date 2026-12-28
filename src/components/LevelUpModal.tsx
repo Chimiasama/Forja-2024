@@ -5,6 +5,7 @@ import { COMPENDIUM } from '../data';
 import {
   ABILITY_LABELS,
   FULL_CASTER_SLOTS,
+  computeCharacter,
   formatModifier,
   getSpellSlotsForClass,
   rollDice,
@@ -19,6 +20,7 @@ import {
 } from '../rules/multiclass';
 import { getClassExpertiseGainAtLevel } from '../rules/expertise';
 import { syncAutoLanguages } from '../rules/languages';
+import { getActionableChoiceIssues } from '../rules/levelUpQueue';
 
 interface LevelUpModalProps {
   open: boolean;
@@ -172,21 +174,7 @@ export function LevelUpModal({
     return parts;
   }, [currentEntries, existingEntry, selectedClassId]);
 
-  if (!open || character.level >= 20) return null;
-
-  const handleRollHp = () => {
-    const res = rollDice(
-      `PV Nível ${nextTotalLevel} (${selectedCls?.name ?? selectedClassId})`,
-      1,
-      hitDie,
-      0,
-      'normal'
-    );
-    setRolledDie(res.total);
-    setHpChoice('roll');
-  };
-
-  const handleConfirm = () => {
+  const simulatedNextChar = useMemo<Character>(() => {
     const nextOrder = [...getEffectiveLevelClassOrder(character), selectedClassId];
     const nextEntries: MulticlassEntry[] = existingEntry
       ? currentEntries.map((e) =>
@@ -216,16 +204,46 @@ export function LevelUpModal({
       manualHpRolls: nextManualRolls,
       currentHp: character.currentHp + totalHpGain,
     };
-    const nextChar: Character = {
+    return {
       ...draftNextChar,
       languages: syncAutoLanguages(character.languages, draftNextChar),
     };
+  }, [
+    character,
+    currentEntries,
+    existingEntry,
+    hpChoice,
+    nextTotalLevel,
+    rolledDie,
+    selectedClassId,
+    totalHpGain,
+  ]);
 
+  const pendingAfterChoices = useMemo(
+    () => getActionableChoiceIssues(computeCharacter(simulatedNextChar).issues),
+    [simulatedNextChar]
+  );
+
+  if (!open || character.level >= 20) return null;
+
+  const handleRollHp = () => {
+    const res = rollDice(
+      `PV Nível ${nextTotalLevel} (${selectedCls?.name ?? selectedClassId})`,
+      1,
+      hitDie,
+      0,
+      'normal'
+    );
+    setRolledDie(res.total);
+    setHpChoice('roll');
+  };
+
+  const handleConfirm = () => {
     const classTag = `${selectedCls?.name ?? selectedClassId} ${nextClassLevel}`;
     const mcNote = isNewMulticlass ? ' (nova multiclasse)' : '';
     const unlockedTxt = unlockedItems.length > 0 ? ` · Liberado: ${unlockedItems.slice(0, 4).join(', ')}` : '';
     onConfirm(
-      nextChar,
+      simulatedNextChar,
       `Subiu para o nível ${nextTotalLevel} como ${classTag}${mcNote} (+${totalHpGain} PV)${unlockedTxt}.`
     );
   };
@@ -402,7 +420,7 @@ export function LevelUpModal({
                   {formatMulticlassGainedProficiencies(selectedClassId)}
                   {MULTICLASS_PROFICIENCIES[selectedClassId]?.skillChoiceCount ? (
                     <span className="block text-[11px] text-[#B45309] dark:text-[#FBBF24] mt-1">
-                      Após confirmar, escolha a perícia extra no planejador (Nível 1 → Perícias).
+                      Ao confirmar, a janela para escolher a perícia extra abrirá automaticamente.
                     </span>
                   ) : null}
                 </div>
@@ -499,6 +517,13 @@ export function LevelUpModal({
                 ))}
               </div>
             )}
+            {pendingAfterChoices.length > 0 && (
+              <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[11px] text-[#92400E] dark:text-[#FCD34D] font-medium">
+                {pendingAfterChoices.length === 1
+                  ? 'Ao confirmar, a escolha pendente abrirá automaticamente para você definir.'
+                  : `Ao confirmar, as ${pendingAfterChoices.length} escolhas pendentes abrirão em sequência para você definir.`}
+              </div>
+            )}
           </div>
         </div>
 
@@ -521,7 +546,9 @@ export function LevelUpModal({
               className="px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer inline-flex items-center gap-1.5"
             >
               <TrendingUp className="w-3.5 h-3.5" />
-              Confirmar Nível {nextTotalLevel}
+              {pendingAfterChoices.length > 0
+                ? `Confirmar e escolher (${pendingAfterChoices.length})`
+                : `Confirmar Nível ${nextTotalLevel}`}
             </button>
           </div>
         </div>

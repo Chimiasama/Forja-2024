@@ -57,7 +57,6 @@ export function WizardSummaryStep({
             <input
               id="wizard-char-name"
               type="text"
-              autoFocus
               value={character.name}
               onChange={(e) => onUpdateCharacter((p) => ({ ...p, name: e.target.value }))}
               placeholder="Ex.: Kaelen Pedralta"
@@ -92,6 +91,7 @@ export function WizardSummaryStep({
             onChange={(e) => onUpdateCharacter((p) => ({ ...p, alignment: e.target.value }))}
             className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-sm"
           >
+            <option value="">— Escolha uma tendência —</option>
             {COMPENDIUM.alignments.map((al) => (
               <option key={al} value={al}>
                 {al}

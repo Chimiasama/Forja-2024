@@ -75,7 +75,7 @@ export function WizardClassStep({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
         {visibleClasses.map((c) => {
           const selected = c.id === character.classId;
           const portrait = getClassPortrait(c.id);
@@ -125,18 +125,18 @@ export function WizardClassStep({
                   </div>
                 )}
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="font-display text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-display text-xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight break-words">
                         {c.name}
                       </span>
                       <SourceBadge source={c.source} />
                     </div>
-                    <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171] shrink-0">
+                    <span className="font-mono text-xs font-semibold text-[#7F1D1D] dark:text-[#F87171] shrink-0 pt-0.5">
                       d{c.hitDie}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate">
+                  <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-snug break-words">
                     {c.primaryAbilities.map((a) => ABILITY_LABELS[a].short).join(' / ')}
                     {c.spellcasting ? ` · Magia (${ABILITY_LABELS[c.spellcasting.ability].short})` : ' · Marcial'}
                   </p>
@@ -149,7 +149,7 @@ export function WizardClassStep({
               {selected && cls && (
                 <div
                   ref={selectedPanelRef}
-                  className="col-span-full p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
+                  className="col-span-full min-w-0 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#FCA5A5]">
@@ -179,9 +179,14 @@ export function WizardClassStep({
                   {progRow1?.fightingStyleChoice && (
                     <div className="space-y-2">
                       <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                        Estilo de Luta (Nível 1)
+                        Estilo de Luta (Nível 1){' '}
+                        {!character.featSelections.find((s) => s.slotId === 'class-fs-1')?.featId && (
+                          <span className="text-[#B45309] dark:text-[#FCD34D] font-normal">
+                            — escolha obrigatória
+                          </span>
+                        )}
                       </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                         {COMPENDIUM.feats
                           .filter((f) => f.category === 'Estilo de Luta')
                           .map((fs) => {

@@ -437,7 +437,7 @@ export function WizardSkillsStep({
                       </span>
                       {d.label}
                     </span>
-                    <span className="text-[#78716C] dark:text-[#64748B] truncate text-[10px]">
+                    <span className="text-[#78716C] dark:text-[#64748B] text-right break-words text-[10px]">
                       {srcs.join(', ')}
                     </span>
                   </div>
@@ -456,7 +456,7 @@ export function WizardSkillsStep({
               {computed.toolProficiencies.map((t) => (
                 <div key={t.name} className="flex items-baseline justify-between gap-2">
                   <span>{t.name}</span>
-                  <span className="text-[#78716C] dark:text-[#64748B] truncate text-[10px]">
+                  <span className="text-[#78716C] dark:text-[#64748B] text-right break-words text-[10px]">
                     {t.sources.join(', ')}
                   </span>
                 </div>

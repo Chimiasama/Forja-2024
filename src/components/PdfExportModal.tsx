@@ -10,6 +10,7 @@ import {
   generateCharacterPdf,
   preloadPdfEngine,
 } from '../utils/pdfSheetGenerator';
+import { saveFileOffline } from '../utils/storage';
 
 interface PdfExportModalProps {
   open: boolean;
@@ -41,6 +42,7 @@ export function PdfExportModal({
     blob: Blob;
     url: string;
   } | null>(null);
+  const [downloadHint, setDownloadHint] = useState<string | null>(null);
   const [loadedSpells, setLoadedSpells] = useState<Spell[] | undefined>(undefined);
 
   useEffect(() => {
@@ -62,6 +64,14 @@ export function PdfExportModal({
       cancelled = true;
     };
   }, [open, computed.spellcasting.hasSpellcasting]);
+
+  useEffect(() => {
+    setReadyPdf((prev) => {
+      if (prev) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+    setDownloadHint(null);
+  }, [template, paperTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, includeLineageSpells, includeBlankNotesPage]);
 
   useEffect(() => {
     if (!open) return;
@@ -136,21 +146,39 @@ export function PdfExportModal({
     totalGrimoireSpells,
   ]);
 
+  const canShareFiles = useMemo(() => {
+    if (!readyPdf || typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') {
+      return false;
+    }
+    try {
+      const file = new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' });
+      return Boolean(navigator.canShare({ files: [file] }));
+    } catch {
+      return false;
+    }
+  }, [readyPdf]);
+
   if (!open) return null;
 
-  const handleDownload = async () => {
+  const handleGenerate = async () => {
     setGenerating(true);
     setErrorMsg(null);
+    setDownloadHint(null);
     try {
-      const result = await generateCharacterPdf(character, computed, {
-        template,
-        paperTheme,
-        includeGrimoire,
-        includeSpellCards,
-        includeSpellCardBacks: includeSpellCards && includeSpellCardBacks,
-        includeBlankNotesPage,
-        includeLineageSpellsInGrimoire: includeLineageSpells,
-      });
+      const result = await generateCharacterPdf(
+        character,
+        computed,
+        {
+          template,
+          paperTheme,
+          includeGrimoire,
+          includeSpellCards,
+          includeSpellCardBacks: includeSpellCards && includeSpellCardBacks,
+          includeBlankNotesPage,
+          includeLineageSpellsInGrimoire: includeLineageSpells,
+        },
+        { autoDownload: false }
+      );
       const blobUrl = URL.createObjectURL(result.blob);
       setReadyPdf((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);
@@ -161,6 +189,12 @@ export function PdfExportModal({
           url: blobUrl,
         };
       });
+      // Tenta disparo automático imediato; no mobile/WebView, os botões abaixo garantem o clique direto
+      try {
+        await saveFileOffline(result.blob, result.filename);
+      } catch {
+        setDownloadHint('Toque em "Baixar PDF" ou "Salvar / Compartilhar" abaixo para concluir no seu aparelho.');
+      }
       onExported?.(`PDF pronto: ${result.filename} (${result.pageCount} pág.)`);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Erro desconhecido ao gerar o PDF.';
@@ -170,8 +204,23 @@ export function PdfExportModal({
     }
   };
 
+  const handleDirectDownload = async () => {
+    if (!readyPdf) return;
+    setErrorMsg(null);
+    setDownloadHint(null);
+    try {
+      const mode = await saveFileOffline(readyPdf.blob, readyPdf.filename);
+      if (mode === 'download') {
+        setDownloadHint('Download iniciado. Se não aparecer no celular ou app, use "Salvar / Compartilhar" ou "Abrir PDF".');
+      }
+    } catch {
+      setErrorMsg('Não foi possível baixar automaticamente. Use "Salvar / Compartilhar" ou "Abrir PDF".');
+    }
+  };
+
   const handleSharePdf = async () => {
     if (!readyPdf) return;
+    setErrorMsg(null);
     try {
       const file = new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' });
       if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
@@ -179,23 +228,15 @@ export function PdfExportModal({
           files: [file],
           title: readyPdf.filename,
         });
+      } else {
+        setDownloadHint('Compartilhamento direto indisponível neste navegador. Use "Baixar PDF" ou "Abrir PDF".');
       }
     } catch (err) {
       if ((err as { name?: string })?.name !== 'AbortError') {
-        setErrorMsg('Não foi possível abrir o menu de compartilhamento. Use "Baixar PDF" ou "Abrir".');
+        setErrorMsg('Não foi possível abrir o menu de compartilhamento. Use "Baixar PDF" ou "Abrir PDF".');
       }
     }
   };
-
-  const canShareFiles =
-    typeof navigator !== 'undefined' &&
-    typeof navigator.canShare === 'function' &&
-    Boolean(
-      readyPdf &&
-        navigator.canShare({
-          files: [new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' })],
-        })
-    );
 
   return (
     <div
@@ -431,17 +472,17 @@ export function PdfExportModal({
                 </div>
               </div>
               <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
-                Se o download automático não iniciou no celular, use um dos botões abaixo:
+                {downloadHint ?? 'Arquivo gerado com sucesso. Se o download automático não iniciou, toque em um dos botões abaixo:'}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <a
-                  href={readyPdf.url}
-                  download={readyPdf.filename}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold"
+                <button
+                  type="button"
+                  onClick={handleDirectDownload}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Baixar PDF
-                </a>
+                </button>
                 {canShareFiles && (
                   <button
                     type="button"
@@ -449,7 +490,7 @@ export function PdfExportModal({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5" />
-                    Compartilhar / Salvar
+                    Salvar / Compartilhar
                   </button>
                 )}
                 <a
@@ -488,11 +529,11 @@ export function PdfExportModal({
             <button
               type="button"
               disabled={generating}
-              onClick={handleDownload}
+              onClick={handleGenerate}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              {generating ? 'Gerando PDF...' : readyPdf ? 'Gerar novamente' : 'Gerar / Baixar PDF'}
+              {generating ? 'Gerando PDF...' : readyPdf ? 'Gerar novamente' : 'Gerar PDF'}
             </button>
           </div>
         </div>

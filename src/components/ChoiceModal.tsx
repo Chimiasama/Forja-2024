@@ -191,7 +191,6 @@ export function ChoiceModal({
             <Search className="w-4 h-4 text-[#78716C] dark:text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar por nome ou descrição..."

@@ -514,6 +514,8 @@ export interface Character {
   // Estado de criação (rascunho no wizard até finalizar explicitamente)
   isDraft?: boolean;
   wizardStep?: number;
+  wizardSizeChosen?: boolean;
+  wizardAbilitiesConfirmed?: boolean;
 }
 
 export type ManualAdjustmentStat =

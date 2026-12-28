@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, Plus } from 'lucide-react';
+import { Dices, Plus, X } from 'lucide-react';
 import {
   AbilityKey,
   Character,
@@ -16,7 +16,7 @@ import {
   rollDamageExpression,
 } from '../../rules/calculator';
 import { CharacterResource, getMartialArtsDieSides } from '../../rules/resources';
-import { applyEquipmentLoadout } from '../../rules/economy';
+import { applyEquipmentLoadout, unequipWeaponId } from '../../rules/economy';
 
 export interface SheetCombatTabProps {
   character: Character;
@@ -560,6 +560,15 @@ export function SheetCombatTab({
                       className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1D21] cursor-pointer"
                     >
                       ×2
+                    </button>
+                    <button
+                      type="button"
+                      title={`Desequipar ${atk.weapon.name}`}
+                      aria-label={`Desequipar ${atk.weapon.name}`}
+                      onClick={() => onUpdateCharacter((p) => unequipWeaponId(p, atk.weapon.id))}
+                      className="p-1.5 rounded border border-[#E5E2DA] dark:border-[#2B3342] text-[#78716C] dark:text-[#94A3B8] hover:text-[#DC2626] dark:hover:text-[#FCA5A5] hover:border-[#FECACA] dark:hover:border-[#5C2428] cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>

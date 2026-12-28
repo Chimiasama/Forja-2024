@@ -237,14 +237,19 @@ export function slugifyFilename(name: string, fallback = 'personagem'): string {
  */
 export async function saveFileOffline(
   blob: Blob,
-  filename: string
+  filename: string,
+  options?: { preferShare?: boolean }
 ): Promise<'download' | 'share' | 'opened'> {
   const isCapacitor =
     typeof window !== 'undefined' &&
     Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
 
-  // Em WebView nativo ou quando preferido no mobile sem suporte a download direto, tenta share sheet do sistema
-  if (isCapacitor && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function') {
+  if (
+    (isCapacitor || options?.preferShare) &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function'
+  ) {
     try {
       const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
       if (navigator.canShare({ files: [file] })) {
@@ -266,9 +271,9 @@ export async function saveFileOffline(
   a.rel = 'noopener';
   a.style.display = 'none';
   document.body.appendChild(a);
-  a.click();
+  a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 120000);
   return 'download';
 }
 

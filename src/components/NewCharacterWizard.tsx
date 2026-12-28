@@ -63,6 +63,7 @@ import {
   removeSpellFromSource,
   setSpellInSource,
 } from '../rules/spellSources';
+import { getWizardStepRequirement } from '../rules/wizardValidation';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { ClassFullDetail } from './CompendiumLibrary';
 import { FeatGrantPicker } from './FeatGrantPicker';
@@ -219,6 +220,7 @@ export function NewCharacterWizard({
             wis: STANDARD_ARRAY[4],
             cha: STANDARD_ARRAY[5],
           },
+          wizardAbilitiesConfirmed: false,
         };
       }
       if (method === 'rolled') {
@@ -245,6 +247,7 @@ export function NewCharacterWizard({
           rolledAbilityPool: pool,
           rolledAbilityAssignments: assignments,
           baseAbilities: base,
+          wizardAbilitiesConfirmed: true,
         };
       }
       if (method === 'point_buy') {
@@ -261,7 +264,11 @@ export function NewCharacterWizard({
           },
         };
       }
-      return { ...prev, abilityMethod: method };
+      return {
+        ...prev,
+        abilityMethod: method,
+        wizardAbilitiesConfirmed: prev.wizardAbilitiesConfirmed,
+      };
     });
   };
 
@@ -272,7 +279,7 @@ export function NewCharacterWizard({
       const owner = ABILITY_ORDER.find((ab) => ab !== targetKey && nextBase[ab] === nextVal);
       if (owner) nextBase[owner] = currVal;
       nextBase[targetKey] = nextVal;
-      return { ...prev, baseAbilities: nextBase };
+      return { ...prev, baseAbilities: nextBase, wizardAbilitiesConfirmed: true };
     });
   };
 
@@ -290,7 +297,12 @@ export function NewCharacterWizard({
         const entry = pool.find((p) => p.id === assignments[ab]);
         if (entry) nextBase[ab] = entry.total;
       });
-      return { ...prev, rolledAbilityAssignments: assignments, baseAbilities: nextBase };
+      return {
+        ...prev,
+        rolledAbilityAssignments: assignments,
+        baseAbilities: nextBase,
+        wizardAbilitiesConfirmed: true,
+      };
     });
   };
 
@@ -318,6 +330,7 @@ export function NewCharacterWizard({
       rolledAbilityPool: pool,
       rolledAbilityAssignments: assignments,
       baseAbilities: base,
+      wizardAbilitiesConfirmed: true,
     }));
   };
 
@@ -359,43 +372,10 @@ export function NewCharacterWizard({
     const nextCls = COMPENDIUM.classes.find((c) => c.id === classId);
     if (!nextCls) return;
     applySanitizedUpdate((prev) => {
-      const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('class-fs-'));
-      const prog1 = nextCls.progression.find((r) => r.level === 1);
-      if (prog1?.fightingStyleChoice) {
-        const fsFeat = COMPENDIUM.feats.find((f) => f.category === 'Estilo de Luta');
-        if (fsFeat) {
-          nextFeats.push(
-            buildFeatSelectionForSlot(
-              'class-fs-1',
-              'Estilo de Luta (Nível 1)',
-              1,
-              ['Estilo de Luta'],
-              fsFeat.id
-            )
-          );
-        }
-      }
-      const nextArmor = nextCls.armorTraining.includes('Pesada')
-        ? 'cota-de-malha'
-        : nextCls.armorTraining.includes('Média')
-          ? 'brunea'
-          : nextCls.armorTraining.includes('Leve')
-            ? 'couro'
-            : undefined;
-      const nextShield = nextCls.armorTraining.includes('Escudos');
-      const nextWeapons =
-        nextCls.id === 'mago'
-          ? ['bordao', 'adaga']
-          : nextCls.id === 'ladino'
-            ? ['adaga', 'arco-curto']
-            : nextCls.id === 'clerigo'
-              ? ['maca']
-              : ['espada-longa', 'arco-longo'];
-
-      const suggestedArray =
-        prev.abilityMethod === 'standard_array' && COMPENDIUM.standardArrayByClass[nextCls.id]
-          ? { ...COMPENDIUM.standardArrayByClass[nextCls.id] }
-          : prev.baseAbilities;
+      const changingClass = prev.classId !== nextCls.id;
+      const nextFeats = changingClass
+        ? prev.featSelections.filter((f) => !f.slotId.startsWith('class-fs-'))
+        : [...prev.featSelections];
 
       return {
         ...prev,
@@ -404,7 +384,6 @@ export function NewCharacterWizard({
         subclassId: undefined,
         multiclass: [{ classId: nextCls.id, level: 1, subclassId: undefined }],
         levelClassOrder: [nextCls.id],
-        baseAbilities: suggestedArray,
         classSkillChoices: prev.classSkillChoices
           .filter((sk) => nextCls.skillOptions.includes(sk))
           .slice(0, nextCls.skillChoiceCount),
@@ -421,14 +400,17 @@ export function NewCharacterWizard({
           { ...prev, classId: nextCls.id, multiclass: [{ classId: nextCls.id, level: 1 }] }
         ),
         featSelections: nextFeats,
-        equippedArmorId: nextArmor,
-        hasShield: nextShield,
-        equippedWeaponIds: nextWeapons,
-        masteryWeaponIds: prog1?.weaponMasteries
-          ? nextWeapons.slice(0, prog1.weaponMasteries)
-          : [],
-        selectedCantripIds: [],
-        preparedSpellIds: [],
+        ...(changingClass
+          ? {
+              startingEquipmentOptionId: undefined,
+              equippedArmorId: undefined,
+              hasShield: false,
+              equippedWeaponIds: [],
+              masteryWeaponIds: [],
+              selectedCantripIds: [],
+              preparedSpellIds: [],
+            }
+          : {}),
       };
     });
   };
@@ -437,15 +419,15 @@ export function NewCharacterWizard({
     const bg = COMPENDIUM.backgrounds.find((b) => b.id === bgId);
     if (!bg) return;
     applySanitizedUpdate((prev) => {
+      const changingBg = prev.backgroundId !== bg.id;
       const prevBgFeat = prev.featSelections.find((f) => f.slotId === 'bg-origin');
       return {
         ...prev,
         backgroundId: bg.id,
-        backgroundAbilities: {
-          mode: '2-1',
-          plusTwo: bg.allowedAbilities[0],
-          plusOne: bg.allowedAbilities[1],
-        },
+        backgroundAbilities: changingBg
+          ? { mode: '2-1', plusTwo: undefined, plusOne: undefined }
+          : prev.backgroundAbilities,
+        backgroundEquipmentOption: changingBg ? undefined : prev.backgroundEquipmentOption,
         featSelections: [
           ...prev.featSelections.filter((f) => f.slotId !== 'bg-origin'),
           buildFeatSelectionForSlot(
@@ -454,13 +436,9 @@ export function NewCharacterWizard({
             1,
             ['Origem'],
             bg.originFeatId,
-            prevBgFeat
+            changingBg ? undefined : prevBgFeat
           ),
         ],
-        coins: {
-          ...prev.coins,
-          gp: bg.startingGold || prev.coins.gp,
-        },
       };
     });
   };
@@ -469,32 +447,32 @@ export function NewCharacterWizard({
     const sp = COMPENDIUM.species.find((s) => s.id === speciesId);
     if (!sp) return;
     applySanitizedUpdate((prev) => {
-      const prevSpFeat = prev.featSelections.find((f) => f.slotId === 'species-origin-1');
-      const nextFeats = prev.featSelections.filter((f) => !f.slotId.startsWith('species-origin-'));
-      if (sp.extraOriginFeatCount) {
-        const defaultOrigin = COMPENDIUM.feats.find((f) => f.category === 'Origem');
-        const nextFeatId = prevSpFeat?.featId || defaultOrigin?.id || '';
-        if (nextFeatId) {
-          nextFeats.push(
-            buildFeatSelectionForSlot(
-              'species-origin-1',
-              `Espécie (${sp.name})`,
-              1,
-              ['Origem'],
-              nextFeatId,
-              prevSpFeat
-            )
-          );
-        }
-      }
+      const changingSp = prev.speciesId !== sp.id;
+      const nextFeats = changingSp
+        ? prev.featSelections.filter((f) => !f.slotId.startsWith('species-origin-'))
+        : [...prev.featSelections];
+      const nextLineageId =
+        sp.lineages && sp.lineages.length === 1
+          ? sp.lineages[0].id
+          : changingSp
+            ? undefined
+            : prev.lineageId;
+      const singleSize = sp.sizes.length === 1;
       return {
         ...prev,
         speciesId: sp.id,
-        lineageId: sp.lineages?.[0]?.id,
-        chosenSize: sp.sizes.includes(prev.chosenSize) ? prev.chosenSize : sp.sizes[0],
-        speciesSkillChoices: sp.extraSkillChoiceCount
-          ? prev.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount)
-          : [],
+        lineageId: nextLineageId,
+        lineageSpellcastingAbility: changingSp ? undefined : prev.lineageSpellcastingAbility,
+        chosenSize: singleSize
+          ? sp.sizes[0]
+          : sp.sizes.includes(prev.chosenSize)
+            ? prev.chosenSize
+            : sp.sizes[0],
+        wizardSizeChosen: singleSize ? true : changingSp ? false : prev.wizardSizeChosen,
+        speciesSkillChoices:
+          changingSp || !sp.extraSkillChoiceCount
+            ? []
+            : prev.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount),
         featSelections: nextFeats,
       };
     });
@@ -644,6 +622,19 @@ export function NewCharacterWizard({
       }));
   }, [cls, enabledSources]);
 
+  const stepRequirements = useMemo(
+    () =>
+      WIZARD_STEPS.map((st) =>
+        getWizardStepRequirement(character, computed, st.id, spellsCatalog)
+      ),
+    [character, computed, spellsCatalog]
+  );
+  const currentReq = stepRequirements[stepIdx] ?? { canProceed: true, missing: [] };
+  const firstIncompleteIdx = stepRequirements.findIndex((r) => !r.canProceed);
+  const maxReachableIdx =
+    firstIncompleteIdx === -1 ? WIZARD_STEPS.length - 1 : firstIncompleteIdx;
+  const allStepsComplete = firstIncompleteIdx === -1;
+
   return (
     <div className="space-y-5 w-full">
       {/* Header + Stepper */}
@@ -659,13 +650,6 @@ export function NewCharacterWizard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleFinish}
-              className="px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#57534E] dark:text-[#CBD5E1] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
-            >
-              Pular para a ficha
-            </button>
             <button
               type="button"
               onClick={onCancel}
@@ -708,16 +692,10 @@ export function NewCharacterWizard({
           >
             {WIZARD_STEPS.map((st, idx) => {
               const isCurrent = idx === stepIdx;
-              const isPast = idx < stepIdx;
-              const hasPendingSkills =
-                st.id === 'pericias' &&
-                computed.issues.some(
-                  (i) =>
-                    i.severity === 'pendente' &&
-                    (i.id === 'class-skills' ||
-                      i.id === 'species-skills' ||
-                      i.id.startsWith('feat-grant-'))
-                );
+              const req = stepRequirements[idx];
+              const isLocked = idx > maxReachableIdx;
+              const isComplete = req.canProceed && idx < firstIncompleteIdx || (req.canProceed && allStepsComplete && !isCurrent);
+              const hasIssue = !req.canProceed && idx <= stepIdx;
               return (
                 <button
                   key={st.id}
@@ -725,22 +703,34 @@ export function NewCharacterWizard({
                     stepButtonRefs.current[idx] = el;
                   }}
                   type="button"
-                  onClick={() => setStepIdx(idx)}
-                  className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-2 transition-colors cursor-pointer ${
+                  disabled={isLocked}
+                  title={isLocked ? 'Complete as etapas anteriores para liberar' : st.label}
+                  onClick={() => {
+                    if (!isLocked) setStepIdx(idx);
+                  }}
+                  className={`px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors ${
                     isCurrent
-                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white'
-                      : hasPendingSkills
-                        ? 'text-[#B45309] dark:text-[#FCD34D] bg-[#FEF3C7]/40 dark:bg-[#2E2514]/50 hover:bg-[#FEF3C7]/70'
-                        : isPast
-                          ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
-                          : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330]'
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white cursor-pointer'
+                      : isLocked
+                        ? 'text-[#A8A29E] dark:text-[#475569] opacity-55 cursor-not-allowed'
+                        : hasIssue
+                          ? 'text-[#B45309] dark:text-[#FCD34D] bg-[#FEF3C7]/40 dark:bg-[#2E2514]/50 hover:bg-[#FEF3C7]/70 cursor-pointer'
+                          : isComplete
+                            ? 'text-[#15803D] dark:text-[#4ADE80] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330] cursor-pointer'
+                            : 'text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#1D2330] cursor-pointer'
                   }`}
                 >
                   <span className="font-mono text-[10px]">
-                    {isPast && !hasPendingSkills ? <Check className="w-3.5 h-3.5" /> : idx + 1}
+                    {isLocked ? (
+                      <Lock className="w-3 h-3" />
+                    ) : isComplete ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : (
+                      idx + 1
+                    )}
                   </span>
                   {st.shortLabel}
-                  {hasPendingSkills && (
+                  {hasIssue && !isCurrent && (
                     <span className="text-[10px] font-mono">!</span>
                   )}
                 </button>
@@ -908,6 +898,17 @@ export function NewCharacterWizard({
         )}
       </section>
 
+      {/* Aviso das escolhas obrigatórias restantes antes de avançar */}
+      {!currentReq.canProceed && (
+        <div
+          role="status"
+          className="px-4 py-2.5 rounded-xl border border-[#B45309]/40 bg-[#FEF3C7]/75 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D]"
+        >
+          <span className="font-semibold">Para avançar: </span>
+          {currentReq.missing.join(' · ')}
+        </div>
+      )}
+
       {/* Footer Nav fixo na base da tela para avançar sem precisar rolar */}
       <div className="sticky bottom-0 z-20 -mx-3.5 sm:-mx-4 lg:-mx-6 px-3.5 sm:px-4 lg:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-t border-[#E2DED5] dark:border-[#232A37] flex items-center justify-between gap-3">
         <button
@@ -922,11 +923,18 @@ export function NewCharacterWizard({
         {stepIdx < WIZARD_STEPS.length - 1 ? (
           <button
             type="button"
+            disabled={!currentReq.canProceed}
+            title={
+              !currentReq.canProceed
+                ? currentReq.missing[0]
+                : undefined
+            }
             onClick={() => {
+              if (!currentReq.canProceed) return;
               setStepIdx((i) => i + 1);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#7F1D1D] dark:disabled:hover:bg-[#B8322E]"
           >
             Próximo: {WIZARD_STEPS[stepIdx + 1].shortLabel}
             <ArrowRight className="w-4 h-4" />
@@ -934,8 +942,17 @@ export function NewCharacterWizard({
         ) : (
           <button
             type="button"
-            onClick={handleFinish}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer"
+            disabled={!allStepsComplete}
+            title={
+              !allStepsComplete
+                ? currentReq.missing[0] ?? 'Complete todas as etapas obrigatórias'
+                : undefined
+            }
+            onClick={() => {
+              if (!allStepsComplete) return;
+              handleFinish();
+            }}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#7F1D1D] dark:disabled:hover:bg-[#B8322E]"
           >
             <Check className="w-4 h-4" />
             Concluir e abrir ficha (Nível 1)

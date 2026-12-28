@@ -77,13 +77,9 @@ export function GlobalSearchModal({ open, onClose, onNavigate }: GlobalSearchMod
     setChip('all');
     setActiveIndex(0);
     setPreviewItem(null);
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
     if (!spells) {
       void loadSpells().then((loaded) => setSpells(loaded));
     }
-    return () => {
-      window.clearTimeout(timer);
-    };
   }, [open, spells]);
 
   const results = useMemo<SearchResultItem[]>(() => {

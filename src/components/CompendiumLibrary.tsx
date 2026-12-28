@@ -99,7 +99,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
         <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
           Traços Básicos de {cls.name}
         </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
           <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
             <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
               Atributo Primário
@@ -283,7 +283,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
                   Nível {feat.level ?? 1}
                 </span>
               </div>
-              <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">
+              <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed min-w-0 break-words">
                 {feat.description}
               </p>
             </div>
@@ -332,7 +332,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
                         </span>
                         {f.name}
                       </p>
-                      <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line">
+                      <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line min-w-0 break-words">
                         {f.description}
                       </p>
                     </div>
@@ -428,7 +428,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
             <h4 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
               Opções de Metamagia ({COMPENDIUM.sorcerer.metamagia.length})
             </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
               {COMPENDIUM.sorcerer.metamagia.map((mm) => (
                 <div key={mm.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
                   <div className="flex justify-between font-semibold">
@@ -497,7 +497,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
             Manobras de Mestre de Batalha ({COMPENDIUM.manobras.length})
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
             {COMPENDIUM.manobras.map((m) => (
               <div key={m.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
@@ -514,7 +514,7 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
             Invocações Místicas ({COMPENDIUM.invocacoes.length})
           </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
             {COMPENDIUM.invocacoes.map((inv) => (
               <div key={inv.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
@@ -676,7 +676,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
             </div>
           </aside>
 
-          <section className="lg:col-span-9 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
+          <section className="lg:col-span-9 min-w-0 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
             {activeClass && <ClassFullDetail cls={activeClass} />}
           </section>
         </div>
@@ -804,7 +804,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
               className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-sm"
             />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredBackgrounds.map((bg) => {
               const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
               const art = getBackgroundArt(bg.id);
@@ -836,7 +836,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
                     </button>
                   )}
                   <div className="p-5 space-y-2.5 flex-1">
-                    <div className="flex items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
                       <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
                         <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
                           {bg.name}

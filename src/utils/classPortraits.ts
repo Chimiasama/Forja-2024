@@ -1,3 +1,4 @@
+import artifice from '../assets/classes/artifice.webp';
 import barbaro from '../assets/classes/barbaro.webp';
 import bardo from '../assets/classes/bardo.webp';
 import bruxo from '../assets/classes/bruxo.webp';
@@ -12,9 +13,10 @@ import monge from '../assets/classes/monge.webp';
 import paladino from '../assets/classes/paladino.webp';
 
 /**
- * Retratos editoriais das 12 classes D&D 2024 (WebP otimizado).
+ * Retratos editoriais das classes D&D 2024 + Artífice (WebP otimizado, 600×800).
  */
 export const CLASS_PORTRAITS: Record<string, string | undefined> = {
+  artifice,
   barbaro,
   bardo,
   bruxo,

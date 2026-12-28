@@ -55,6 +55,8 @@ export function createBlankCharacter(): Character {
     hasShield: true,
     containers: COMPENDIUM.defaultContainers.map((c) => ({ ...c })),
     inventoryItems: [
+      { id: 'item-espada-longa', name: 'Espada Longa', category: 'Arma', quantity: 1, weightKg: 1.5, valueGp: 15, containerId: 'cintura', catalogRefId: 'espada-longa', notes: '1d8 Cortante · Sap' },
+      { id: 'item-arco-longo', name: 'Arco Longo', category: 'Arma', quantity: 1, weightKg: 1, valueGp: 50, containerId: 'cintura', catalogRefId: 'arco-longo', notes: '1d8 Perfurante · Lenta' },
       { id: 'item-cota-malha', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha', notes: 'CA 16 (Pesada)' },
       { id: 'item-escudo', name: 'Escudo', category: 'Escudo', quantity: 1, weightKg: 3, valueGp: 10, containerId: 'cintura', catalogRefId: 'escudo', notes: '+2 na CA' },
       { id: 'item-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
@@ -75,6 +77,66 @@ export function createBlankCharacter(): Character {
     exhaustionLevel: 0,
     conditions: [],
     deathSaves: { successes: 0, failures: 0 },
+  };
+}
+
+/**
+ * Cria um rascunho verdadeiramente vazio para o assistente de criação.
+ * Apenas regras genuinamente automáticas (ex.: idioma Comum) vêm definidas.
+ */
+export function createEmptyDraftCharacter(): Character {
+  return {
+    id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    updatedAt: new Date().toISOString(),
+    name: '',
+    playerName: '',
+    alignment: '',
+    level: 1,
+    xp: 0,
+    notes: '',
+    backstory: '',
+    speciesId: '',
+    lineageId: undefined,
+    lineageSpellcastingAbility: undefined,
+    chosenSize: 'Médio',
+    backgroundId: '',
+    backgroundAbilities: { mode: '2-1' },
+    classId: '',
+    subclassId: undefined,
+    startingEquipmentOptionId: undefined,
+    backgroundEquipmentOption: undefined,
+    featureChoices: {},
+    abilityMethod: 'point_buy',
+    baseAbilities: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+    hpMode: 'average',
+    manualHpRolls: {},
+    classSkillChoices: [],
+    speciesSkillChoices: [],
+    expertiseSkills: [],
+    languages: ['Comum'],
+    featSelections: [],
+    equippedWeaponIds: [],
+    masteryWeaponIds: [],
+    equippedArmorId: undefined,
+    hasShield: false,
+    containers: COMPENDIUM.defaultContainers.map((c) => ({ ...c })),
+    inventoryItems: [],
+    coins: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+    encumbranceSettings: { useVariantEncumbrance: false, countCoinWeight: true },
+    selectedCantripIds: [],
+    preparedSpellIds: [],
+    currentHp: 0,
+    tempHp: 0,
+    spentHitDice: 0,
+    usedSpellSlots: {},
+    heroicInspiration: false,
+    exhaustionLevel: 0,
+    conditions: [],
+    deathSaves: { successes: 0, failures: 0 },
+    isDraft: true,
+    wizardStep: 0,
+    wizardSizeChosen: false,
+    wizardAbilitiesConfirmed: false,
   };
 }
 
@@ -103,6 +165,9 @@ export function createSeedCharacters(): Character[] {
     equippedArmorId: 'cota-de-malha',
     hasShield: true,
     inventoryItems: [
+      { id: 'ald-espada-longa', name: 'Espada Longa', category: 'Arma', quantity: 1, weightKg: 1.5, valueGp: 15, containerId: 'cintura', catalogRefId: 'espada-longa', notes: '1d8 Cortante · Sap' },
+      { id: 'ald-machado-grande', name: 'Machado Grande', category: 'Arma', quantity: 1, weightKg: 3.5, valueGp: 30, containerId: 'cintura', catalogRefId: 'machado-grande', notes: '1d12 Cortante · Trespassar' },
+      { id: 'ald-azagaia', name: 'Azagaia', category: 'Arma', quantity: 1, weightKg: 1, valueGp: 0.5, containerId: 'cintura', catalogRefId: 'azagaia', notes: '1d6 Perfurante · Lentidão' },
       { id: 'ald-cota-malha', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha', notes: 'CA 16 (Pesada)' },
       { id: 'ald-escudo', name: 'Escudo', category: 'Escudo', quantity: 1, weightKg: 3, valueGp: 10, containerId: 'cintura', catalogRefId: 'escudo', notes: '+2 na CA' },
       { id: 'ald-mochila', name: 'Mochila', category: 'Equipamento', quantity: 1, weightKg: 2.5, valueGp: 2, containerId: 'mochila' },
@@ -153,6 +218,8 @@ export function createSeedCharacters(): Character[] {
     equippedArmorId: undefined,
     hasShield: false,
     inventoryItems: [
+      { id: 'lyr-adaga', name: 'Adaga', category: 'Arma', quantity: 1, weightKg: 0.5, valueGp: 2, containerId: 'cintura', catalogRefId: 'adaga', notes: '1d4 Perfurante · Ágil' },
+      { id: 'lyr-bordao', name: 'Bordão', category: 'Arma', quantity: 1, weightKg: 2, valueGp: 0.2, containerId: 'cintura', catalogRefId: 'bordao', notes: '1d6 Contundente · Derrubar' },
       { id: 'lyr-grimorio', name: 'Grimório', category: 'Equipamento', quantity: 1, weightKg: 1.5, valueGp: 50, containerId: 'cintura' },
       { id: 'lyr-comp', name: 'Bolsa de componentes', category: 'Equipamento', quantity: 1, weightKg: 1, valueGp: 25, containerId: 'cintura' },
       { id: 'lyr-calig', name: 'Suprimentos de calígrafo', category: 'Ferramenta', quantity: 1, weightKg: 2.5, valueGp: 10, containerId: 'mochila' },

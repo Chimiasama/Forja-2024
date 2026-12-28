@@ -98,9 +98,33 @@ export function isArmorOwned(
   return getOwnedArmorIds(items).has(armorId);
 }
 
+export function resolveWeaponIdFromInventoryItem(item: InventoryItem): string | undefined {
+  if ((item.quantity || 0) <= 0) return undefined;
+  if (item.catalogRefId) {
+    const byId = COMPENDIUM.weapons.find((w) => w.id === item.catalogRefId);
+    if (byId) return byId.id;
+  }
+  if (item.category === 'Arma') {
+    const norm = item.name.trim().toLowerCase();
+    const byName = COMPENDIUM.weapons.find((w) => w.name.trim().toLowerCase() === norm);
+    if (byName) return byName.id;
+  }
+  return undefined;
+}
+
+export function getOwnedWeaponIds(items: InventoryItem[] | undefined): Set<string> {
+  const set = new Set<string>();
+  for (const item of items ?? []) {
+    const wId = resolveWeaponIdFromInventoryItem(item);
+    if (wId) set.add(wId);
+  }
+  return set;
+}
+
 /**
- * Remove um item do inventário; se for a armadura ou escudo atualmente equipados
- * (e não restar nenhuma outra cópia no inventário), desequipa automaticamente.
+ * Remove um item do inventário; se for a armadura, escudo ou arma atualmente equipada
+ * (e não restar nenhuma outra cópia no inventário), desequipa automaticamente
+ * e limpa referências em grupos de equipamento (loadouts).
  */
 export function removeInventoryItemClean(
   character: Character,
@@ -112,11 +136,27 @@ export function removeInventoryItemClean(
 
   const nextItems = character.inventoryItems.filter((it) => it.id !== itemId);
   const ownedArmors = getOwnedArmorIds(nextItems);
+  const ownedWeapons = getOwnedWeaponIds(nextItems);
+  const removedWeaponId = resolveWeaponIdFromInventoryItem(target);
+
   const nextArmorId =
     character.equippedArmorId && ownedArmors.has(character.equippedArmorId)
       ? character.equippedArmorId
       : undefined;
   const nextHasShield = character.hasShield && hasOwnedShield(nextItems);
+
+  const shouldUnequipWeapon = Boolean(removedWeaponId && !ownedWeapons.has(removedWeaponId));
+  const nextEquippedWeaponIds = shouldUnequipWeapon
+    ? character.equippedWeaponIds.filter((wId) => wId !== removedWeaponId)
+    : character.equippedWeaponIds;
+  const nextLoadouts = shouldUnequipWeapon
+    ? character.loadouts?.map((lo) => ({
+        ...lo,
+        primaryWeaponId: lo.primaryWeaponId === removedWeaponId ? undefined : lo.primaryWeaponId,
+        secondaryWeaponId:
+          lo.secondaryWeaponId === removedWeaponId ? undefined : lo.secondaryWeaponId,
+      }))
+    : character.loadouts;
 
   const refundRatio = options?.refundRatio ?? 0;
   const totalItemValueGp = Math.max(0, (target.valueGp || 0) * (target.quantity || 1));
@@ -127,8 +167,20 @@ export function removeInventoryItemClean(
     ...character,
     inventoryItems: nextItems,
     equippedArmorId: nextArmorId,
+    equippedWeaponIds: nextEquippedWeaponIds,
     hasShield: nextHasShield,
+    loadouts: nextLoadouts,
     coins: nextCoins,
+  };
+}
+
+/**
+ * Desequipa uma arma da mão/lista de ataques (sem apagar do inventário).
+ */
+export function unequipWeaponId(character: Character, weaponId: string): Character {
+  return {
+    ...character,
+    equippedWeaponIds: character.equippedWeaponIds.filter((id) => id !== weaponId),
   };
 }
 

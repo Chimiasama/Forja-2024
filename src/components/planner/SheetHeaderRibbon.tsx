@@ -5,10 +5,8 @@ import {
   FileDown,
   FileJson,
   ImagePlus,
-  Moon,
   MoreVertical,
   Pencil,
-  Sun,
   Swords,
   TrendingUp,
   Undo2,
@@ -37,7 +35,6 @@ export interface SheetHeaderRibbonProps {
   background: Background | undefined;
   classSummaryText: string;
   hitDicePoolText: string;
-  theme: 'light' | 'dark';
   rollLogs: RollLogEntry[];
   diceTrayOpen?: boolean;
   onDiceTrayOpenChange?: (open: boolean) => void;
@@ -58,7 +55,6 @@ export interface SheetHeaderRibbonProps {
       situationalNote?: string;
     }
   ) => RollLogEntry;
-  onToggleTheme: () => void;
   onExportJson?: () => void;
   onOpenLevelDown: () => void;
   onLevelUp: () => void;
@@ -79,7 +75,6 @@ export function SheetHeaderRibbon({
   background,
   classSummaryText,
   hitDicePoolText,
-  theme,
   rollLogs,
   diceTrayOpen,
   onDiceTrayOpenChange,
@@ -91,7 +86,6 @@ export function SheetHeaderRibbon({
   onRoll,
   onClearRolls,
   rollD20WithRules,
-  onToggleTheme,
   onExportJson,
   onOpenLevelDown,
   onLevelUp,
@@ -267,31 +261,32 @@ export function SheetHeaderRibbon({
             <FileDown className="w-3.5 h-3.5" />
             PDF
           </button>
-          <div ref={optionsMenuRef} className="relative">
+          {onExportJson && (
             <button
               type="button"
-              onClick={() => setOptionsMenuOpen((o) => !o)}
-              aria-label="Mais opções"
-              aria-expanded={optionsMenuOpen}
-              title="Mais opções (tema e JSON)"
-              className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+              onClick={onExportJson}
+              aria-label="Exportar ficha em JSON"
+              title="Exportar ficha em JSON (backup offline)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
             >
-              <MoreVertical className="w-4 h-4" />
+              <FileJson className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+              JSON
             </button>
-            {optionsMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onToggleTheme();
-                    setOptionsMenuOpen(false);
-                  }}
-                  className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                >
-                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                  {theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
-                </button>
-                {(character.levelUpHistory?.length ?? 0) > 0 && (
+          )}
+          {(character.levelUpHistory?.length ?? 0) > 0 && (
+            <div ref={optionsMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setOptionsMenuOpen((o) => !o)}
+                aria-label="Mais opções"
+                aria-expanded={optionsMenuOpen}
+                title="Mais opções (desfazer subida de nível)"
+                className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+              {optionsMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -303,23 +298,10 @@ export function SheetHeaderRibbon({
                     <Undo2 className="w-3.5 h-3.5" />
                     Desfazer subida (Nv. {character.levelUpHistory![0].fromLevel})
                   </button>
-                )}
-                {onExportJson && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onExportJson();
-                      setOptionsMenuOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                  >
-                    <FileJson className="w-3.5 h-3.5" />
-                    Exportar JSON
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

@@ -24,6 +24,7 @@ import {
 import {
   AbilityKey,
   Character,
+  ComputedCharacter,
   FeatCategory,
   LevelUpSnapshot,
   RollLogEntry,
@@ -75,6 +76,7 @@ import {
   computeCharacterResources,
   getMartialArtsDieSides,
 } from '../rules/resources';
+import { getActionableChoiceIssues } from '../rules/levelUpQueue';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
 import { EquipmentTab } from './EquipmentTab';
@@ -190,6 +192,9 @@ export function PlannerWorkspace({
   const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
   const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
+  const [levelUpQueueActive, setLevelUpQueueActive] = useState(false);
+  const queueJustConfirmedRef = useRef(false);
+  const visitedIssueIdsRef = useRef<Set<string>>(new Set());
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -256,9 +261,9 @@ export function PlannerWorkspace({
         setPicker({ kind: 'mc_subclass', classId: targetClassId });
       }
     } else if (initialIssueId.startsWith('feat-')) {
-      const slotId = initialIssueId.replace(/^feat-(?:grants-|prereq-)?/, '');
+      const slotId = initialIssueId.replace(/^feat-(?:grants?-|prereq-)?/, '');
       setMobileShowPlanner(true);
-      if (initialIssueId.startsWith('feat-grants-')) {
+      if (initialIssueId.startsWith('feat-grant-') || initialIssueId.startsWith('feat-grants-')) {
         setPicker({ kind: 'feat_grants', slotId });
       } else {
         setTab('talentos');
@@ -297,6 +302,10 @@ export function PlannerWorkspace({
     () => computed.issues.filter((i) => i.severity === 'pendente'),
     [computed.issues]
   );
+  const actionablePendingIssues = useMemo(
+    () => getActionableChoiceIssues(computed.issues),
+    [computed.issues]
+  );
   const pendingCount = pendingIssues.length;
   const hasPendingSpellIssue = pendingIssues.some(
     (i) => i.id === 'cantrips' || i.id === 'spells-missing' || i.id === 'spells-over'
@@ -304,7 +313,16 @@ export function PlannerWorkspace({
   const langReq = useMemo(() => getLanguageRequirements(character), [character]);
   const expReq = useMemo(() => getExpertiseRequirements(character), [character]);
 
-  const openIssueTarget = (issueId: string) => {
+  const openIssueTarget = (
+    issueId: string,
+    options?: {
+      preserveTab?: boolean;
+      requiredFeatSlots?: ComputedCharacter['requiredFeatSlots'];
+      classIdOverride?: string;
+    }
+  ) => {
+    const activeClassId = options?.classIdOverride ?? character.classId;
+    const featSlots = options?.requiredFeatSlots ?? computed.requiredFeatSlots;
     if (issueId === 'name') {
       nameInputRef.current?.focus();
     } else if (issueId === 'species') {
@@ -333,16 +351,20 @@ export function PlannerWorkspace({
     } else if (issueId === 'mastery') {
       setPicker({ kind: 'weapon_masteries' });
     } else if (issueId === 'cantrips') {
-      setTab('magias');
-      setMobileShowPlanner(false);
+      if (!options?.preserveTab) {
+        setTab('magias');
+        setMobileShowPlanner(false);
+      }
       setPicker({ kind: 'cantrips' });
     } else if (issueId === 'spells-missing' || issueId === 'spells-over') {
-      setTab('magias');
-      setMobileShowPlanner(false);
+      if (!options?.preserveTab) {
+        setTab('magias');
+        setMobileShowPlanner(false);
+      }
       setPicker({ kind: 'prepared_spells' });
     } else if (issueId.startsWith('subclass-')) {
       const targetClassId = issueId.replace('subclass-', '');
-      if (targetClassId === character.classId) {
+      if (targetClassId === activeClassId) {
         setPicker({ kind: 'subclass' });
       } else {
         setPicker({ kind: 'mc_subclass', classId: targetClassId });
@@ -351,10 +373,59 @@ export function PlannerWorkspace({
       const slotId = issueId.replace('feat-grant-', '');
       setPicker({ kind: 'feat_grants', slotId });
     } else if (issueId.startsWith('feat-')) {
-      setTab('talentos');
-      setMobileShowPlanner(false);
+      const slotId = issueId.slice('feat-'.length);
+      const slot = featSlots.find((s) => s.slotId === slotId);
+      if (slot) {
+        setPicker({
+          kind: 'feat_slot',
+          slotId: slot.slotId,
+          sourceLabel: slot.sourceLabel,
+          levelAcquired: slot.levelAcquired,
+          allowedCategories: slot.allowedCategories,
+        });
+      } else {
+        setTab('talentos');
+        setMobileShowPlanner(false);
+      }
     }
   };
+
+  const startPendingChoiceQueue = () => {
+    const first = actionablePendingIssues[0] ?? pendingIssues[0];
+    if (!first) return;
+    visitedIssueIdsRef.current = new Set([first.id]);
+    queueJustConfirmedRef.current = false;
+    setLevelUpQueueActive(actionablePendingIssues.length > 0);
+    openIssueTarget(first.id, { preserveTab: true });
+  };
+
+  useEffect(() => {
+    if (!levelUpQueueActive || picker !== null || !queueJustConfirmedRef.current) return;
+    const timer = window.setTimeout(() => {
+      if (!queueJustConfirmedRef.current) return;
+      queueJustConfirmedRef.current = false;
+      const next = actionablePendingIssues.find(
+        (iss) => !visitedIssueIdsRef.current.has(iss.id)
+      );
+      if (next) {
+        visitedIssueIdsRef.current.add(next.id);
+        openIssueTarget(next.id, { preserveTab: true });
+      } else {
+        setLevelUpQueueActive(false);
+        if (actionablePendingIssues.length === 0) {
+          setRestNotice(`Nível ${character.level} completo! Todas as escolhas foram aplicadas.`);
+        } else {
+          setRestNotice(
+            `Restam ${actionablePendingIssues.length} ${
+              actionablePendingIssues.length === 1 ? 'escolha pendente' : 'escolhas pendentes'
+            }. Use o aviso no topo da ficha quando quiser concluir.`
+          );
+        }
+      }
+    }, 60);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelUpQueueActive, picker, actionablePendingIssues, character.level]);
 
   const prereqWarnings = useMemo(
     () =>
@@ -1428,7 +1499,11 @@ export function PlannerWorkspace({
             if (id !== '__asi__') {
               const spec = getFeatGrantSpec(id);
               if (spec?.mode) {
-                setTimeout(() => setPicker({ kind: 'feat_grants', slotId: picker.slotId }), 0);
+                const targetSlotId = picker.slotId;
+                setTimeout(() => {
+                  visitedIssueIdsRef.current.add(`feat-grant-${targetSlotId}`);
+                  setPicker({ kind: 'feat_grants', slotId: targetSlotId });
+                }, 0);
               }
             }
           },
@@ -1586,7 +1661,6 @@ export function PlannerWorkspace({
         background={background}
         classSummaryText={classSummaryText}
         hitDicePoolText={hitDicePoolText}
-        theme={theme}
         rollLogs={rollLogs}
         diceTrayOpen={diceTrayOpen}
         onDiceTrayOpenChange={onDiceTrayOpenChange}
@@ -1598,7 +1672,6 @@ export function PlannerWorkspace({
         onRoll={onRoll}
         onClearRolls={onClearRolls}
         rollD20WithRules={rollD20WithRules}
-        onToggleTheme={onToggleTheme}
         onExportJson={onExportJson}
         onOpenLevelDown={() => setConfirmLevelDownOpen(true)}
         onLevelUp={handleLevelUp}
@@ -1614,6 +1687,33 @@ export function PlannerWorkspace({
         onDismissCleanupNotice={() => setCleanupNotice(null)}
         onDismissRestNotice={() => setRestNotice(null)}
       />
+
+      {/* Aviso compacto no topo da ficha quando há escolhas pendentes (evita caçar aba no mobile) */}
+      {pendingIssues.length > 0 && (
+        <div className="no-print px-3.5 py-2.5 rounded-xl border border-[#B45309]/35 bg-[#FEF3C7]/60 dark:bg-[#2E2514]/65 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2 min-w-0 flex-1">
+            <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-[#78350F] dark:text-[#FDE68A]">
+                {pendingIssues.length === 1
+                  ? `1 escolha pendente no nível ${character.level}`
+                  : `${pendingIssues.length} escolhas pendentes no nível ${character.level}`}
+              </p>
+              <p className="text-[11px] text-[#92400E] dark:text-[#FCD34D] leading-snug">
+                {pendingIssues[0].message}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={startPendingChoiceQueue}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#B45309] dark:bg-[#D97706] text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer shrink-0"
+          >
+            Resolver agora
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* WORKSPACE DUPLO (Planejador 1–20 à esquerda | Ficha em Abas à direita) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -2290,7 +2390,15 @@ export function PlannerWorkspace({
         <ChoiceModal
           open
           title={modalConfig.title}
-          subtitle={modalConfig.subtitle}
+          subtitle={
+            levelUpQueueActive && actionablePendingIssues.length > 0
+              ? `${
+                  actionablePendingIssues.length <= 1
+                    ? 'Subida de nível · última escolha'
+                    : `Subida de nível · ${actionablePendingIssues.length} escolhas restantes`
+                }${modalConfig.subtitle ? ` — ${modalConfig.subtitle}` : ''}`
+              : modalConfig.subtitle
+          }
           items={modalConfig.items}
           selectedIds={modalConfig.selectedIds}
           multiSelect={modalConfig.multiSelect}
@@ -2303,8 +2411,18 @@ export function PlannerWorkspace({
               ? `Modo consulta: disponível apenas ao atingir o nível ${picker.lockLevel}. Suba de nível para escolher.`
               : undefined)
           }
-          onClose={() => setPicker(null)}
-          onConfirm={modalConfig.onConfirm}
+          onClose={() => {
+            if (!queueJustConfirmedRef.current && levelUpQueueActive) {
+              setLevelUpQueueActive(false);
+            }
+            setPicker(null);
+          }}
+          onConfirm={(ids) => {
+            if (levelUpQueueActive) {
+              queueJustConfirmedRef.current = true;
+            }
+            modalConfig.onConfirm(ids);
+          }}
         />
       )}
 
@@ -2320,7 +2438,11 @@ export function PlannerWorkspace({
             aria-modal="true"
             aria-label={`Escolhas de ${feat.name}`}
             onClick={(e) => {
-              if (e.target === e.currentTarget) setPicker(null);
+              if (e.target === e.currentTarget) {
+                queueJustConfirmedRef.current = false;
+                setLevelUpQueueActive(false);
+                setPicker(null);
+              }
             }}
           >
             <div className="w-full max-w-2xl max-h-[85vh] bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl flex flex-col overflow-hidden">
@@ -2335,7 +2457,11 @@ export function PlannerWorkspace({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setPicker(null)}
+                  onClick={() => {
+                    queueJustConfirmedRef.current = false;
+                    setLevelUpQueueActive(false);
+                    setPicker(null);
+                  }}
                   aria-label="Fechar"
                   className="p-1.5 rounded-lg text-[#57534E] dark:text-[#94A3B8] hover:bg-[#EFEDE7] dark:hover:bg-[#232A37] cursor-pointer"
                 >
@@ -2361,7 +2487,12 @@ export function PlannerWorkspace({
               <div className="px-5 py-3 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex justify-end shrink-0">
                 <button
                   type="button"
-                  onClick={() => setPicker(null)}
+                  onClick={() => {
+                    if (levelUpQueueActive) {
+                      queueJustConfirmedRef.current = true;
+                    }
+                    setPicker(null);
+                  }}
                   className="px-4 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] cursor-pointer"
                 >
                   Concluir
@@ -2395,12 +2526,28 @@ export function PlannerWorkspace({
             summary: summaryMessage,
             snapshot: snapshotBase,
           };
-          applySanitizedUpdate(() => ({
+          const updatedChar: Character = {
             ...nextChar,
             levelUpHistory: [entry, ...prevHist].slice(0, 5),
-          }));
+          };
+          const nextComp = computeCharacter(updatedChar);
+          const nextPendingChoices = getActionableChoiceIssues(nextComp.issues);
+          applySanitizedUpdate(() => updatedChar);
           setRestNotice(summaryMessage);
           setLevelUpModalOpen(false);
+          if (nextPendingChoices.length > 0) {
+            const first = nextPendingChoices[0];
+            visitedIssueIdsRef.current = new Set([first.id]);
+            queueJustConfirmedRef.current = false;
+            setLevelUpQueueActive(true);
+            openIssueTarget(first.id, {
+              preserveTab: true,
+              requiredFeatSlots: nextComp.requiredFeatSlots,
+              classIdOverride: updatedChar.classId,
+            });
+          } else {
+            setLevelUpQueueActive(false);
+          }
         }}
       />
 

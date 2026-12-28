@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Moon, Palette, Search, Sun } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
-import { createBlankCharacter, createSeedCharacters } from './rules/calculator';
+import { createEmptyDraftCharacter, createSeedCharacters } from './rules/calculator';
 import {
   AppBackupSettings,
   buildCharacterBackup,
@@ -251,7 +251,7 @@ export default function App() {
 
   const handleCreateCharacter = () => {
     const next: Character = {
-      ...createBlankCharacter(),
+      ...createEmptyDraftCharacter(),
       isDraft: true,
       wizardStep: 0,
     };

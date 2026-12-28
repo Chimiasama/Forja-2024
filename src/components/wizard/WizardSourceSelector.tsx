@@ -146,7 +146,7 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
                         <span className="font-mono text-[10px] font-semibold uppercase text-[#57534E] dark:text-[#94A3B8] min-w-[2.6rem]">
                           {book.shortLabel}
                         </span>
-                        <span className="text-[11px] text-[#1C1917] dark:text-[#E2E8F0] truncate">
+                        <span className="text-[11px] text-[#1C1917] dark:text-[#E2E8F0] leading-snug break-words">
                           {book.fullName}
                         </span>
                       </button>

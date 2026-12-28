@@ -33,7 +33,9 @@ import {
 import {
   applyEquipmentLoadout,
   removeInventoryItemClean,
+  resolveWeaponIdFromInventoryItem,
   spendGpFromCoins,
+  unequipWeaponId,
 } from '../rules/economy';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { matchesSearch } from '../utils/search';
@@ -832,10 +834,77 @@ export function EquipmentTab({
               onClick={onOpenEquipWeapons}
               className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer whitespace-nowrap"
             >
-              Armas ({character.equippedWeaponIds.length})
+              Trocar / Equipar ({character.equippedWeaponIds.length})
             </button>
           </div>
         </div>
+
+        {/* Lista direta das armas equipadas com Desequipar e Remover/Vender */}
+        {character.equippedWeaponIds.length > 0 && (
+          <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
+            <span className="block text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+              Armas equipadas agora
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {character.equippedWeaponIds.map((wId) => {
+                const weapon = COMPENDIUM.weapons.find((w) => w.id === wId);
+                const weaponName = weapon?.name ?? wId;
+                const matchingInvItem = character.inventoryItems.find(
+                  (it) => resolveWeaponIdFromInventoryItem(it) === wId
+                );
+                return (
+                  <div
+                    key={wId}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+                  >
+                    <span className="font-medium text-[#1C1917] dark:text-[#E2E8F0]">
+                      {weaponName}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateCharacter((p) => unequipWeaponId(p, wId));
+                        setTxMessage({ kind: 'ok', text: `${weaponName} desequipada.` });
+                      }}
+                      title={`Desequipar ${weaponName}`}
+                      aria-label={`Desequipar ${weaponName}`}
+                      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] text-[10px] text-[#57534E] dark:text-[#CBD5E1] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      Guardar
+                    </button>
+                    {matchingInvItem ? (
+                      <button
+                        type="button"
+                        onClick={() => setPendingRemoveItem(matchingInvItem)}
+                        title={`Remover ou vender ${weaponName}`}
+                        aria-label={`Remover ${weaponName}`}
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#FECACA] dark:border-[#5C2428] text-[10px] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#2A1518] cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Remover
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUpdateCharacter((p) => unequipWeaponId(p, wId));
+                          setTxMessage({ kind: 'ok', text: `${weaponName} removida das mãos.` });
+                        }}
+                        title={`Remover ${weaponName}`}
+                        aria-label={`Remover ${weaponName}`}
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#FECACA] dark:border-[#5C2428] text-[10px] text-[#B91C1C] dark:text-[#FCA5A5] hover:bg-[#FEF2F2] dark:hover:bg-[#2A1518] cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Remover
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Grupos de Armas / Loadouts */}
         <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
@@ -1207,16 +1276,17 @@ export function EquipmentTab({
                         type="button"
                         aria-label="Diminuir quantidade"
                         onClick={() =>
-                          onUpdateCharacter((p) => ({
-                            ...p,
-                            inventoryItems: p.inventoryItems
-                              .map((it) =>
-                                it.id === item.id
-                                  ? { ...it, quantity: Math.max(0, it.quantity - 1) }
-                                  : it
-                              )
-                              .filter((it) => it.quantity > 0),
-                          }))
+                          onUpdateCharacter((p) => {
+                            if (item.quantity <= 1) {
+                              return removeInventoryItemClean(p, item.id, { refundRatio: 0 });
+                            }
+                            return {
+                              ...p,
+                              inventoryItems: p.inventoryItems.map((it) =>
+                                it.id === item.id ? { ...it, quantity: it.quantity - 1 } : it
+                              ),
+                            };
+                          })
                         }
                         className="w-6 h-6 text-xs hover:bg-[#EFEDE7] dark:hover:bg-[#232A37] cursor-pointer"
                       >
@@ -1529,7 +1599,7 @@ export function EquipmentTab({
                   <strong className="font-mono text-[#1C1917] dark:text-white">{formatGp(totalValue)}</strong>
                 </p>
                 <p className="text-[11px] text-[#78716C] dark:text-[#64748B]">
-                  Se for sua única cópia de armadura ou escudo equipado, ele será desequipado automaticamente.
+                  Se for sua única cópia de arma, armadura ou escudo equipado, ele será desequipado automaticamente.
                 </p>
                 <div className="space-y-2 pt-2">
                   <button

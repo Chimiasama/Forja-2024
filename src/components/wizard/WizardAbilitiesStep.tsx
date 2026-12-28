@@ -85,6 +85,7 @@ export function WizardAbilitiesStep({
                   ...prev,
                   abilityMethod: 'standard_array',
                   baseAbilities: { ...COMPENDIUM.standardArrayByClass[cls.id] },
+                  wizardAbilitiesConfirmed: true,
                 }))
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#7F1D1D]/40 dark:border-[#DC4C46]/50 bg-[#FAF5F5] dark:bg-[#2A191B] text-xs font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#F3E6E6] dark:hover:bg-[#3A2225] cursor-pointer"
@@ -204,6 +205,7 @@ export function WizardAbilitiesStep({
                       onClick={() =>
                         onUpdateCharacter((p) => ({
                           ...p,
+                          wizardAbilitiesConfirmed: true,
                           baseAbilities: {
                             ...p.baseAbilities,
                             [k]: Math.max(8, p.baseAbilities[k] - 1),
@@ -223,6 +225,7 @@ export function WizardAbilitiesStep({
                       onClick={() =>
                         onUpdateCharacter((p) => ({
                           ...p,
+                          wizardAbilitiesConfirmed: true,
                           baseAbilities: {
                             ...p.baseAbilities,
                             [k]: Math.min(15, p.baseAbilities[k] + 1),
@@ -279,6 +282,7 @@ export function WizardAbilitiesStep({
                     onChange={(e) =>
                       onUpdateCharacter((p) => ({
                         ...p,
+                        wizardAbilitiesConfirmed: true,
                         baseAbilities: {
                           ...p.baseAbilities,
                           [k]: Math.max(3, Math.min(20, Number(e.target.value) || 8)),

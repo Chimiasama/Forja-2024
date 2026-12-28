@@ -70,7 +70,11 @@ export {
   type RollKind,
 } from './dice';
 
-export { createBlankCharacter, createSeedCharacters } from './characterFactories';
+export {
+  createBlankCharacter,
+  createEmptyDraftCharacter,
+  createSeedCharacters,
+} from './characterFactories';
 
 import {
   ABILITY_LABELS,

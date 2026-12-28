@@ -752,7 +752,7 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
         <SourceLegend />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
         {filtered.map((feat) => {
           const check = isFeatEligible(feat, character, computed.abilities, activeClass);
           const chosen = character.featSelections.some((s) => s.featId === feat.id);
@@ -815,7 +815,7 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
           );
         })}
         {filtered.length === 0 && (
-          <div className="md:col-span-2 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-8 text-center text-sm text-[#57534E] dark:text-[#94A3B8]">
+          <div className="lg:col-span-2 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-8 text-center text-sm text-[#57534E] dark:text-[#94A3B8]">
             Nenhum talento encontrado com esses filtros.
           </div>
         )}

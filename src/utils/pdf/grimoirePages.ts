@@ -38,8 +38,20 @@ export async function loadGrimoireCoverDataUrl(): Promise<string | undefined> {
   try {
     const dataUrl = await new Promise<string>((resolve, reject) => {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error('Grimoire cover load timeout'));
+        }
+      }, 3000);
+      if (/^https?:\/\//i.test(grimoireCoverWebp) && !grimoireCoverWebp.startsWith(window.location.origin)) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
         try {
           const canvas = document.createElement('canvas');
           canvas.width = 600;
@@ -55,7 +67,12 @@ export async function loadGrimoireCoverDataUrl(): Promise<string | undefined> {
           reject(err);
         }
       };
-      img.onerror = () => reject(new Error('Failed to load grimoire cover'));
+      img.onerror = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        reject(new Error('Failed to load grimoire cover'));
+      };
       img.src = grimoireCoverWebp;
     });
     cachedCoverDataUrl = dataUrl;

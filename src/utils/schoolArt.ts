@@ -67,8 +67,20 @@ export async function loadSchoolArtDataUrls(
       try {
         const dataUrl = await new Promise<string>((resolve, reject) => {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
+          let settled = false;
+          const timer = window.setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              reject(new Error(`Timeout loading ${src}`));
+            }
+          }, 3000);
+          if (/^https?:\/\//i.test(src) && !src.startsWith(window.location.origin)) {
+            img.crossOrigin = 'anonymous';
+          }
           img.onload = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
             try {
               const size = 384;
               const canvas = document.createElement('canvas');
@@ -85,7 +97,12 @@ export async function loadSchoolArtDataUrls(
               reject(err);
             }
           };
-          img.onerror = () => reject(new Error(`Failed to load ${src}`));
+          img.onerror = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            reject(new Error(`Failed to load ${src}`));
+          };
           img.src = src;
         });
         jpegDataUrlCache.set(key, dataUrl);

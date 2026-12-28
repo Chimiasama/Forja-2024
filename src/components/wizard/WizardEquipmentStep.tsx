@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { ChevronDown, ChevronRight, Dices, Search, Shield, X } from 'lucide-react';
 import {
   Background,
@@ -66,33 +65,6 @@ export function WizardEquipmentStep({
   onRemoveTrinket,
   onUpdateCharacter,
 }: WizardEquipmentStepProps) {
-  // Garante que a Opção A da classe atual venha pré-selecionada e aplicada com armas/armadura/escudo reais
-  useEffect(() => {
-    if (!cls || cls.startingEquipmentOptions.length === 0) return;
-    const valid = cls.startingEquipmentOptions.some(
-      (o) => o.id === character.startingEquipmentOptionId
-    );
-    if (!valid) {
-      const defaultOpt = cls.startingEquipmentOptions[0];
-      onUpdateCharacter((p) =>
-        applyClassStartingEquipment(p, cls, defaultOpt.id, background)
-      );
-    }
-  }, [cls, background, character.startingEquipmentOptionId, onUpdateCharacter]);
-
-  // Garante que a Opção A do antecedente seja aplicada quando ainda não houver itens de origem no inventário
-  useEffect(() => {
-    if (!background) return;
-    const mode = character.backgroundEquipmentOption ?? 'A';
-    if (mode !== 'A') return;
-    const hasBgItems = character.inventoryItems.some((it) =>
-      it.id.startsWith(`bg-eq-${background.id}-`)
-    );
-    if (!hasBgItems && background.startingEquipment.length > 0) {
-      onUpdateCharacter((p) => applyBackgroundStartingEquipment(p, background, 'A', cls));
-    }
-  }, [background, cls, character.backgroundEquipmentOption, character.inventoryItems, onUpdateCharacter]);
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] tabular-nums">
@@ -170,7 +142,7 @@ export function WizardEquipmentStep({
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(['A', 'B'] as const).map((mode) => {
-              const selected = (character.backgroundEquipmentOption ?? 'A') === mode;
+              const selected = character.backgroundEquipmentOption === mode;
               const optGold = mode === 'B' ? 50 : background.startingGold;
               return (
                 <button

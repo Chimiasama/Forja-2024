@@ -57,7 +57,8 @@ export function preloadPdfEngine(): void {
 export async function generateCharacterPdf(
   character: Character,
   computed: ComputedCharacter,
-  options: PdfExportOptions
+  options: PdfExportOptions,
+  runtimeOptions?: { autoDownload?: boolean }
 ): Promise<{ filename: string; pageCount: number; blob: Blob }> {
   const [{ jsPDF: JsPdfCtor }] = await Promise.all([import('jspdf'), loadSpells()]);
   const doc = new JsPdfCtor({
@@ -177,11 +178,15 @@ export async function generateCharacterPdf(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'personagem';
   const filename = `${slug}-nv${character.level}-${options.template}.pdf`;
-  const blob = doc.output('blob');
-  try {
-    await saveFileOffline(blob, filename);
-  } catch {
-    // O modal mantém o blob disponível para download manual, abertura ou compartilhamento
+  const pdfArrayBuffer = doc.output('arraybuffer');
+  const blob = new Blob([pdfArrayBuffer], { type: 'application/pdf' });
+
+  if (runtimeOptions?.autoDownload !== false) {
+    try {
+      await saveFileOffline(blob, filename);
+    } catch {
+      // O modal mantém o blob disponível para download manual, abertura ou compartilhamento
+    }
   }
   return { filename, pageCount, blob };
 }

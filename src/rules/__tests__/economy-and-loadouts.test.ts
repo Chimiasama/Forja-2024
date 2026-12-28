@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { COMPENDIUM } from '../../data';
 import { computeCharacter, createBlankCharacter } from '../calculator';
 import { coinsToGp } from '../currency';
+import { createSeedCharacters } from '../characterFactories';
 import {
   applyEquipmentLoadout,
   creditGpToCoins,
+  getOwnedWeaponIds,
   hasOwnedShield,
   isArmorOwned,
   removeInventoryItemClean,
   spendGpFromCoins,
+  unequipWeaponId,
 } from '../economy';
 import { EquipmentLoadout } from '../../types/dnd2024';
 
@@ -197,5 +200,79 @@ describe('Loadouts (Grupos de Armas) & Estilos de Luta Automatizados', () => {
     const dualDuelistComp = computeCharacter(applyEquipmentLoadout(duelistBase, loDual));
     const primDualDuelist = dualDuelistComp.weaponAttacks.find((a) => a.weapon.id === scimitar.id)!;
     expect(primDualDuelist.damageBonus).toBe(4); // sem +2 porque empunha duas armas
+  });
+
+  it('desequipa arma e limpa referências em loadouts ao remover a última cópia do inventário', () => {
+    const ch = createBlankCharacter();
+    ch.coins = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
+    ch.equippedWeaponIds = ['espada-longa', 'adaga'];
+    ch.inventoryItems = [
+      {
+        id: 'w-long-1',
+        name: 'Espada Longa',
+        category: 'Arma',
+        quantity: 1,
+        weightKg: 1.5,
+        valueGp: 15,
+        containerId: 'mochila',
+        catalogRefId: 'espada-longa',
+      },
+      {
+        id: 'w-dag-1',
+        name: 'Adaga',
+        category: 'Arma',
+        quantity: 1,
+        weightKg: 0.5,
+        valueGp: 2,
+        containerId: 'mochila',
+        catalogRefId: 'adaga',
+      },
+      {
+        id: 'w-dag-2',
+        name: 'Adaga',
+        category: 'Arma',
+        quantity: 1,
+        weightKg: 0.5,
+        valueGp: 2,
+        containerId: 'mochila',
+        catalogRefId: 'adaga',
+      },
+    ];
+    ch.loadouts = [
+      {
+        id: 'lo-1',
+        name: 'Principal',
+        primaryWeaponId: 'espada-longa',
+        secondaryWeaponId: 'adaga',
+        hasShield: false,
+      },
+    ];
+
+    // Guardar (unequip) remove apenas de equippedWeaponIds, preservando o item na mochila
+    const stored = unequipWeaponId(ch, 'espada-longa');
+    expect(stored.equippedWeaponIds).not.toContain('espada-longa');
+    expect(stored.inventoryItems.some((i) => i.id === 'w-long-1')).toBe(true);
+
+    // Remover 1 cópia quando ainda existe outra mantém a arma equipada e no loadout
+    const afterOneDagger = removeInventoryItemClean(ch, 'w-dag-1', { refundRatio: 0 });
+    expect(afterOneDagger.equippedWeaponIds).toContain('adaga');
+    expect(afterOneDagger.loadouts?.[0].secondaryWeaponId).toBe('adaga');
+
+    // Remover a única cópia da Espada Longa desequipa e limpa o loadout (com venda de 50%)
+    const afterLongsword = removeInventoryItemClean(afterOneDagger, 'w-long-1', { refundRatio: 0.5 });
+    expect(afterLongsword.equippedWeaponIds).not.toContain('espada-longa');
+    expect(afterLongsword.loadouts?.[0].primaryWeaponId).toBeUndefined();
+    expect(afterLongsword.loadouts?.[0].secondaryWeaponId).toBe('adaga');
+    expect(coinsToGp(afterLongsword.coins)).toBe(7.5);
+  });
+
+  it('mantém todas as armas equipadas iniciais registradas no inventário', () => {
+    const all = [createBlankCharacter(), ...createSeedCharacters()];
+    for (const ch of all) {
+      const owned = getOwnedWeaponIds(ch.inventoryItems);
+      for (const wId of ch.equippedWeaponIds) {
+        expect(owned.has(wId)).toBe(true);
+      }
+    }
   });
 });

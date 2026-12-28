@@ -45,14 +45,17 @@ export function WizardBackgroundStep({
             character.backgroundAbilities.plusTwo &&
             background.allowedAbilities.includes(character.backgroundAbilities.plusTwo)
               ? character.backgroundAbilities.plusTwo
-              : background.allowedAbilities[0];
+              : undefined;
           const p1 =
             character.backgroundAbilities.plusOne &&
             character.backgroundAbilities.plusOne !== p2 &&
             background.allowedAbilities.includes(character.backgroundAbilities.plusOne)
               ? character.backgroundAbilities.plusOne
-              : background.allowedAbilities.find((a) => a !== p2) ?? background.allowedAbilities[1];
-          return `+2 ${ABILITY_LABELS[p2].short} · +1 ${ABILITY_LABELS[p1].short}`;
+              : undefined;
+          if (!p2 && !p1) return 'Escolha +2 / +1';
+          if (p2 && !p1) return `+2 ${ABILITY_LABELS[p2].short} · escolha +1`;
+          if (!p2 && p1) return `Escolha +2 · +1 ${ABILITY_LABELS[p1].short}`;
+          return `+2 ${ABILITY_LABELS[p2!].short} · +1 ${ABILITY_LABELS[p1!].short}`;
         })()
     : '—';
 
@@ -85,7 +88,7 @@ export function WizardBackgroundStep({
 
       <SourceLegend />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {visibleBackgrounds.map((bg) => {
           const selected = bg.id === character.backgroundId;
           const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
@@ -135,16 +138,18 @@ export function WizardBackgroundStep({
                   </div>
                 )}
                 <div className="p-4 space-y-2 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight break-words">
                         {bg.name}
                       </span>
                       <SourceBadge source={bg.source} />
-                    </span>
-                    <span className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171] shrink-0">
-                      {originFeat?.name ?? ''}
-                    </span>
+                    </div>
+                    {originFeat?.name && (
+                      <p className="text-[11px] font-semibold text-[#7F1D1D] dark:text-[#F87171]">
+                        Talento de Origem: {originFeat.name}
+                      </p>
+                    )}
                   </div>
                   <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
                     Atributos: {bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(', ')} · Ouro: {bg.startingGold} PO
@@ -159,7 +164,7 @@ export function WizardBackgroundStep({
               {selected && background && (
                 <div
                   ref={selectedPanelRef}
-                  className="col-span-full p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
+                  className="col-span-full min-w-0 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
                 >
                   {/* Cabeçalho + alternância +2/+1 vs +1/+1/+1 logo no topo */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2.5">
@@ -179,8 +184,8 @@ export function WizardBackgroundStep({
                             ...p,
                             backgroundAbilities: {
                               mode: '2-1',
-                              plusTwo: background.allowedAbilities[0],
-                              plusOne: background.allowedAbilities[1],
+                              plusTwo: undefined,
+                              plusOne: undefined,
                             },
                           }))
                         }
@@ -217,13 +222,13 @@ export function WizardBackgroundStep({
                       character.backgroundAbilities.plusTwo &&
                       background.allowedAbilities.includes(character.backgroundAbilities.plusTwo)
                         ? character.backgroundAbilities.plusTwo
-                        : background.allowedAbilities[0];
+                        : '';
                     const validPlusOne =
                       character.backgroundAbilities.plusOne &&
                       character.backgroundAbilities.plusOne !== validPlusTwo &&
                       background.allowedAbilities.includes(character.backgroundAbilities.plusOne)
                         ? character.backgroundAbilities.plusOne
-                        : background.allowedAbilities.find((a) => a !== validPlusTwo) ?? background.allowedAbilities[1];
+                        : '';
 
                     return (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -232,11 +237,12 @@ export function WizardBackgroundStep({
                           <select
                             value={validPlusTwo}
                             onChange={(e) => {
-                              const val = e.target.value as AbilityKey;
+                              const raw = e.target.value as AbilityKey | '';
+                              const val = raw || undefined;
                               const nextPlusOne =
-                                validPlusOne === val
-                                  ? background.allowedAbilities.find((a) => a !== val)
-                                  : validPlusOne;
+                                val && validPlusOne === val
+                                  ? undefined
+                                  : (validPlusOne || undefined);
                               onUpdateCharacter((p) => ({
                                 ...p,
                                 backgroundAbilities: {
@@ -248,6 +254,7 @@ export function WizardBackgroundStep({
                             }}
                             className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
                           >
+                            <option value="">— Escolha +2 —</option>
                             {background.allowedAbilities.map((ab) => {
                               const baseVal = character.baseAbilities[ab];
                               const nextVal = baseVal + 2;
@@ -264,18 +271,20 @@ export function WizardBackgroundStep({
                           <span className="text-[11px] font-semibold text-[#1C1917] dark:text-[#F1F5F9]">+1 em</span>
                           <select
                             value={validPlusOne}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const raw = e.target.value as AbilityKey | '';
                               onUpdateCharacter((p) => ({
                                 ...p,
                                 backgroundAbilities: {
                                   mode: '2-1',
-                                  plusTwo: validPlusTwo,
-                                  plusOne: e.target.value as AbilityKey,
+                                  plusTwo: validPlusTwo || undefined,
+                                  plusOne: raw || undefined,
                                 },
-                              }))
-                            }
+                              }));
+                            }}
                             className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs"
                           >
+                            <option value="">— Escolha +1 —</option>
                             {background.allowedAbilities
                               .filter((ab) => ab !== validPlusTwo)
                               .map((ab) => {
