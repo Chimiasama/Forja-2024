@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  AlertTriangle,
   BookOpen,
   Check,
   ChevronDown,
@@ -9,6 +10,8 @@ import {
   ChevronRight,
   Dices,
   Lock,
+  RotateCcw,
+  Save,
   Search,
   Shield,
   Sparkles,
@@ -75,7 +78,7 @@ import {
   resolveSourceBookId,
 } from '../data/sources';
 
-type WizardStepId =
+export type WizardStepId =
   | 'atributos'
   | 'classe'
   | 'antecedente'
@@ -98,20 +101,35 @@ const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = 
 
 interface NewCharacterWizardProps {
   character: Character;
+  mode?: 'create' | 'edit';
+  initialStepId?: WizardStepId;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
   onFinish: () => void;
   onCancel: () => void;
-  onDiscard: () => void;
+  onDiscard?: () => void;
 }
 
 export function NewCharacterWizard({
   character,
+  mode = 'create',
+  initialStepId,
   onUpdateCharacter,
   onFinish,
   onCancel,
   onDiscard,
 }: NewCharacterWizardProps) {
+  const isEditMode = mode === 'edit';
+  const initialSnapshotRef = useRef<Character | null>(null);
+  if (isEditMode && initialSnapshotRef.current === null) {
+    initialSnapshotRef.current = JSON.parse(JSON.stringify(character)) as Character;
+  }
+
   const [stepIdx, setStepIdxState] = useState(() => {
+    if (initialStepId) {
+      const target = WIZARD_STEPS.findIndex((s) => s.id === initialStepId);
+      if (target >= 0) return target;
+    }
+    if (isEditMode) return 1; // Atributos é o ajuste mais comum ao editar uma ficha pronta
     const saved = character.wizardStep ?? 0;
     return Math.max(0, Math.min(WIZARD_STEPS.length - 1, saved));
   });
@@ -119,7 +137,9 @@ export function NewCharacterWizard({
     setStepIdxState((prev) => {
       const target = typeof next === 'function' ? next(prev) : next;
       const clamped = Math.max(0, Math.min(WIZARD_STEPS.length - 1, target));
-      onUpdateCharacter((c) => (c.wizardStep === clamped ? c : { ...c, wizardStep: clamped }));
+      if (!isEditMode) {
+        onUpdateCharacter((c) => (c.wizardStep === clamped ? c : { ...c, wizardStep: clamped }));
+      }
       return clamped;
     });
   };
@@ -135,6 +155,24 @@ export function NewCharacterWizard({
     if (curCls?.source) initial.add(resolveSourceBookId(curCls.source));
     if (curBg?.source) initial.add(resolveSourceBookId(curBg.source));
     if (curSp?.source) initial.add(resolveSourceBookId(curSp.source));
+    if (character.subclassId && curCls) {
+      const curSub = curCls.subclasses.find((sc) => sc.id === character.subclassId);
+      if (curSub?.source) initial.add(resolveSourceBookId(curSub.source));
+    }
+    character.multiclass?.forEach((mc) => {
+      const mcCls = COMPENDIUM.classes.find((c) => c.id === mc.classId);
+      if (mcCls?.source) initial.add(resolveSourceBookId(mcCls.source));
+      if (mc.subclassId && mcCls) {
+        const mcSub = mcCls.subclasses.find((sc) => sc.id === mc.subclassId);
+        if (mcSub?.source) initial.add(resolveSourceBookId(mcSub.source));
+      }
+    });
+    character.featSelections.forEach((fs) => {
+      if (!fs.isAsi && fs.featId) {
+        const feat = COMPENDIUM.feats.find((f) => f.id === fs.featId);
+        if (feat?.source) initial.add(resolveSourceBookId(feat.source));
+      }
+    });
     return Array.from(initial);
   });
   const [rolledTrinket, setRolledTrinket] = useState<{ roll: number; text: string } | null>(null);
@@ -209,18 +247,23 @@ export function NewCharacterWizard({
   const handleMethod = (method: AbilityGenerationMethod) => {
     onUpdateCharacter((prev) => {
       if (method === 'standard_array') {
+        const suggested = prev.classId
+          ? COMPENDIUM.standardArrayByClass[prev.classId]
+          : undefined;
         return {
           ...prev,
           abilityMethod: method,
-          baseAbilities: {
-            str: STANDARD_ARRAY[0],
-            dex: STANDARD_ARRAY[1],
-            con: STANDARD_ARRAY[2],
-            int: STANDARD_ARRAY[3],
-            wis: STANDARD_ARRAY[4],
-            cha: STANDARD_ARRAY[5],
-          },
-          wizardAbilitiesConfirmed: false,
+          baseAbilities: suggested
+            ? { ...suggested }
+            : {
+                str: STANDARD_ARRAY[0],
+                dex: STANDARD_ARRAY[1],
+                con: STANDARD_ARRAY[2],
+                int: STANDARD_ARRAY[3],
+                wis: STANDARD_ARRAY[4],
+                cha: STANDARD_ARRAY[5],
+              },
+          wizardAbilitiesConfirmed: Boolean(suggested),
         };
       }
       if (method === 'rolled') {
@@ -373,40 +416,80 @@ export function NewCharacterWizard({
     if (!nextCls) return;
     applySanitizedUpdate((prev) => {
       const changingClass = prev.classId !== nextCls.id;
+      const prevMulticlass = prev.multiclass?.length
+        ? prev.multiclass
+        : [{ classId: prev.classId, level: prev.level, subclassId: prev.subclassId }];
+      const primaryLevel = isEditMode ? (prevMulticlass[0]?.level ?? prev.level) : 1;
+
+      const nextMulticlass = isEditMode
+        ? prevMulticlass.map((mc, idx) =>
+            idx === 0
+              ? {
+                  classId: nextCls.id,
+                  level: mc.level,
+                  subclassId: changingClass ? undefined : mc.subclassId,
+                }
+              : mc
+          )
+        : [{ classId: nextCls.id, level: 1, subclassId: undefined }];
+
+      const nextOrder = isEditMode
+        ? (prev.levelClassOrder?.length ? prev.levelClassOrder : [prev.classId]).map((cid) =>
+            cid === prev.classId && changingClass ? nextCls.id : cid
+          )
+        : [nextCls.id];
+
       const nextFeats = changingClass
         ? prev.featSelections.filter((f) => !f.slotId.startsWith('class-fs-'))
         : [...prev.featSelections];
 
+      const maxExpertise =
+        nextCls.id === 'ladino'
+          ? primaryLevel >= 6
+            ? 4
+            : 2
+          : (nextCls.id === 'bardo' || nextCls.id === 'guardiao') && primaryLevel >= 2
+            ? primaryLevel >= 9
+              ? 4
+              : 2
+            : 0;
+
       return {
         ...prev,
-        level: 1,
+        level: isEditMode ? prev.level : 1,
         classId: nextCls.id,
-        subclassId: undefined,
-        multiclass: [{ classId: nextCls.id, level: 1, subclassId: undefined }],
-        levelClassOrder: [nextCls.id],
+        subclassId: isEditMode && !changingClass ? prev.subclassId : undefined,
+        multiclass: nextMulticlass,
+        levelClassOrder: nextOrder,
         classSkillChoices: prev.classSkillChoices
           .filter((sk) => nextCls.skillOptions.includes(sk))
           .slice(0, nextCls.skillChoiceCount),
-        expertiseSkills:
-          nextCls.id === 'ladino'
-            ? prev.expertiseSkills.slice(0, 2)
-            : [],
+        expertiseSkills: prev.expertiseSkills.slice(0, maxExpertise),
         languages: syncAutoLanguages(
           prev.languages.filter((l) => {
-            if (l === 'Druídico' && nextCls.id !== 'druida') return false;
-            if (l === 'Gíria dos Ladrões' && nextCls.id !== 'ladino') return false;
+            const hasDruid = nextMulticlass.some((m) => m.classId === 'druida');
+            const hasRogue = nextMulticlass.some((m) => m.classId === 'ladino');
+            if (l === 'Druídico' && !hasDruid) return false;
+            if (l === 'Gíria dos Ladrões' && !hasRogue) return false;
             return true;
           }),
-          { ...prev, classId: nextCls.id, multiclass: [{ classId: nextCls.id, level: 1 }] }
+          { ...prev, classId: nextCls.id, multiclass: nextMulticlass }
         ),
         featSelections: nextFeats,
         ...(changingClass
           ? {
-              startingEquipmentOptionId: undefined,
-              equippedArmorId: undefined,
-              hasShield: false,
-              equippedWeaponIds: [],
-              masteryWeaponIds: [],
+              ...(prev.abilityMethod === 'standard_array' &&
+              COMPENDIUM.standardArrayByClass[nextCls.id]
+                ? {
+                    baseAbilities: { ...COMPENDIUM.standardArrayByClass[nextCls.id] },
+                    wizardAbilitiesConfirmed: true,
+                  }
+                : {}),
+              startingEquipmentOptionId: isEditMode ? prev.startingEquipmentOptionId : undefined,
+              equippedArmorId: isEditMode ? prev.equippedArmorId : undefined,
+              hasShield: isEditMode ? prev.hasShield : false,
+              equippedWeaponIds: isEditMode ? prev.equippedWeaponIds : [],
+              masteryWeaponIds: isEditMode ? prev.masteryWeaponIds : [],
               selectedCantripIds: [],
               preparedSpellIds: [],
             }
@@ -480,12 +563,27 @@ export function NewCharacterWizard({
 
   const handleFinish = () => {
     const fresh = computeCharacter(character);
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      level: 1,
-      currentHp: fresh.maxHp,
-    }));
+    if (isEditMode) {
+      onUpdateCharacter((prev) => ({
+        ...prev,
+        currentHp: Math.max(0, Math.min(prev.currentHp, fresh.maxHp)),
+      }));
+    } else {
+      onUpdateCharacter((prev) => ({
+        ...prev,
+        level: 1,
+        currentHp: fresh.maxHp,
+      }));
+    }
     onFinish();
+  };
+
+  const handleDiscardEdits = () => {
+    if (isEditMode && initialSnapshotRef.current) {
+      const snap = initialSnapshotRef.current;
+      onUpdateCharacter(() => snap);
+    }
+    onCancel();
   };
 
   const toggleClassSkill = (sk: SkillKey) => {
@@ -494,7 +592,7 @@ export function NewCharacterWizard({
     const ownedElsewhere = (computed.skillSources[sk] ?? []).some(
       (s) => s !== classSourceLabel && !s.startsWith('Classe (')
     );
-    onUpdateCharacter((prev) => {
+    applySanitizedUpdate((prev) => {
       if (prev.classSkillChoices.includes(sk)) {
         return { ...prev, classSkillChoices: prev.classSkillChoices.filter((x) => x !== sk) };
       }
@@ -509,7 +607,7 @@ export function NewCharacterWizard({
     const ownedElsewhere = (computed.skillSources[sk] ?? []).some(
       (s) => s !== speciesSourceLabel && !s.startsWith('Espécie (')
     );
-    onUpdateCharacter((prev) => {
+    applySanitizedUpdate((prev) => {
       if (prev.speciesSkillChoices.includes(sk)) {
         return { ...prev, speciesSkillChoices: prev.speciesSkillChoices.filter((x) => x !== sk) };
       }
@@ -582,6 +680,8 @@ export function NewCharacterWizard({
       .map((s) => ({
         id: s.id,
         title: s.name,
+        source: s.source,
+        group: `${s.level}º círculo`,
         subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
         metaRight: s.castingTime,
         description: s.description,
@@ -616,6 +716,7 @@ export function NewCharacterWizard({
       .map((sc) => ({
         id: sc.id,
         title: sc.name,
+        source: sc.source,
         subtitle: `Subclasse de ${cls?.name ?? ''} · Nível ${cls?.subclassUnlockLevel ?? 3}`,
         description: sc.summary,
         bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
@@ -631,9 +732,17 @@ export function NewCharacterWizard({
   );
   const currentReq = stepRequirements[stepIdx] ?? { canProceed: true, missing: [] };
   const firstIncompleteIdx = stepRequirements.findIndex((r) => !r.canProceed);
-  const maxReachableIdx =
-    firstIncompleteIdx === -1 ? WIZARD_STEPS.length - 1 : firstIncompleteIdx;
+  const maxReachableIdx = isEditMode
+    ? WIZARD_STEPS.length - 1
+    : firstIncompleteIdx === -1
+      ? WIZARD_STEPS.length - 1
+      : firstIncompleteIdx;
   const allStepsComplete = firstIncompleteIdx === -1;
+  const pendingEditSteps = isEditMode
+    ? WIZARD_STEPS.map((st, idx) => ({ st, idx, req: stepRequirements[idx] })).filter(
+        (entry) => !entry.req.canProceed
+      )
+    : [];
 
   return (
     <div className="space-y-5 w-full">
@@ -642,31 +751,62 @@ export function NewCharacterWizard({
         <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
-              Criação de Personagem · Nível 1
+              {isEditMode
+                ? `Edição de Personagem · Nível ${character.level}`
+                : 'Criação de Personagem · Nível 1'}
             </p>
             <h1 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
-              Passo {stepIdx + 1} de {WIZARD_STEPS.length}: {step.label}
+              {isEditMode
+                ? `Editar: ${step.label}`
+                : `Passo ${stepIdx + 1} de ${WIZARD_STEPS.length}: ${step.label}`}
             </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={onCancel}
-              title="Salva o rascunho para você consultar classes/magias e continuar depois"
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
-            >
-              Salvar e sair
-            </button>
-            <button
-              type="button"
-              onClick={onDiscard}
-              title="Cancelar construção e excluir este personagem em andamento"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-300/60 dark:border-red-500/30 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Excluir rascunho</span>
-            </button>
+            {isEditMode ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDiscardEdits}
+                  title="Descarta todas as alterações feitas nesta edição e volta à ficha anterior"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Descartar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFinish}
+                  title="Salva as alterações preservando nível, inventário e progresso"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Salvar e voltar</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  title="Salva o rascunho para você consultar classes/magias e continuar depois"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+                >
+                  Salvar e sair
+                </button>
+                {onDiscard && (
+                  <button
+                    type="button"
+                    onClick={onDiscard}
+                    title="Cancelar construção e excluir este personagem em andamento"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-red-300/60 dark:border-red-500/30 text-xs font-medium text-[#991B1B] dark:text-[#FCA5A5] hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Excluir rascunho</span>
+                  </button>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -693,9 +833,12 @@ export function NewCharacterWizard({
             {WIZARD_STEPS.map((st, idx) => {
               const isCurrent = idx === stepIdx;
               const req = stepRequirements[idx];
-              const isLocked = idx > maxReachableIdx;
-              const isComplete = req.canProceed && idx < firstIncompleteIdx || (req.canProceed && allStepsComplete && !isCurrent);
-              const hasIssue = !req.canProceed && idx <= stepIdx;
+              const isLocked = !isEditMode && idx > maxReachableIdx;
+              const isComplete = isEditMode
+                ? req.canProceed && !isCurrent
+                : (req.canProceed && idx < firstIncompleteIdx) ||
+                  (req.canProceed && allStepsComplete && !isCurrent);
+              const hasIssue = !req.canProceed && (isEditMode || idx <= stepIdx);
               return (
                 <button
                   key={st.id}
@@ -747,6 +890,33 @@ export function NewCharacterWizard({
           )}
         </div>
       </section>
+
+      {/* Aviso de etapas com escolhas abertas no modo de edição */}
+      {isEditMode && pendingEditSteps.length > 0 && (
+        <div className="px-4 py-3 rounded-xl border border-[#B45309]/40 bg-[#FEF3C7]/60 dark:bg-[#2E2514]/70 text-xs text-[#92400E] dark:text-[#FCD34D] space-y-2">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p className="font-semibold">
+              {pendingEditSteps.length === 1
+                ? '1 etapa tem escolha em aberto (toque para revisar):'
+                : `${pendingEditSteps.length} etapas têm escolhas em aberto (toque para revisar):`}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {pendingEditSteps.map(({ st, idx, req }) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStepIdx(idx)}
+                title={req.missing.join(' · ')}
+                className="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-[#161A22]/80 border border-[#B45309]/40 text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] hover:bg-white dark:hover:bg-[#1F2632] cursor-pointer"
+              >
+                {st.shortLabel} ({req.missing.length})
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Aviso automático de limpeza em cascata quando uma escolha perde sua fonte */}
       {cleanupNotice && cleanupNotice.length > 0 && (
@@ -904,7 +1074,9 @@ export function NewCharacterWizard({
           role="status"
           className="px-4 py-2.5 rounded-xl border border-[#B45309]/40 bg-[#FEF3C7]/75 dark:bg-[#2E2514] text-xs text-[#92400E] dark:text-[#FCD34D]"
         >
-          <span className="font-semibold">Para avançar: </span>
+          <span className="font-semibold">
+            {isEditMode ? 'Pendências nesta etapa: ' : 'Para avançar: '}
+          </span>
           {currentReq.missing.join(' · ')}
         </div>
       )}
@@ -913,24 +1085,34 @@ export function NewCharacterWizard({
       <div className="sticky bottom-0 z-20 -mx-3.5 sm:-mx-4 lg:-mx-6 px-3.5 sm:px-4 lg:px-6 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-t border-[#E2DED5] dark:border-[#232A37] flex items-center justify-between gap-3">
         <button
           type="button"
-          onClick={() => (stepIdx === 0 ? onCancel() : setStepIdx((i) => i - 1))}
+          onClick={() =>
+            stepIdx === 0
+              ? isEditMode
+                ? handleDiscardEdits()
+                : onCancel()
+              : setStepIdx((i) => i - 1)
+          }
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
-          {stepIdx === 0 ? 'Voltar ao início' : 'Passo anterior'}
+          {stepIdx === 0
+            ? isEditMode
+              ? 'Descartar e voltar'
+              : 'Voltar ao início'
+            : 'Passo anterior'}
         </button>
 
         {stepIdx < WIZARD_STEPS.length - 1 ? (
           <button
             type="button"
-            disabled={!currentReq.canProceed}
+            disabled={!isEditMode && !currentReq.canProceed}
             title={
-              !currentReq.canProceed
+              !isEditMode && !currentReq.canProceed
                 ? currentReq.missing[0]
                 : undefined
             }
             onClick={() => {
-              if (!currentReq.canProceed) return;
+              if (!isEditMode && !currentReq.canProceed) return;
               setStepIdx((i) => i + 1);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
@@ -942,20 +1124,22 @@ export function NewCharacterWizard({
         ) : (
           <button
             type="button"
-            disabled={!allStepsComplete}
+            disabled={!isEditMode && !allStepsComplete}
             title={
-              !allStepsComplete
+              !isEditMode && !allStepsComplete
                 ? currentReq.missing[0] ?? 'Complete todas as etapas obrigatórias'
                 : undefined
             }
             onClick={() => {
-              if (!allStepsComplete) return;
+              if (!isEditMode && !allStepsComplete) return;
               handleFinish();
             }}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] shadow-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#7F1D1D] dark:disabled:hover:bg-[#B8322E]"
           >
             <Check className="w-4 h-4" />
-            Concluir e abrir ficha (Nível 1)
+            {isEditMode
+              ? 'Salvar e voltar à ficha'
+              : 'Concluir e abrir ficha (Nível 1)'}
           </button>
         )}
       </div>

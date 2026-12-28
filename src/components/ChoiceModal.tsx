@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
 import { useBackHandler } from '../hooks/useBackButton';
+import { SourceBadge } from './SourceBadge';
 
 export interface ChoiceOptionItem {
   id: string;
   title: string;
   subtitle: string;
+  source?: string;
   metaRight?: string;
   description: string;
   bullets?: string[];
@@ -343,6 +345,7 @@ export function ChoiceModal({
                                     >
                                       {item.title}
                                     </span>
+                                    {item.source && <SourceBadge source={item.source} hideCore />}
                                     {isSelected && (
                                       <Check className="w-3.5 h-3.5 text-[#9B2C2C] dark:text-[#F87171] shrink-0" />
                                     )}
@@ -402,6 +405,7 @@ export function ChoiceModal({
                           >
                             {item.title}
                           </span>
+                          {item.source && <SourceBadge source={item.source} hideCore />}
                           {isSelected && (
                             <Check className="w-3.5 h-3.5 text-[#9B2C2C] dark:text-[#F87171] shrink-0" />
                           )}
@@ -428,9 +432,12 @@ export function ChoiceModal({
             {previewItem ? (
               <>
                 <div className="border-b border-[#E5E2DA] dark:border-[#262D3B] pb-3">
-                  <h3 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
-                    {previewItem.title}
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                      {previewItem.title}
+                    </h3>
+                    {previewItem.source && <SourceBadge source={previewItem.source} />}
+                  </div>
                   <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-1">
                     {previewItem.subtitle}
                     {previewItem.metaRight ? ` · ${previewItem.metaRight}` : ''}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Lock, Plus, Search, Sparkles, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronRight, Lock, Plus, Search, Sparkles, X } from 'lucide-react';
 import {
   Character,
   CharacterClass,
@@ -64,6 +64,7 @@ export function WizardSpellsStep({
 }: WizardSpellsStepProps) {
   const [picker, setPicker] = useState<PickerState>(null);
   const [pickerSearch, setPickerSearch] = useState('');
+  const [expandedCircles, setExpandedCircles] = useState<Record<number, boolean>>({});
   const [detailSpell, setDetailSpell] = useState<Spell | null>(null);
   useBackHandler(Boolean(picker), () => setPicker(null));
   useBackHandler(Boolean(detailSpell), () => setDetailSpell(null));
@@ -117,8 +118,32 @@ export function WizardSpellsStep({
 
   const openPicker = (next: PickerState) => {
     setPickerSearch('');
+    if (next?.currentSpellId) {
+      const currentSp = spellById.get(next.currentSpellId);
+      setExpandedCircles(currentSp ? { [currentSp.level]: true } : {});
+    } else {
+      setExpandedCircles({});
+    }
     setPicker(next);
   };
+
+  const toggleCircle = (circle: number) => {
+    setExpandedCircles((prev) => ({ ...prev, [circle]: !prev[circle] }));
+  };
+
+  const circleGroups = useMemo(() => {
+    if (!picker || picker.kind !== 'spell') return null;
+    const map = new Map<number, Spell[]>();
+    for (const sp of activePickerOptions) {
+      const list = map.get(sp.level);
+      if (list) list.push(sp);
+      else map.set(sp.level, [sp]);
+    }
+    const entries = Array.from(map.entries())
+      .sort(([a], [b]) => a - b)
+      .map(([level, spells]) => ({ level, spells }));
+    return entries.length > 1 ? entries : null;
+  }, [picker, activePickerOptions]);
 
   const handlePickIntoSlot = (
     sourceId: string,
@@ -416,11 +441,127 @@ export function WizardSpellsStep({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2">
               {activePickerOptions.length === 0 ? (
                 <p className="py-8 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
                   Nenhuma magia encontrada para este filtro.
                 </p>
+              ) : circleGroups ? (
+                circleGroups.map(({ level, spells }) => {
+                  const isSearching = pickerSearch.trim().length > 0;
+                  const isExpanded = isSearching || Boolean(expandedCircles[level]);
+                  const chosenCount = spells.filter(
+                    (sp) => picker.currentSpellId === sp.id || allSelectedElsewhere.has(sp.id)
+                  ).length;
+                  const hasCurrent = Boolean(
+                    picker.currentSpellId && spells.some((sp) => sp.id === picker.currentSpellId)
+                  );
+                  return (
+                    <div
+                      key={level}
+                      className="rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#12161D] overflow-hidden"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleCircle(level)}
+                        aria-expanded={isExpanded}
+                        className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left bg-[#FAF9F6] dark:bg-[#181D27] hover:bg-[#EFEDE7] dark:hover:bg-[#1F2633] transition-colors cursor-pointer sticky top-0 z-10"
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          {isExpanded ? (
+                            <ChevronDown className="w-4 h-4 shrink-0 text-[#7F1D1D] dark:text-[#FCA5A5]" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4 shrink-0 text-[#57534E] dark:text-[#94A3B8]" />
+                          )}
+                          <span className="text-xs font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                            {level}º círculo
+                          </span>
+                          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                            ({spells.length})
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-2 shrink-0">
+                          {hasCurrent && (
+                            <span className="text-[10px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5]">
+                              atual
+                            </span>
+                          )}
+                          {chosenCount > 0 && (
+                            <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                              {chosenCount} escolh.
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                      {isExpanded && (
+                        <div className="p-2 space-y-1.5 border-t border-[#E5E2DA] dark:border-[#262D3B]">
+                          {spells.map((sp) => {
+                            const isCurrent = picker.currentSpellId === sp.id;
+                            const isTakenOtherSlot = !isCurrent && allSelectedElsewhere.has(sp.id);
+                            return (
+                              <div
+                                key={sp.id}
+                                className={`p-2.5 rounded-xl border flex items-start justify-between gap-2 transition-colors ${
+                                  isCurrent
+                                    ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                    : isTakenOtherSlot
+                                      ? 'border-[#E5E2DA] dark:border-[#262D3B] bg-black/[0.02] dark:bg-white/[0.02] opacity-55'
+                                      : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6]/60 dark:bg-[#161A22] hover:border-[#7F1D1D]/60'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  disabled={isTakenOtherSlot}
+                                  onClick={() =>
+                                    handlePickIntoSlot(
+                                      picker.sourceId,
+                                      picker.kind,
+                                      sp.id,
+                                      picker.currentSpellId
+                                    )
+                                  }
+                                  className="text-left min-w-0 flex-1 cursor-pointer disabled:cursor-not-allowed"
+                                >
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span
+                                      className={`text-xs font-bold ${
+                                        isTakenOtherSlot
+                                          ? 'line-through text-[#78716C] dark:text-[#64748B]'
+                                          : 'text-[#1C1917] dark:text-[#F8FAFC]'
+                                      }`}
+                                    >
+                                      {sp.name}
+                                    </span>
+                                    <SourceBadge source={sp.source} hideCore />
+                                    {isTakenOtherSlot && (
+                                      <span className="text-[10px] text-[#78716C] dark:text-[#94A3B8]">
+                                        (já selecionada)
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                                    {sp.school} · {sp.castingTime}
+                                  </p>
+                                  <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] mt-0.5 line-clamp-2">
+                                    {sp.summary}
+                                  </p>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDetailSpell(sp)}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#DCD7CD] dark:border-[#333C4F] text-[10px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0 cursor-pointer"
+                                >
+                                  <BookOpen className="w-3 h-3" />
+                                  Ver
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               ) : (
                 activePickerOptions.map((sp) => {
                   const isCurrent = picker.currentSpellId === sp.id;

@@ -165,6 +165,10 @@ export default function App() {
   useBackHandler(diceTrayOpen, () => setDiceTrayOpen(false));
   useBackHandler(exitConfirmOpen, () => setExitConfirmOpen(false));
   useBackFallback(() => {
+    if (view === 'wizard' && activeCharacter && !activeCharacter.isDraft) {
+      setView('planner');
+      return;
+    }
     if (view !== 'roster') {
       setView('roster');
       return;
@@ -455,7 +459,9 @@ export default function App() {
               {NAV_ITEMS.map((item) => {
                 const targetView =
                   item.id === 'planner' && activeCharacter?.isDraft ? 'wizard' : item.id;
-                const active = view === targetView;
+                const active =
+                  view === targetView ||
+                  (item.id === 'planner' && view === 'wizard' && !activeCharacter?.isDraft);
                 return (
                   <button
                     key={item.id}
@@ -620,13 +626,16 @@ export default function App() {
             {NAV_ITEMS.map((item) => {
               const targetView =
                 item.id === 'planner' && activeCharacter?.isDraft ? 'wizard' : item.id;
+              const active =
+                view === targetView ||
+                (item.id === 'planner' && view === 'wizard' && !activeCharacter?.isDraft);
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => setView(targetView)}
                   className={`whitespace-nowrap shrink-0 py-0.5 border-b-2 cursor-pointer transition-colors ${
-                    view === targetView
+                    active
                       ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46] font-semibold'
                       : 'border-transparent'
                   }`}
@@ -681,22 +690,31 @@ export default function App() {
             <Suspense fallback={<ViewFallback />}>
               {view === 'wizard' && activeCharacter && (
                 <NewCharacterWizard
-                  key={activeCharacter.id}
+                  key={`${activeCharacter.id}-${activeCharacter.isDraft ? 'create' : 'edit'}`}
                   character={activeCharacter}
+                  mode={activeCharacter.isDraft ? 'create' : 'edit'}
                   onUpdateCharacter={handleUpdateActive}
                   onFinish={() => {
-                    handleUpdateActive((c) => ({
-                      ...c,
-                      isDraft: false,
-                      wizardStep: undefined,
-                    }));
+                    if (activeCharacter.isDraft) {
+                      handleUpdateActive((c) => ({
+                        ...c,
+                        isDraft: false,
+                        wizardStep: undefined,
+                      }));
+                    }
                     setView('planner');
                   }}
-                  onCancel={() => setView('roster')}
-                  onDiscard={() => {
-                    handleDeleteCharacter(activeCharacter.id);
-                    setView('roster');
-                  }}
+                  onCancel={() =>
+                    setView(activeCharacter.isDraft ? 'roster' : 'planner')
+                  }
+                  onDiscard={
+                    activeCharacter.isDraft
+                      ? () => {
+                          handleDeleteCharacter(activeCharacter.id);
+                          setView('roster');
+                        }
+                      : undefined
+                  }
                 />
               )}
 
@@ -714,6 +732,7 @@ export default function App() {
                   diceTrayOpen={diceTrayOpen}
                   onDiceTrayOpenChange={setDiceTrayOpen}
                   onExportJson={() => handleExportSingleJson(activeCharacter.id)}
+                  onOpenEditWizard={() => setView('wizard')}
                 />
               )}
 

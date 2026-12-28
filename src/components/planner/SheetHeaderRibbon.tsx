@@ -7,6 +7,7 @@ import {
   ImagePlus,
   MoreVertical,
   Pencil,
+  SlidersHorizontal,
   Swords,
   TrendingUp,
   Undo2,
@@ -60,6 +61,7 @@ export interface SheetHeaderRibbonProps {
   onLevelUp: () => void;
   onUndoLevelUp: () => void;
   onOpenCombatMode: () => void;
+  onOpenEditWizard?: () => void;
   onShortRest: () => void;
   onLongRest: () => void;
   onOpenPdfModal: () => void;
@@ -91,6 +93,7 @@ export function SheetHeaderRibbon({
   onLevelUp,
   onUndoLevelUp,
   onOpenCombatMode,
+  onOpenEditWizard,
   onShortRest,
   onLongRest,
   onOpenPdfModal,
@@ -221,6 +224,17 @@ export function SheetHeaderRibbon({
             <Swords className="w-3.5 h-3.5" />
             Combate
           </button>
+          {onOpenEditWizard && (
+            <button
+              type="button"
+              onClick={onOpenEditWizard}
+              title="Reabrir o assistente para editar atributos, classe, espécie, antecedente e perícias (preserva nível e inventário)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+              Editar
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setQuickRulesOpen(true)}

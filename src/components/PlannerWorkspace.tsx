@@ -152,6 +152,7 @@ interface PlannerWorkspaceProps {
   diceTrayOpen?: boolean;
   onDiceTrayOpenChange?: (open: boolean) => void;
   onExportJson?: () => void;
+  onOpenEditWizard?: () => void;
 }
 
 const SHEET_TABS: { id: SheetTab; label: string }[] = [
@@ -176,6 +177,7 @@ export function PlannerWorkspace({
   diceTrayOpen,
   onDiceTrayOpenChange,
   onExportJson,
+  onOpenEditWizard,
 }: PlannerWorkspaceProps) {
   const [tab, setTab] = useState<SheetTab>('atributos');
   const [showAllLevels, setShowAllLevels] = useState(true);
@@ -905,6 +907,7 @@ export function PlannerWorkspace({
           items: COMPENDIUM.species.map((sp) => ({
             id: sp.id,
             title: sp.name,
+            source: sp.source,
             subtitle: `${sp.creatureType} · ${sp.sizes.join(' / ')}`,
             metaRight: `${Math.round(sp.baseSpeed * 0.3 * 10) / 10} m`,
             description: sp.summary,
@@ -954,6 +957,7 @@ export function PlannerWorkspace({
           items: (species?.lineages ?? []).map((lin) => ({
             id: lin.id,
             title: lin.name,
+            source: lin.source ?? species?.source,
             subtitle: `Linhagem de ${species?.name ?? ''}`,
             description: lin.description,
             bullets: lin.extraTraits,
@@ -1002,6 +1006,7 @@ export function PlannerWorkspace({
             return {
               id: bg.id,
               title: bg.name,
+              source: bg.source,
               subtitle: `Atributos: ${bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(', ')}`,
               metaRight: originFeat?.name ?? '',
               description: bg.summary,
@@ -1050,6 +1055,7 @@ export function PlannerWorkspace({
           items: COMPENDIUM.classes.map((c) => ({
             id: c.id,
             title: c.name,
+            source: c.source,
             subtitle: `Principal: ${c.primaryAbilities.map((a) => ABILITY_LABELS[a].short).join('/')}${c.spellcasting ? ` · Conjuração (${ABILITY_LABELS[c.spellcasting.ability].short})` : ' · Marcial'}`,
             metaRight: `DV d${c.hitDie}`,
             description: c.summary,
@@ -1101,6 +1107,7 @@ export function PlannerWorkspace({
           items: (cls?.subclasses ?? []).map((sc) => ({
             id: sc.id,
             title: sc.name,
+            source: sc.source,
             subtitle: `Subclasse de ${cls?.name ?? ''}`,
             description: sc.summary,
             bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
@@ -1124,6 +1131,7 @@ export function PlannerWorkspace({
           items: (mcCls?.subclasses ?? []).map((sc) => ({
             id: sc.id,
             title: sc.name,
+            source: sc.source,
             subtitle: `Subclasse de ${mcCls?.name ?? ''}`,
             description: sc.summary,
             bullets: sc.features.map((f) => `Nível ${f.level ?? 3} — ${f.name}: ${f.description}`),
@@ -1345,6 +1353,7 @@ export function PlannerWorkspace({
             return {
               id: f.id,
               title: f.name,
+              source: f.source,
               subtitle: `${f.category}${f.prerequisiteText ? ` · ${f.prerequisiteText}` : ''}`,
               description: f.summary,
               bullets: f.benefits,
@@ -1435,6 +1444,8 @@ export function PlannerWorkspace({
               return {
                 id: s.id,
                 title: s.name,
+                source: s.source,
+                group: `${s.level}º círculo`,
                 subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
                 metaRight: s.castingTime,
                 description: s.description,
@@ -1574,6 +1585,7 @@ export function PlannerWorkspace({
         onLevelUp={handleLevelUp}
         onUndoLevelUp={handleUndoLevelUp}
         onOpenCombatMode={() => setCombatModeOpen(true)}
+        onOpenEditWizard={onOpenEditWizard}
         onShortRest={handleShortRest}
         onLongRest={handleLongRest}
         onOpenPdfModal={() => setPdfModalOpen(true)}

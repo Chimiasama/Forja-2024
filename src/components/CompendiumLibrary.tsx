@@ -715,7 +715,7 @@ export function CompendiumLibrary({
             >
               {visibleClasses.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} (d{c.hitDie})
+                  {c.name} (d{c.hitDie}){c.source && c.source !== 'phb-2024' ? ` [${c.source.toUpperCase()}]` : ''}
                 </option>
               ))}
             </select>
@@ -739,8 +739,11 @@ export function CompendiumLibrary({
                         : 'text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
                     }`}
                   >
-                    <span>{c.name}</span>
-                    <span className="font-mono text-[11px] opacity-75">d{c.hitDie}</span>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{c.name}</span>
+                      <SourceBadge source={c.source} hideCore />
+                    </span>
+                    <span className="font-mono text-[11px] opacity-75 shrink-0">d{c.hitDie}</span>
                   </button>
                 );
               })}

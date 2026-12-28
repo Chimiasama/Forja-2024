@@ -7,6 +7,7 @@ import { getClassPortrait } from '../../utils/classPortraits';
 import { ImageLightbox } from '../ImageLightbox';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
 import { SourceBadge } from '../SourceBadge';
+import { SourceLegend } from '../SourceLegend';
 
 interface WizardClassStepProps {
   character: Character;
@@ -51,10 +52,11 @@ export function WizardClassStep({
       {/* Atalho superior para a classe selecionada */}
       {cls && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F9F0F0] dark:bg-[#2A191B] border border-[#7F1D1D]/35 dark:border-[#DC4C46]/40 text-xs">
-          <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="text-[#57534E] dark:text-[#CBD5E1]">Selecionado: </span>
             <strong className="text-[#1C1917] dark:text-white">{cls.name}</strong>
-            <span className="mx-1.5 text-[#A8A29E]">·</span>
+            <SourceBadge source={cls.source} />
+            <span className="mx-1 text-[#A8A29E]">·</span>
             <span className="font-mono text-[#7F1D1D] dark:text-[#FCA5A5]">d{cls.hitDie}</span>
             {cls.spellcasting && (
               <>
@@ -74,6 +76,8 @@ export function WizardClassStep({
           </button>
         </div>
       )}
+
+      <SourceLegend />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
         {visibleClasses.map((c) => {
@@ -217,9 +221,12 @@ export function WizardClassStep({
                                     : 'border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22]'
                                 }`}
                               >
-                                <p className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                                  {fs.name}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                                    {fs.name}
+                                  </p>
+                                  <SourceBadge source={fs.source} hideCore />
+                                </div>
                                 <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
                                   {fs.summary}
                                 </p>

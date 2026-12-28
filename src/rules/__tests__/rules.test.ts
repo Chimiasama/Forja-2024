@@ -252,6 +252,69 @@ describe('proficiencies.ts & revogação em cascata de talentos', () => {
     const hasMedicineSource = (afterRemoval.skillSources.medicine?.length ?? 0) > 0;
     expect(afterRemoval.skills.medicine.proficient).toBe(hasMedicineSource);
   });
+
+  it('remove perícias duplicadas em cascata (Antecedente -> Classe -> Espécie -> Talento posterior)', () => {
+    const soldado = COMPENDIUM.backgrounds.find((b) => b.id === 'soldado')!;
+    // soldado concede athletics e intimidation
+    expect(soldado.skillProficiencies).toContain('athletics');
+    expect(soldado.skillProficiencies).toContain('intimidation');
+
+    const prev = createBlankCharacter();
+    prev.level = 4;
+    prev.classId = 'guerreiro';
+    prev.speciesId = 'humano';
+    prev.backgroundId = 'acolito';
+    prev.classSkillChoices = ['athletics', 'perception'];
+    prev.speciesSkillChoices = ['intimidation'];
+    prev.featSelections = [
+      {
+        slotId: 'class-asi-4',
+        sourceLabel: 'Talento (Nv. 4)',
+        levelAcquired: 4,
+        allowedCategories: ['Geral'],
+        featId: 'habilidoso',
+        chosenSkills: ['perception', 'stealth', 'medicine'],
+      },
+    ];
+
+    const nextRaw = { ...prev, backgroundId: 'soldado' };
+    const { character: clean, removedSummary } = sanitizeCharacterAfterChange(prev, nextRaw);
+
+    // athletics é removida da classe (já vem de Soldado), perception permanece
+    expect(clean.classSkillChoices).toEqual(['perception']);
+    // intimidation é removida da espécie (já vem de Soldado), deixando slot aberto
+    expect(clean.speciesSkillChoices).toEqual([]);
+    // perception é removida do talento Habilidoso (Nv. 4) porque já veio da classe
+    const hab = clean.featSelections.find((f) => f.slotId === 'class-asi-4');
+    expect(hab?.chosenSkills).toEqual(['stealth', 'medicine']);
+    expect(removedSummary.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('preserva duplicata de perícia em talento que promove para Especialização (Analítico)', () => {
+    const prev = createBlankCharacter();
+    prev.level = 4;
+    prev.classId = 'guerreiro';
+    prev.speciesId = 'humano';
+    prev.backgroundId = 'acolito';
+    prev.classSkillChoices = ['perception'];
+    prev.featSelections = [
+      {
+        slotId: 'class-asi-4',
+        sourceLabel: 'Talento (Nv. 4)',
+        levelAcquired: 4,
+        allowedCategories: ['Geral'],
+        featId: 'analitico',
+        chosenAbility: 'wis',
+        chosenSkills: ['perception'],
+      },
+    ];
+
+    const { character: clean, removedSummary } = sanitizeCharacterAfterChange(prev, prev);
+    const ana = clean.featSelections.find((f) => f.slotId === 'class-asi-4');
+    expect(ana?.chosenSkills).toEqual(['perception']);
+    expect(removedSummary).toHaveLength(0);
+    expect(computeCharacter(clean).skills.perception.expertise).toBe(true);
+  });
 });
 
 describe('storage.ts — backup versionado e migração', () => {

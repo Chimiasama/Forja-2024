@@ -6,7 +6,9 @@ import { ABILITY_LABELS, buildFeatSelectionForSlot } from '../../rules/calculato
 import { getFeatGrantSpec } from '../../rules/proficiencies';
 import { getSpeciesPortrait } from '../../utils/speciesPortraits';
 import { ImageLightbox } from '../ImageLightbox';
-import { SourceBookId, isSourceEnabled } from '../../data/sources';
+import { SourceBadge } from '../SourceBadge';
+import { SourceLegend } from '../SourceLegend';
+import { SourceBookId, isSourceEnabled, resolveSourceBook } from '../../data/sources';
 
 interface WizardSpeciesStepProps {
   character: Character;
@@ -65,12 +67,13 @@ export function WizardSpeciesStep({
       {/* Atalho superior para a espécie selecionada */}
       {species && (
         <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F9F0F0] dark:bg-[#2A191B] border border-[#7F1D1D]/35 dark:border-[#DC4C46]/40 text-xs">
-          <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <span className="text-[#57534E] dark:text-[#CBD5E1]">Selecionado: </span>
             <strong className="text-[#1C1917] dark:text-white">{species.name}</strong>
+            <SourceBadge source={species.source} />
             {selectedLineage && (
               <>
-                <span className="mx-1.5 text-[#A8A29E]">·</span>
+                <span className="mx-1 text-[#A8A29E]">·</span>
                 <span className="text-[#7F1D1D] dark:text-[#FCA5A5] font-medium">{selectedLineage.name}</span>
               </>
             )}
@@ -90,6 +93,8 @@ export function WizardSpeciesStep({
           </button>
         </div>
       )}
+
+      <SourceLegend />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
         {visibleSpecies.map((sp) => {
@@ -137,11 +142,14 @@ export function WizardSpeciesStep({
                   </div>
                 )}
                 <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
-                      {sp.name}
-                    </span>
-                    <span className="font-mono text-xs text-[#57534E] dark:text-[#94A3B8] shrink-0">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      <span className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight break-words">
+                        {sp.name}
+                      </span>
+                      <SourceBadge source={sp.source} />
+                    </div>
+                    <span className="font-mono text-xs text-[#57534E] dark:text-[#94A3B8] shrink-0 pt-1">
                       {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
                     </span>
                   </div>
@@ -160,9 +168,12 @@ export function WizardSpeciesStep({
                   className="col-span-full min-w-0 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#FCA5A5]">
-                      Escolhas e benefícios — {species.name}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#FCA5A5]">
+                        Escolhas e benefícios — {species.name}
+                      </span>
+                      <SourceBadge source={species.source} />
+                    </div>
                     <span className="text-[11px] font-mono text-[#57534E] dark:text-[#94A3B8]">
                       {species.creatureType} · {Math.round(species.baseSpeed * 0.3 * 10) / 10} m
                     </span>
@@ -351,11 +362,14 @@ export function WizardSpeciesStep({
                           <option value="">— Escolha um Talento de Origem —</option>
                           {COMPENDIUM.feats
                             .filter((f) => f.category === 'Origem')
-                            .map((f) => (
-                              <option key={f.id} value={f.id}>
-                                {f.name}
-                              </option>
-                            ))}
+                            .map((f) => {
+                              const srcMeta = resolveSourceBook(f.source);
+                              return (
+                                <option key={f.id} value={f.id}>
+                                  {f.name}{srcMeta.id !== 'phb-2024' ? ` [${srcMeta.shortLabel}]` : ''}
+                                </option>
+                              );
+                            })}
                         </select>
                         {currentSpSpec?.mode && (
                           <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">

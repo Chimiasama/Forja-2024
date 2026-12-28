@@ -133,15 +133,97 @@ export function sanitizeCharacterAfterChange(
 
   const prunedFeatSelections = next.featSelections.filter((f) => validSlotIds.has(f.slotId));
 
-  // Calcula proficiências efetivas após a mudança
-  const provisional: Character = { ...next, featSelections: prunedFeatSelections };
+  // Deduplicação em cascata por precedência (estilo Pathbuilder 2e):
+  // Antecedente (fixo) -> Classe -> Espécie -> Talentos (por nível crescente).
+  // Se uma escolha anterior passa a conceder uma perícia já pega depois, a posterior é
+  // removida e o slot fica aberto para nova escolha.
+  const claimedSkills = new Set<SkillKey>();
+  nextBg?.skillProficiencies.forEach((sk) => claimedSkills.add(sk));
+
+  const keptClassSkills: SkillKey[] = [];
+  const droppedClassSkills: SkillKey[] = [];
+  for (const sk of next.classSkillChoices) {
+    if (claimedSkills.has(sk)) {
+      droppedClassSkills.push(sk);
+    } else {
+      claimedSkills.add(sk);
+      keptClassSkills.push(sk);
+    }
+  }
+  if (droppedClassSkills.length > 0) {
+    const uniqueDropped = Array.from(new Set(droppedClassSkills));
+    removedSummary.push(
+      `Perícia de classe removida (já concedida pelo Antecedente): ${uniqueDropped.map(skillLabel).join(', ')} — escolha outra opção.`
+    );
+  }
+
+  const keptSpeciesSkills: SkillKey[] = [];
+  const droppedSpeciesSkills: SkillKey[] = [];
+  if (nextSpecies?.extraSkillChoiceCount) {
+    for (const sk of next.speciesSkillChoices) {
+      if (claimedSkills.has(sk)) {
+        droppedSpeciesSkills.push(sk);
+      } else {
+        claimedSkills.add(sk);
+        keptSpeciesSkills.push(sk);
+      }
+    }
+  } else {
+    keptSpeciesSkills.push(...next.speciesSkillChoices);
+  }
+  if (droppedSpeciesSkills.length > 0) {
+    const uniqueDropped = Array.from(new Set(droppedSpeciesSkills));
+    removedSummary.push(
+      `Perícia de espécie removida (conflito com escolha anterior): ${uniqueDropped.map(skillLabel).join(', ')} — escolha outra opção.`
+    );
+  }
+
+  // Deduplica perícias escolhidas em talentos posteriores (exceto modos que promovem para Especialização)
+  const featOrder = prunedFeatSelections
+    .map((sel, index) => ({ sel, index }))
+    .sort((a, b) => a.sel.levelAcquired - b.sel.levelAcquired || a.index - b.index);
+  const dedupedFeatSelections = [...prunedFeatSelections];
+  for (const { sel, index } of featOrder) {
+    if (sel.isAsi || !sel.featId || !sel.chosenSkills?.length) continue;
+    const spec = getFeatGrantSpec(sel.featId);
+    if (spec?.mode === 'skill_or_upgrade_expertise') {
+      sel.chosenSkills.forEach((sk) => claimedSkills.add(sk));
+      continue;
+    }
+    const kept: SkillKey[] = [];
+    const dropped: SkillKey[] = [];
+    for (const sk of sel.chosenSkills) {
+      if (claimedSkills.has(sk)) {
+        dropped.push(sk);
+      } else {
+        claimedSkills.add(sk);
+        kept.push(sk);
+      }
+    }
+    if (dropped.length > 0) {
+      const featName = COMPENDIUM.feats.find((f) => f.id === sel.featId)?.name ?? sel.featId;
+      const uniqueDropped = Array.from(new Set(dropped));
+      removedSummary.push(
+        `Perícia removida de ${featName} (Nv. ${sel.levelAcquired}) por conflito: ${uniqueDropped.map(skillLabel).join(', ')} — escolha outra opção.`
+      );
+      dedupedFeatSelections[index] = { ...sel, chosenSkills: kept };
+    }
+  }
+
+  // Calcula proficiências efetivas após a mudança e deduplicação
+  const provisional: Character = {
+    ...next,
+    classSkillChoices: keptClassSkills,
+    speciesSkillChoices: keptSpeciesSkills,
+    featSelections: dedupedFeatSelections,
+  };
   const effectiveProfs = new Set<SkillKey>();
   nextBg?.skillProficiencies.forEach((sk) => effectiveProfs.add(sk));
   provisional.classSkillChoices.forEach((sk) => effectiveProfs.add(sk));
   if (nextSpecies?.extraSkillChoiceCount) {
     provisional.speciesSkillChoices.forEach((sk) => effectiveProfs.add(sk));
   }
-  for (const sel of prunedFeatSelections) {
+  for (const sel of dedupedFeatSelections) {
     if (sel.isAsi || !sel.featId) continue;
     const spec = getFeatGrantSpec(sel.featId);
     if (spec?.grantsAllSkills) {
@@ -157,10 +239,15 @@ export function sanitizeCharacterAfterChange(
     removedSummary.push(`Especialização removida por falta de proficiência: ${droppedExpertise.map(skillLabel).join(', ')}`);
   }
 
-  const cleanedFeatSelections = prunedFeatSelections.map((sel) => {
+  const cleanedFeatSelections = dedupedFeatSelections.map((sel) => {
     if (sel.isAsi || !sel.chosenExpertiseSkills?.length) return sel;
     const kept = sel.chosenExpertiseSkills.filter((sk) => effectiveProfs.has(sk));
-    if (kept.length === sel.chosenExpertiseSkills.length) return sel;
+    const dropped = sel.chosenExpertiseSkills.filter((sk) => !effectiveProfs.has(sk));
+    if (dropped.length === 0) return sel;
+    const featName = COMPENDIUM.feats.find((f) => f.id === sel.featId)?.name ?? sel.featId;
+    removedSummary.push(
+      `Especialização removida de ${featName} (Nv. ${sel.levelAcquired}) por falta de proficiência: ${dropped.map(skillLabel).join(', ')}`
+    );
     return { ...sel, chosenExpertiseSkills: kept };
   });
 
