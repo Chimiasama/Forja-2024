@@ -38,6 +38,12 @@ import vigilanteDasSombras from '../assets/subclasses/vigilante-das-sombras.webp
 import juramentoDevocao from '../assets/subclasses/juramento-devocao.webp';
 import juramentoGloria from '../assets/subclasses/juramento-gloria.webp';
 import juramentoVinganca from '../assets/subclasses/juramento-vinganca.webp';
+import juramentoAncioes from '../assets/subclasses/juramento-ancioes.webp';
+import campeao from '../assets/subclasses/campeao.webp';
+import cavaleiroMistico from '../assets/subclasses/cavaleiro-mistico.webp';
+import combatentePsiquico from '../assets/subclasses/combatente-psiquico.webp';
+import mestreDeBatalha from '../assets/subclasses/mestre-de-batalha.webp';
+import adagaEspiritual from '../assets/subclasses/adaga-espiritual.webp';
 
 /**
  * Retratos editoriais das subclasses (WebP otimizado, 600×800, 3:4).
@@ -85,6 +91,12 @@ export const SUBCLASS_ART: Record<string, string | undefined> = {
   'juramento-devocao': juramentoDevocao,
   'juramento-gloria': juramentoGloria,
   'juramento-vinganca': juramentoVinganca,
+  'juramento-ancioes': juramentoAncioes,
+  'campeao': campeao,
+  'cavaleiro-mistico': cavaleiroMistico,
+  'combatente-psiquico': combatentePsiquico,
+  'mestre-de-batalha': mestreDeBatalha,
+  'adaga-espiritual': adagaEspiritual,
 };
 
 export function getSubclassArt(subclassId: string | undefined): string | undefined {
