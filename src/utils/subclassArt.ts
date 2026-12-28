@@ -26,6 +26,18 @@ import ilusionista from '../assets/subclasses/ilusionista.webp';
 import dominioDaGuerra from '../assets/subclasses/dominio-da-guerra.webp';
 import dominioDaLuz from '../assets/subclasses/dominio-da-luz.webp';
 import dominioDaTrapaca from '../assets/subclasses/dominio-da-trapaca.webp';
+import dominioDaVida from '../assets/subclasses/dominio-da-vida.webp';
+import circuloDaLua from '../assets/subclasses/circulo-da-lua.webp';
+import circuloDaTerra from '../assets/subclasses/circulo-da-terra.webp';
+import circuloDasEstrelas from '../assets/subclasses/circulo-das-estrelas.webp';
+import circuloDoMar from '../assets/subclasses/circulo-do-mar.webp';
+import andarilhoFeerico from '../assets/subclasses/andarilho-feerico.webp';
+import cacador from '../assets/subclasses/cacador.webp';
+import senhorDasFeras from '../assets/subclasses/senhor-das-feras.webp';
+import vigilanteDasSombras from '../assets/subclasses/vigilante-das-sombras.webp';
+import juramentoDevocao from '../assets/subclasses/juramento-devocao.webp';
+import juramentoGloria from '../assets/subclasses/juramento-gloria.webp';
+import juramentoVinganca from '../assets/subclasses/juramento-vinganca.webp';
 
 /**
  * Retratos editoriais das subclasses (WebP otimizado, 600×800, 3:4).
@@ -61,6 +73,18 @@ export const SUBCLASS_ART: Record<string, string | undefined> = {
   'dominio-da-guerra': dominioDaGuerra,
   'dominio-da-luz': dominioDaLuz,
   'dominio-da-trapaca': dominioDaTrapaca,
+  'dominio-da-vida': dominioDaVida,
+  'circulo-da-lua': circuloDaLua,
+  'circulo-da-terra': circuloDaTerra,
+  'circulo-das-estrelas': circuloDasEstrelas,
+  'circulo-do-mar': circuloDoMar,
+  'andarilho-feerico': andarilhoFeerico,
+  'cacador': cacador,
+  'senhor-das-feras': senhorDasFeras,
+  'vigilante-das-sombras': vigilanteDasSombras,
+  'juramento-devocao': juramentoDevocao,
+  'juramento-gloria': juramentoGloria,
+  'juramento-vinganca': juramentoVinganca,
 };
 
 export function getSubclassArt(subclassId: string | undefined): string | undefined {
