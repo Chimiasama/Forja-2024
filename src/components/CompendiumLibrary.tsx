@@ -16,17 +16,27 @@ import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
 import { SourceLegend } from './SourceLegend';
+import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import { SOURCE_BOOK_LIST, SourceBookId, isSourceEnabled } from '../data/sources';
+
+const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
 
 type LibraryTab = 'classes' | 'especies' | 'antecedentes' | 'criaturas';
 
 interface ClassFullDetailProps {
   cls: CharacterClass;
+  enabledSources?: SourceBookId[];
 }
 
-export function ClassFullDetail({ cls }: ClassFullDetailProps) {
+export function ClassFullDetail({ cls, enabledSources = ALL_SOURCE_IDS }: ClassFullDetailProps) {
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
   const [portraitOpen, setPortraitOpen] = useState(false);
+  const [lightboxSubclass, setLightboxSubclass] = useState<{
+    src: string;
+    name: string;
+    subtitle: string;
+  } | null>(null);
 
   const hasMastery = cls.progression.some((r) => (r.weaponMasteries ?? 0) > 0);
   const hasCantrips = cls.progression.some((r) => (r.cantripsKnown ?? 0) > 0);
@@ -81,6 +91,13 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           title={cls.name}
           subtitle={`Dado de Vida d${cls.hitDie} · ${cls.primaryAbilities.map((a) => ABILITY_LABELS[a].full).join(' / ')}`}
           onClose={() => setPortraitOpen(false)}
+        />
+        <ImageLightbox
+          open={Boolean(lightboxSubclass)}
+          src={lightboxSubclass?.src}
+          title={lightboxSubclass?.name ?? ''}
+          subtitle={lightboxSubclass?.subtitle}
+          onClose={() => setLightboxSubclass(null)}
         />
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -292,12 +309,19 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
       </section>
 
       {/* Subclasses */}
+      {(() => {
+        const visibleSubclasses = cls.subclasses.filter((sc) =>
+          isSourceEnabled(sc.source, enabledSources)
+        );
+        return (
       <section className="space-y-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
-          Subclasses de {cls.name} ({cls.subclasses.length}) · Desbloqueio no nível {cls.subclassUnlockLevel}
+          Subclasses de {cls.name} ({visibleSubclasses.length}
+          {visibleSubclasses.length !== cls.subclasses.length ? ` de ${cls.subclasses.length}` : ''}
+          ) · Desbloqueio no nível {cls.subclassUnlockLevel}
         </h3>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-          {cls.subclasses.map((sc) => {
+          {visibleSubclasses.map((sc) => {
             const art = getSubclassArt(sc.id);
             return (
               <article
@@ -306,12 +330,29 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
               >
                 <div className="flex items-start gap-3">
                   {art && (
-                    <img
-                      src={art}
-                      alt={sc.name}
-                      loading="lazy"
-                      className="w-16 h-[85px] rounded-lg object-cover shrink-0 border border-[#E5E2DA] dark:border-[#2B3342]"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setLightboxSubclass({
+                          src: art,
+                          name: sc.name,
+                          subtitle: `${cls.name} · ${sc.summary}`,
+                        })
+                      }
+                      title={`Ampliar ilustração de ${sc.name}`}
+                      aria-label={`Ampliar ilustração de ${sc.name}`}
+                      className="relative group shrink-0 rounded-lg overflow-hidden shadow-sm ring-1 ring-black/15 dark:ring-white/10 cursor-zoom-in"
+                    >
+                      <img
+                        src={art}
+                        alt={sc.name}
+                        loading="lazy"
+                        className="w-16 h-[85px] sm:w-20 sm:h-[106px] object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                      />
+                      <span className="absolute bottom-1 right-1 p-1 rounded-md bg-black/60 text-white opacity-80 group-hover:opacity-100">
+                        <ZoomIn className="w-3 h-3" />
+                      </span>
+                    </button>
                   )}
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -358,6 +399,8 @@ export function ClassFullDetail({ cls }: ClassFullDetailProps) {
           })}
         </div>
       </section>
+        );
+      })()}
 
       {/* Tabelas Especiais: Feiticeiro */}
       {cls.id === 'feiticeiro' && (
@@ -537,9 +580,17 @@ interface CompendiumLibraryProps {
   initialClassId?: string;
   initialTab?: LibraryTab;
   character?: Character;
+  enabledSources?: SourceBookId[];
+  onChangeSources?: (next: SourceBookId[]) => void;
 }
 
-export function CompendiumLibrary({ initialClassId, initialTab, character }: CompendiumLibraryProps) {
+export function CompendiumLibrary({
+  initialClassId,
+  initialTab,
+  character,
+  enabledSources = ALL_SOURCE_IDS,
+  onChangeSources,
+}: CompendiumLibraryProps) {
   const [tab, setTab] = useState<LibraryTab>(initialTab ?? 'classes');
 
   useEffect(() => {
@@ -557,31 +608,39 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
   const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
   const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
 
+  const visibleClasses = useMemo(
+    () => COMPENDIUM.classes.filter((c) => isSourceEnabled(c.source, enabledSources)),
+    [enabledSources]
+  );
+
   const activeClass =
-    COMPENDIUM.classes.find((c) => c.id === selectedClassId) ?? COMPENDIUM.classes[0];
+    visibleClasses.find((c) => c.id === selectedClassId) ?? visibleClasses[0];
   const q = query.trim();
 
   const filteredSpecies = useMemo(
     () =>
       COMPENDIUM.species.filter(
         (s) =>
-          !q ||
-          matchesSearch(
-            q,
-            s.name,
-            s.summary,
-            ...s.traits.flatMap((t) => [t.name, t.description])
-          )
+          isSourceEnabled(s.source, enabledSources) &&
+          (!q ||
+            matchesSearch(
+              q,
+              s.name,
+              s.summary,
+              ...s.traits.flatMap((t) => [t.name, t.description])
+            ))
       ),
-    [q]
+    [q, enabledSources]
   );
 
   const filteredBackgrounds = useMemo(
     () =>
       COMPENDIUM.backgrounds.filter(
-        (b) => !q || matchesSearch(q, b.name, b.summary, b.toolProficiency)
+        (b) =>
+          isSourceEnabled(b.source, enabledSources) &&
+          (!q || matchesSearch(q, b.name, b.summary, b.toolProficiency))
       ),
-    [q]
+    [q, enabledSources]
   );
 
   return (
@@ -624,7 +683,19 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
         </div>
       </header>
 
-      <SourceLegend />
+      <div className="space-y-2.5">
+        {onChangeSources && (
+          <WizardSourceSelector
+            enabledSources={enabledSources}
+            onChange={onChangeSources}
+            label="Livros exibidos na consulta:"
+            resetLabel="Mostrar todos os livros"
+            defaultSources={ALL_SOURCE_IDS}
+            className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
+          />
+        )}
+        <SourceLegend />
+      </div>
 
       {tab === 'classes' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
@@ -642,7 +713,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
               onChange={(e) => setSelectedClassId(e.target.value)}
               className="flex-1 min-w-0 px-3 py-2 text-sm font-medium rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-white"
             >
-              {COMPENDIUM.classes.map((c) => (
+              {visibleClasses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} (d{c.hitDie})
                 </option>
@@ -655,7 +726,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
               Selecione uma classe
             </div>
             <div className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
-              {COMPENDIUM.classes.map((c) => {
+              {visibleClasses.map((c) => {
                 const active = c.id === activeClass?.id;
                 return (
                   <button
@@ -677,7 +748,7 @@ export function CompendiumLibrary({ initialClassId, initialTab, character }: Com
           </aside>
 
           <section className="lg:col-span-9 min-w-0 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
-            {activeClass && <ClassFullDetail cls={activeClass} />}
+            {activeClass && <ClassFullDetail cls={activeClass} enabledSources={enabledSources} />}
           </section>
         </div>
       )}

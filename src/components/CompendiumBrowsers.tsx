@@ -10,10 +10,16 @@ import { getSchoolArt } from '../utils/schoolArt';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
 import { SourceLegend } from './SourceLegend';
+import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import { SOURCE_BOOK_LIST, SourceBookId, isSourceEnabled } from '../data/sources';
+
+const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
 
 interface SpellsBrowserProps {
   character: Character;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
+  enabledSources?: SourceBookId[];
+  onChangeSources?: (next: SourceBookId[]) => void;
 }
 
 const SCHOOLS: SpellSchool[] = [
@@ -27,7 +33,12 @@ const SCHOOLS: SpellSchool[] = [
   'Transmutação',
 ];
 
-export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserProps) {
+export function SpellsBrowser({
+  character,
+  onUpdateCharacter,
+  enabledSources = ALL_SOURCE_IDS,
+  onChangeSources,
+}: SpellsBrowserProps) {
   const [spells, setSpells] = useState<Spell[] | null>(null);
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<string>('all');
@@ -77,6 +88,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
     if (!spells) return [];
     return spells
       .filter((s) => {
+        if (!isSourceEnabled(s.source, enabledSources)) return false;
         if (!matchesSearch(query, s.name, s.summary, s.description, s.components.m, s.aliases)) return false;
         if (onlyMyClass && !s.classIds.includes(character.classId)) return false;
         if (onlyFavorites && !favoriteIds.includes(s.id)) return false;
@@ -123,6 +135,7 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
     castingTimeFilter,
     onlyConc,
     onlyRitual,
+    enabledSources,
   ]);
 
   const toggleSpell = (spellId: string, level: number) => {
@@ -204,7 +217,19 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
         )}
       </header>
 
-      <SourceLegend />
+      <div className="space-y-2.5">
+        {onChangeSources && (
+          <WizardSourceSelector
+            enabledSources={enabledSources}
+            onChange={onChangeSources}
+            label="Livros exibidos na consulta:"
+            resetLabel="Mostrar todos os livros"
+            defaultSources={ALL_SOURCE_IDS}
+            className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
+          />
+        )}
+        <SourceLegend />
+      </div>
 
       {showRules && (
         <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
@@ -652,6 +677,8 @@ export function SpellsBrowser({ character, onUpdateCharacter }: SpellsBrowserPro
 
 interface FeatsBrowserProps {
   character: Character;
+  enabledSources?: SourceBookId[];
+  onChangeSources?: (next: SourceBookId[]) => void;
 }
 
 const FEAT_CATEGORIES: ('Todos' | FeatCategory)[] = [
@@ -662,7 +689,11 @@ const FEAT_CATEGORIES: ('Todos' | FeatCategory)[] = [
   'Dádiva Épica',
 ];
 
-export function FeatsBrowser({ character }: FeatsBrowserProps) {
+export function FeatsBrowser({
+  character,
+  enabledSources = ALL_SOURCE_IDS,
+  onChangeSources,
+}: FeatsBrowserProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'Todos' | FeatCategory>('Todos');
   const [onlyEligible, setOnlyEligible] = useState(false);
@@ -672,6 +703,7 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
 
   const filtered = useMemo(() => {
     return COMPENDIUM.feats.filter((f) => {
+      if (!isSourceEnabled(f.source, enabledSources)) return false;
       if (category !== 'Todos' && f.category !== category) return false;
       if (!matchesSearch(query, f.name, f.summary, f.aliases)) return false;
       if (onlyEligible) {
@@ -681,7 +713,7 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
       }
       return true;
     });
-  }, [query, category, onlyEligible, character, computed.abilities, activeClass]);
+  }, [query, category, onlyEligible, character, computed.abilities, activeClass, enabledSources]);
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -749,7 +781,19 @@ export function FeatsBrowser({ character }: FeatsBrowserProps) {
           ))}
         </div>
 
-        <SourceLegend />
+        <div className="space-y-2.5">
+          {onChangeSources && (
+            <WizardSourceSelector
+              enabledSources={enabledSources}
+              onChange={onChangeSources}
+              label="Livros exibidos na consulta:"
+              resetLabel="Mostrar todos os livros"
+              defaultSources={ALL_SOURCE_IDS}
+              className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
+            />
+          )}
+          <SourceLegend />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">

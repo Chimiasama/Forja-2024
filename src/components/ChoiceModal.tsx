@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Search, X } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
+import { useBackHandler } from '../hooks/useBackButton';
 
 export interface ChoiceOptionItem {
   id: string;
@@ -25,6 +26,7 @@ interface ChoiceModalProps {
   multiSelect?: boolean;
   maxSelect?: number;
   showEligibilityFilter?: boolean;
+  hidePreview?: boolean;
   readOnly?: boolean;
   readOnlyMessage?: string;
   onClose: () => void;
@@ -40,6 +42,7 @@ export function ChoiceModal({
   multiSelect = false,
   maxSelect,
   showEligibilityFilter = false,
+  hidePreview = false,
   readOnly = false,
   readOnlyMessage,
   onClose,
@@ -50,7 +53,8 @@ export function ChoiceModal({
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [draftIds, setDraftIds] = useState<string[]>(selectedIds);
-  const [previewId, setPreviewId] = useState<string>(selectedIds[0] ?? items[0]?.id ?? '');
+  const [previewId, setPreviewId] = useState<string>(selectedIds[0] ?? '');
+  useBackHandler(open, onClose);
 
   const availableGroups = useMemo(() => {
     const seen = new Set<string>();
@@ -72,7 +76,7 @@ export function ChoiceModal({
       setOnlyEligible(false);
       setGroupFilter('all');
       setDraftIds(selectedIds);
-      setPreviewId(selectedIds[0] ?? items[0]?.id ?? '');
+      setPreviewId(selectedIds[0] ?? '');
       // Por padrão expande apenas grupos com itens já selecionados ou o primeiro grupo
       const initialExpanded: Record<string, boolean> = {};
       if (availableGroups.length > 0) {
@@ -124,10 +128,9 @@ export function ChoiceModal({
     }));
   }, [hasGroups, filtered]);
 
-  const previewItem =
-    filtered.find((it) => it.id === previewId) ??
-    items.find((it) => it.id === previewId) ??
-    filtered[0];
+  const previewItem = previewId
+    ? filtered.find((it) => it.id === previewId) ?? items.find((it) => it.id === previewId)
+    : undefined;
 
   if (!open) return null;
 
@@ -158,12 +161,12 @@ export function ChoiceModal({
       <div className="w-full max-w-4xl max-h-[85vh] bg-white dark:bg-[#161A22] border border-[#D8D3C8] dark:border-[#2B3342] rounded-xl shadow-2xl flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex items-center justify-between gap-4 shrink-0">
-          <div className="min-w-0">
-            <h2 className="text-base font-bold text-[#1C1917] dark:text-[#F1F5F9] truncate">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-[#1C1917] dark:text-[#F1F5F9] leading-snug break-words">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
+              <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 leading-snug break-words">
                 {subtitle}
               </p>
             )}
@@ -256,9 +259,15 @@ export function ChoiceModal({
         )}
 
         {/* Split Master-Detail Body */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12">
+        <div className={`flex-1 min-h-0 ${hidePreview ? 'flex flex-col' : 'grid grid-cols-1 md:grid-cols-12'}`}>
           {/* Lista à esquerda */}
-          <div className="md:col-span-6 border-b md:border-b-0 md:border-r border-[#E5E2DA] dark:border-[#262D3B] overflow-y-auto slim-scroll max-h-[42vh] md:max-h-none">
+          <div
+            className={`${
+              hidePreview
+                ? 'flex-1 overflow-y-auto slim-scroll'
+                : 'md:col-span-6 border-b md:border-b-0 md:border-r border-[#E5E2DA] dark:border-[#262D3B] overflow-y-auto slim-scroll max-h-[42vh] md:max-h-none'
+            }`}
+          >
             {filtered.length === 0 ? (
               <p className="p-8 text-center text-xs text-[#57534E] dark:text-[#94A3B8]">
                 Nenhuma opção encontrada.
@@ -314,9 +323,13 @@ export function ChoiceModal({
                                   }
                                 }}
                                 className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                                  isPreview
-                                    ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
-                                    : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                                  hidePreview
+                                    ? isSelected
+                                      ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                      : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                                    : isPreview
+                                      ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                                      : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
                                 }`}
                               >
                                 <div className="min-w-0">
@@ -369,9 +382,13 @@ export function ChoiceModal({
                         }
                       }}
                       className={`w-full px-4 py-3 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-                        isPreview
-                          ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
-                          : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                        hidePreview
+                          ? isSelected
+                            ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                            : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
+                          : isPreview
+                            ? 'bg-[#F9F0F0] dark:bg-[#2A191B]'
+                            : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -406,6 +423,7 @@ export function ChoiceModal({
           </div>
 
           {/* Detalhe à direita */}
+          {!hidePreview && (
           <div className="md:col-span-6 p-5 overflow-y-auto slim-scroll bg-[#FCFBF9] dark:bg-[#13171E] space-y-4">
             {previewItem ? (
               <>
@@ -444,10 +462,11 @@ export function ChoiceModal({
               </>
             ) : (
               <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-                Selecione um item na lista para ver os detalhes.
+                Toque em um item na lista para ver os detalhes.
               </p>
             )}
           </div>
+          )}
         </div>
 
         {/* Footer */}

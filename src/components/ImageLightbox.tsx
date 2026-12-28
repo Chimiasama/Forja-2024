@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pencil, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { useBackHandler } from '../hooks/useBackButton';
 
 interface ImageLightboxProps {
   open: boolean;
@@ -19,6 +20,7 @@ export function ImageLightbox({
   onEdit,
 }: ImageLightboxProps) {
   const [zoomed, setZoomed] = useState(false);
+  useBackHandler(open, onClose);
 
   useEffect(() => {
     if (!open) return;

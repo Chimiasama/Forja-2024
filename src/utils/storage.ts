@@ -1,4 +1,5 @@
 import { Character } from '../types/dnd2024';
+import { blobToBase64, getForjaNative, parseBridgeResult } from './nativeBridge';
 import { normalizeCharacter } from '../rules/calculator';
 import { AccessibilitySettings } from './accessibility';
 
@@ -231,15 +232,37 @@ export function slugifyFilename(name: string, fallback = 'personagem'): string {
 }
 
 /**
- * Baixa um Blob de forma resiliente para navegadores desktop, mobile e WebView (Capacitor APK).
- * Em ambientes Android WebView onde `<a download>` é ignorado, tenta `navigator.share({ files })`
- * ou abre via Data URL/fallback seguro.
+ * Baixa um Blob de forma resiliente para navegadores desktop, mobile e APK Android (Capacitor).
+ * No APK com `window.ForjaNative`, grava direto na pasta Downloads via MediaStore sem precisar de permissão.
  */
 export async function saveFileOffline(
   blob: Blob,
   filename: string,
   options?: { preferShare?: boolean }
-): Promise<'download' | 'share' | 'opened'> {
+): Promise<'saved-native' | 'download' | 'share' | 'opened'> {
+  const native = getForjaNative();
+  if (native && typeof native.saveFile === 'function' && !options?.preferShare) {
+    const base64 = await blobToBase64(blob);
+    const res = parseBridgeResult(
+      native.saveFile(base64, filename, blob.type || 'application/octet-stream')
+    );
+    if (res.ok) {
+      return 'saved-native';
+    }
+    throw new Error(res.value);
+  }
+
+  if (native && typeof native.shareFile === 'function' && options?.preferShare) {
+    const base64 = await blobToBase64(blob);
+    const res = parseBridgeResult(
+      native.shareFile(base64, filename, blob.type || 'application/octet-stream')
+    );
+    if (res.ok) {
+      return 'share';
+    }
+    throw new Error(res.value);
+  }
+
   const isCapacitor =
     typeof window !== 'undefined' &&
     Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
@@ -280,7 +303,7 @@ export async function saveFileOffline(
 export async function downloadJsonBackup(
   payload: BackupPayload,
   filename: string
-): Promise<'download' | 'share' | 'opened'> {
+): Promise<'saved-native' | 'download' | 'share' | 'opened'> {
   const blob = new Blob([JSON.stringify(payload, null, 2)], {
     type: 'application/json;charset=utf-8',
   });

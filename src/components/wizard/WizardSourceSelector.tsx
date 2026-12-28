@@ -10,6 +10,10 @@ import {
 interface WizardSourceSelectorProps {
   enabledSources: SourceBookId[];
   onChange: (next: SourceBookId[]) => void;
+  label?: string;
+  resetLabel?: string;
+  defaultSources?: SourceBookId[];
+  className?: string;
 }
 
 const GROUPS: {
@@ -38,7 +42,14 @@ const GROUPS: {
   },
 ];
 
-export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceSelectorProps) {
+export function WizardSourceSelector({
+  enabledSources,
+  onChange,
+  label = 'Livros ativos na criação:',
+  resetLabel = 'Restaurar padrão (só 2024)',
+  defaultSources = DEFAULT_ENABLED_SOURCE_IDS,
+  className = 'border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6]/70 dark:bg-[#12161D]/70 px-5 py-2.5',
+}: WizardSourceSelectorProps) {
   const [open, setOpen] = useState(false);
 
   const toggleSource = (id: SourceBookId) => {
@@ -58,10 +69,10 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
     (b) => (b.category === 'core' || b.category === 'official-supplement') && enabledSources.includes(b.id)
   ).length;
 
-  const resetDefaults = () => onChange([...DEFAULT_ENABLED_SOURCE_IDS]);
+  const resetDefaults = () => onChange([...defaultSources]);
 
   return (
-    <div className="border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6]/70 dark:bg-[#12161D]/70 px-5 py-2.5">
+    <div className={className}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -71,7 +82,7 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
         >
           <BookMarked className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#FCA5A5]" />
           <span>
-            Livros ativos na criação:{' '}
+            {label}{' '}
             <strong className="text-[#1C1917] dark:text-white">
               {currentEnabledCount} de D&amp;D 2024
               {legacyEnabledCount > 0 ? ` + ${legacyEnabledCount} opcional${legacyEnabledCount > 1 ? 'is' : ''}` : ''}
@@ -91,7 +102,7 @@ export function WizardSourceSelector({ enabledSources, onChange }: WizardSourceS
             onClick={resetDefaults}
             className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#FCA5A5] hover:underline cursor-pointer"
           >
-            Restaurar padrão (só 2024)
+            {resetLabel}
           </button>
         )}
       </div>

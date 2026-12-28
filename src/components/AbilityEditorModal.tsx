@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useBackHandler } from '../hooks/useBackButton';
 import { Dices, X } from 'lucide-react';
 import { AbilityGenerationMethod, AbilityKey, Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -26,6 +27,7 @@ export function AbilityEditorModal({
   onUpdateCharacter,
   onClose,
 }: AbilityEditorModalProps) {
+  useBackHandler(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

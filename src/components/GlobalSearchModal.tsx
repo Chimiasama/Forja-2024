@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBackHandler } from '../hooks/useBackButton';
 import {
   Backpack,
   BookOpen,
@@ -70,6 +71,7 @@ export function GlobalSearchModal({ open, onClose, onNavigate }: GlobalSearchMod
   const [previewItem, setPreviewItem] = useState<SearchResultItem | null>(null);
   const [spells, setSpells] = useState<Spell[] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  useBackHandler(open, onClose);
 
   useEffect(() => {
     if (!open) return;

@@ -15,6 +15,7 @@ import {
   resolveSpellSourceSelections,
   spellMatchesQuota,
 } from '../../rules/spellSources';
+import { useBackHandler } from '../../hooks/useBackButton';
 
 interface WizardSpellsStepProps {
   character: Character;
@@ -34,7 +35,10 @@ interface WizardSpellsStepProps {
     kind: 'cantrip' | 'spell',
     spellId: string
   ) => void;
-  onOpenSpellPreview: () => void;
+  onOpenSpellPreview?: () => void;
+  focusSourceId?: string;
+  focusKind?: 'cantrip' | 'spell';
+  hideIntro?: boolean;
 }
 
 type PickerState = {
@@ -54,10 +58,15 @@ export function WizardSpellsStep({
   onPickSpellForSource,
   onRemoveSpellFromSource,
   onOpenSpellPreview,
+  focusSourceId,
+  focusKind,
+  hideIntro = false,
 }: WizardSpellsStepProps) {
   const [picker, setPicker] = useState<PickerState>(null);
   const [pickerSearch, setPickerSearch] = useState('');
   const [detailSpell, setDetailSpell] = useState<Spell | null>(null);
+  useBackHandler(Boolean(picker), () => setPicker(null));
+  useBackHandler(Boolean(detailSpell), () => setDetailSpell(null));
 
   const quotas = useMemo(
     () => getSpellSourceQuotas(character, computed),
@@ -103,7 +112,7 @@ export function WizardSpellsStep({
           (sp.components.m ?? '').toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'));
   }, [picker, activeQuota, sourceSelections, pickerSearch, spellsCatalog, enabledSources]);
 
   const openPicker = (next: PickerState) => {
@@ -149,7 +158,9 @@ export function WizardSpellsStep({
           <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
             {isCantrip
               ? `Truques (${quota.shortLabel})`
-              : `Magias de 1º círculo (${quota.shortLabel})`}
+              : quota.maxSpellCircle > 1
+                ? `Magias preparadas até ${quota.maxSpellCircle}º círculo (${quota.shortLabel})`
+                : `Magias de 1º círculo (${quota.shortLabel})`}
           </span>
           <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
             {selectedIds.length} / {maxCount}
@@ -169,7 +180,12 @@ export function WizardSpellsStep({
                 >
                   <span className="inline-flex items-center gap-2 text-xs font-medium text-[#57534E] dark:text-[#94A3B8]">
                     <Plus className="w-4 h-4 text-[#7F1D1D] dark:text-[#FCA5A5]" />
-                    {isCantrip ? `Truque ${idx + 1}` : `Magia ${idx + 1} (1º)`} de {quota.shortLabel} — toque para escolher
+                    {isCantrip
+                      ? `Truque ${idx + 1}`
+                      : quota.maxSpellCircle > 1
+                        ? `Magia ${idx + 1} (até ${quota.maxSpellCircle}º)`
+                        : `Magia ${idx + 1} (1º)`}{' '}
+                    de {quota.shortLabel} — toque para escolher
                   </span>
                 </button>
               );
@@ -199,7 +215,7 @@ export function WizardSpellsStep({
                       <SourceBadge source={sp.source} hideCore />
                     </div>
                     <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                      {quota.shortLabel} · {sp.school} · {sp.castingTime}
+                      {sp.level > 0 ? `${sp.level}º círculo · ` : ''}{quota.shortLabel} · {sp.school} · {sp.castingTime}
                     </p>
                   </button>
                   <button
@@ -235,23 +251,27 @@ export function WizardSpellsStep({
 
   return (
     <div className="space-y-5">
+      {!hideIntro && (
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
           {isSpellcaster
             ? `Cada fonte de magia possui sua própria lista e cota (regras oficiais D&D 2024). Toque em um espaço para escolher em ordem alfabética.`
             : hasMagicInitiate
-              ? `${cls?.name ?? 'Esta classe'} não possui conjuração no nível 1, mas seu talento Iniciado em Magia libera espaços exclusivos abaixo.`
-              : `${cls?.name ?? 'Esta classe'} não possui magias no nível 1. Você ainda pode consultar a lista de magias futuras para planejar.`}
+              ? `${cls?.name ?? 'Esta classe'} não possui conjuração base, mas seu talento Iniciado em Magia libera espaços exclusivos abaixo.`
+              : `${cls?.name ?? 'Esta classe'} não possui magias no nível ${character.level}. Você ainda pode consultar a lista de magias futuras para planejar.`}
         </p>
-        <button
-          type="button"
-          onClick={onOpenSpellPreview}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/40 dark:hover:bg-[#2E2514] cursor-pointer"
-        >
-          <Lock className="w-3.5 h-3.5" />
-          Consultar magias de círculos futuros
-        </button>
+        {onOpenSpellPreview && (
+          <button
+            type="button"
+            onClick={onOpenSpellPreview}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/40 dark:hover:bg-[#2E2514] cursor-pointer"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Consultar magias de círculos futuros
+          </button>
+        )}
       </div>
+      )}
 
       {/* Magias concedidas automaticamente (Inimigo Favorito do Guardião + Linhagem/Espécie) */}
       {(character.classId === 'guardiao' || computed.lineageSpells.some((ls) => ls.unlocked)) && (
@@ -281,9 +301,13 @@ export function WizardSpellsStep({
 
       {canPickSpells ? (
         <div className="space-y-5">
-          {quotas.map((quota) => {
+          {quotas
+            .filter((q) => !focusSourceId || q.id === focusSourceId)
+            .map((quota) => {
             const bucket = sourceSelections[quota.id] ?? { cantripIds: [], spellIds: [] };
             const isFeat = quota.kind === 'feat';
+            const showCantrips = quota.maxCantrips > 0 && (!focusKind || focusKind === 'cantrip');
+            const showSpells = quota.maxSpells > 0 && (!focusKind || focusKind === 'spell');
             return (
               <section
                 key={quota.id}
@@ -315,9 +339,9 @@ export function WizardSpellsStep({
                   )}
                 </div>
 
-                {quota.maxCantrips > 0 &&
+                {showCantrips &&
                   renderSlotGrid(quota, 'cantrip', bucket.cantripIds, quota.maxCantrips)}
-                {quota.maxSpells > 0 &&
+                {showSpells &&
                   renderSlotGrid(quota, 'spell', bucket.spellIds, quota.maxSpells)}
               </section>
             );
@@ -357,7 +381,9 @@ export function WizardSpellsStep({
                   >
                     {picker.kind === 'cantrip'
                       ? `Truque ${picker.slotIndex + 1} — ${activeQuota.label}`
-                      : `Magia de 1º círculo (${picker.slotIndex + 1}) — ${activeQuota.label}`}
+                      : activeQuota.maxSpellCircle > 1
+                        ? `Magia ${picker.slotIndex + 1} (até ${activeQuota.maxSpellCircle}º círculo) — ${activeQuota.label}`
+                        : `Magia de 1º círculo (${picker.slotIndex + 1}) — ${activeQuota.label}`}
                   </h3>
                   <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
                     Exibindo apenas magias permitidas pela lista de{' '}
@@ -441,7 +467,7 @@ export function WizardSpellsStep({
                           )}
                         </div>
                         <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                          {sp.school} · {sp.castingTime}
+                          {sp.level > 0 ? `${sp.level}º círculo · ` : ''}{sp.school} · {sp.castingTime}
                         </p>
                         <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1] mt-0.5 line-clamp-2">
                           {sp.summary}

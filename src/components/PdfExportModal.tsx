@@ -11,6 +11,8 @@ import {
   preloadPdfEngine,
 } from '../utils/pdfSheetGenerator';
 import { saveFileOffline } from '../utils/storage';
+import { blobToBase64, getForjaNative, hasNativeFileBridge, parseBridgeResult } from '../utils/nativeBridge';
+import { useBackHandler } from '../hooks/useBackButton';
 
 interface PdfExportModalProps {
   open: boolean;
@@ -43,7 +45,9 @@ export function PdfExportModal({
     url: string;
   } | null>(null);
   const [downloadHint, setDownloadHint] = useState<string | null>(null);
+  const [actionBusy, setActionBusy] = useState<'save' | 'share' | 'open' | null>(null);
   const [loadedSpells, setLoadedSpells] = useState<Spell[] | undefined>(undefined);
+  useBackHandler(open, onClose);
 
   useEffect(() => {
     if (!open) {
@@ -146,7 +150,9 @@ export function PdfExportModal({
     totalGrimoireSpells,
   ]);
 
+  const nativeBridgeActive = hasNativeFileBridge();
   const canShareFiles = useMemo(() => {
+    if (nativeBridgeActive) return true;
     if (!readyPdf || typeof navigator === 'undefined' || typeof navigator.canShare !== 'function') {
       return false;
     }
@@ -156,7 +162,7 @@ export function PdfExportModal({
     } catch {
       return false;
     }
-  }, [readyPdf]);
+  }, [readyPdf, nativeBridgeActive]);
 
   if (!open) return null;
 
@@ -189,11 +195,21 @@ export function PdfExportModal({
           url: blobUrl,
         };
       });
-      // Tenta disparo automático imediato; no mobile/WebView, os botões abaixo garantem o clique direto
+      // No APK nativo, salva direto em Downloads; no navegador, tenta download automático
       try {
-        await saveFileOffline(result.blob, result.filename);
-      } catch {
-        setDownloadHint('Toque em "Baixar PDF" ou "Salvar / Compartilhar" abaixo para concluir no seu aparelho.');
+        const mode = await saveFileOffline(result.blob, result.filename);
+        if (mode === 'saved-native') {
+          setDownloadHint(`PDF salvo direto na pasta Downloads do celular (${result.filename})! Use "Abrir PDF" ou "Salvar / Compartilhar" abaixo.`);
+        } else if (mode === 'download') {
+          setDownloadHint('Download iniciado. Se não aparecer no seu aparelho, use "Baixar PDF", "Salvar / Compartilhar" ou "Abrir PDF" abaixo.');
+        }
+      } catch (saveErr) {
+        const msg = saveErr instanceof Error ? saveErr.message : '';
+        setDownloadHint(
+          msg
+            ? `PDF gerado, mas o salvamento automático falhou (${msg}). Tente "Salvar / Compartilhar" ou "Abrir PDF" abaixo.`
+            : 'Toque em "Baixar PDF" ou "Salvar / Compartilhar" abaixo para concluir no seu aparelho.'
+        );
       }
       onExported?.(`PDF pronto: ${result.filename} (${result.pageCount} pág.)`);
     } catch (err) {
@@ -206,22 +222,42 @@ export function PdfExportModal({
 
   const handleDirectDownload = async () => {
     if (!readyPdf) return;
+    setActionBusy('save');
     setErrorMsg(null);
-    setDownloadHint(null);
     try {
       const mode = await saveFileOffline(readyPdf.blob, readyPdf.filename);
-      if (mode === 'download') {
-        setDownloadHint('Download iniciado. Se não aparecer no celular ou app, use "Salvar / Compartilhar" ou "Abrir PDF".');
+      if (mode === 'saved-native') {
+        setDownloadHint(`Arquivo salvo na pasta Downloads do celular: ${readyPdf.filename}`);
+      } else if (mode === 'share') {
+        setDownloadHint('Menu de compartilhamento aberto para salvar o arquivo.');
+      } else {
+        setDownloadHint('Download iniciado pelo navegador. Se não aparecer na barra de notificações, use "Salvar / Compartilhar" ou "Abrir PDF".');
       }
-    } catch {
-      setErrorMsg('Não foi possível baixar automaticamente. Use "Salvar / Compartilhar" ou "Abrir PDF".');
+    } catch (err) {
+      const detail = err instanceof Error ? ` (${err.message})` : '';
+      setErrorMsg(`Não foi possível salvar automaticamente${detail}. Use "Salvar / Compartilhar" ou "Abrir PDF".`);
+    } finally {
+      setActionBusy(null);
     }
   };
 
   const handleSharePdf = async () => {
     if (!readyPdf) return;
+    setActionBusy('share');
     setErrorMsg(null);
     try {
+      const native = getForjaNative();
+      if (native && typeof native.shareFile === 'function') {
+        const base64 = await blobToBase64(readyPdf.blob);
+        const res = parseBridgeResult(native.shareFile(base64, readyPdf.filename, 'application/pdf'));
+        if (!res.ok) {
+          setErrorMsg(`Não foi possível compartilhar o PDF: ${res.value}`);
+        } else {
+          setDownloadHint('Menu nativo de compartilhamento aberto.');
+        }
+        return;
+      }
+
       const file = new File([readyPdf.blob], readyPdf.filename, { type: 'application/pdf' });
       if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
@@ -235,6 +271,32 @@ export function PdfExportModal({
       if ((err as { name?: string })?.name !== 'AbortError') {
         setErrorMsg('Não foi possível abrir o menu de compartilhamento. Use "Baixar PDF" ou "Abrir PDF".');
       }
+    } finally {
+      setActionBusy(null);
+    }
+  };
+
+  const handleOpenPdf = async () => {
+    if (!readyPdf) return;
+    setActionBusy('open');
+    setErrorMsg(null);
+    try {
+      const native = getForjaNative();
+      if (native && typeof native.openFile === 'function') {
+        const base64 = await blobToBase64(readyPdf.blob);
+        const res = parseBridgeResult(native.openFile(base64, readyPdf.filename, 'application/pdf'));
+        if (!res.ok) {
+          setErrorMsg(`Não foi possível abrir o PDF: ${res.value}`);
+        } else {
+          setDownloadHint('Abrindo no leitor de PDF do celular...');
+        }
+        return;
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? ` (${err.message})` : '';
+      setErrorMsg(`Não foi possível abrir o PDF${detail}. Use "Salvar / Compartilhar" ou "Baixar PDF".`);
+    } finally {
+      setActionBusy(null);
     }
   };
 
@@ -477,31 +539,45 @@ export function PdfExportModal({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled={actionBusy !== null}
                   onClick={handleDirectDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Baixar PDF
+                  {actionBusy === 'save' ? 'Salvando...' : 'Baixar PDF'}
                 </button>
                 {canShareFiles && (
                   <button
                     type="button"
+                    disabled={actionBusy !== null}
                     onClick={handleSharePdf}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
                   >
                     <Share2 className="w-3.5 h-3.5" />
-                    Salvar / Compartilhar
+                    {actionBusy === 'share' ? 'Abrindo...' : 'Salvar / Compartilhar'}
                   </button>
                 )}
-                <a
-                  href={readyPdf.url}
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] text-emerald-900 dark:text-emerald-200 text-xs font-semibold"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Abrir PDF
-                </a>
+                {nativeBridgeActive ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy !== null}
+                    onClick={handleOpenPdf}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] disabled:opacity-60 text-emerald-900 dark:text-emerald-200 text-xs font-semibold cursor-pointer transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    {actionBusy === 'open' ? 'Abrindo...' : 'Abrir PDF'}
+                  </button>
+                ) : (
+                  <a
+                    href={readyPdf.url}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] text-emerald-900 dark:text-emerald-200 text-xs font-semibold transition-all"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Abrir PDF
+                  </a>
+                )}
               </div>
             </div>
           )}

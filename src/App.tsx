@@ -25,7 +25,12 @@ import { RosterView } from './components/RosterView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { ImageLightbox } from './components/ImageLightbox';
+import { SOURCE_BOOK_LIST, SourceBookId } from './data/sources';
+import { exitAppNative, useBackFallback, useBackHandler } from './hooks/useBackButton';
 import heroWatermark from './assets/images/hero_grimoire_desk_1798228274371.jpg';
+
+const COMPENDIUM_SOURCES_KEY = 'forja2024_compendium_sources';
+const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
 
 const PlannerWorkspace = lazy(() =>
   import('./components/PlannerWorkspace').then((m) => ({ default: m.PlannerWorkspace }))
@@ -89,6 +94,24 @@ export default function App() {
   const [initialIssueId, setInitialIssueId] = useState<string | null>(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [iconLightboxOpen, setIconLightboxOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [compendiumSources, setCompendiumSources] = useState<SourceBookId[]>(() => {
+    try {
+      const saved = localStorage.getItem(COMPENDIUM_SOURCES_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((id): id is SourceBookId =>
+            ALL_SOURCE_IDS.includes(id as SourceBookId)
+          );
+          return Array.from(new Set<SourceBookId>(['phb-2024', ...valid]));
+        }
+      }
+    } catch {
+      // fallback padrão: todos os livros visíveis na consulta
+    }
+    return ALL_SOURCE_IDS;
+  });
   const [deletedToast, setDeletedToast] = useState<{ character: Character; index: number } | null>(
     null
   );
@@ -126,8 +149,28 @@ export default function App() {
     saveAccessibilitySettings(a11y);
   }, [a11y]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPENDIUM_SOURCES_KEY, JSON.stringify(compendiumSources));
+    } catch {
+      // ignora em modo privado
+    }
+  }, [compendiumSources]);
+
   const [rollToast, setRollToast] = useState<RollLogEntry | null>(null);
   const [diceTrayOpen, setDiceTrayOpen] = useState(false);
+
+  // Botão Voltar do celular: fecha menus/painéis, volta para Início ou pede confirmação antes de sair
+  useBackHandler(paletteMenuOpen, () => setPaletteMenuOpen(false));
+  useBackHandler(diceTrayOpen, () => setDiceTrayOpen(false));
+  useBackHandler(exitConfirmOpen, () => setExitConfirmOpen(false));
+  useBackFallback(() => {
+    if (view !== 'roster') {
+      setView('roster');
+      return;
+    }
+    setExitConfirmOpen(true);
+  });
 
   // Carrega elenco do IndexedDB (migrando do localStorage legado sem perda se necessário)
   useEffect(() => {
@@ -701,6 +744,8 @@ export default function App() {
                   initialClassId={activeCharacter?.classId}
                   initialTab={view === 'origins' ? 'antecedentes' : 'classes'}
                   character={activeCharacter}
+                  enabledSources={compendiumSources}
+                  onChangeSources={setCompendiumSources}
                 />
               )}
 
@@ -708,11 +753,17 @@ export default function App() {
                 <SpellsBrowser
                   character={activeCharacter}
                   onUpdateCharacter={handleUpdateActive}
+                  enabledSources={compendiumSources}
+                  onChangeSources={setCompendiumSources}
                 />
               )}
 
               {view === 'feats' && activeCharacter && (
-                <FeatsBrowser character={activeCharacter} />
+                <FeatsBrowser
+                  character={activeCharacter}
+                  enabledSources={compendiumSources}
+                  onChangeSources={setCompendiumSources}
+                />
               )}
 
               {view === 'rules' && activeCharacter && (
@@ -790,6 +841,50 @@ export default function App() {
         subtitle="Ícone oficial do aplicativo"
         onClose={() => setIconLightboxOpen(false)}
       />
+
+      {exitConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[95] flex items-center justify-center p-4 bg-black/70 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar saída do aplicativo"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setExitConfirmOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[#D8D3C8] dark:border-[#2B3342] bg-white dark:bg-[#161A22] shadow-2xl p-5 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+                Deseja fechar o Forja 2024?
+              </h2>
+              <p className="text-xs text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+                Suas fichas e escolhas estão salvas offline neste aparelho.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setExitConfirmOpen(false)}
+                className="px-4 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1F2632] cursor-pointer"
+              >
+                Continuar no app
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const closed = exitAppNative();
+                  if (!closed) {
+                    setExitConfirmOpen(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+              >
+                Fechar app
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <OfflineIndicator />
 

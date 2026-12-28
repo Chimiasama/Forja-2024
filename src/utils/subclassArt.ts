@@ -44,6 +44,17 @@ import cavaleiroMistico from '../assets/subclasses/cavaleiro-mistico.webp';
 import combatentePsiquico from '../assets/subclasses/combatente-psiquico.webp';
 import mestreDeBatalha from '../assets/subclasses/mestre-de-batalha.webp';
 import adagaEspiritual from '../assets/subclasses/adaga-espiritual.webp';
+import assassino from '../assets/subclasses/assassino.webp';
+import ladrao from '../assets/subclasses/ladrao.webp';
+import trapaceiroArcano from '../assets/subclasses/trapaceiro-arcano.webp';
+import maoEspalmada from '../assets/subclasses/mao-espalmada.webp';
+import misericordia from '../assets/subclasses/misericordia.webp';
+import sombras from '../assets/subclasses/sombras.webp';
+import elementos from '../assets/subclasses/elementos.webp';
+import fr25ColegioLua from '../assets/subclasses/fr25-colegio-lua.webp';
+import fr25DominioConhecimento from '../assets/subclasses/fr25-dominio-conhecimento.webp';
+import auDominioArcano from '../assets/subclasses/au-dominio-arcano.webp';
+import auArqueiroArcano from '../assets/subclasses/au-arqueiro-arcano.webp';
 
 /**
  * Retratos editoriais das subclasses (WebP otimizado, 600×800, 3:4).
@@ -97,6 +108,17 @@ export const SUBCLASS_ART: Record<string, string | undefined> = {
   'combatente-psiquico': combatentePsiquico,
   'mestre-de-batalha': mestreDeBatalha,
   'adaga-espiritual': adagaEspiritual,
+  'assassino': assassino,
+  'ladrao': ladrao,
+  'trapaceiro-arcano': trapaceiroArcano,
+  'mao-espalmada': maoEspalmada,
+  'misericordia': misericordia,
+  'sombras': sombras,
+  'elementos': elementos,
+  'fr25-colegio-lua': fr25ColegioLua,
+  'fr25-dominio-conhecimento': fr25DominioConhecimento,
+  'au-dominio-arcano': auDominioArcano,
+  'au-arqueiro-arcano': auArqueiroArcano,
 };
 
 export function getSubclassArt(subclassId: string | undefined): string | undefined {

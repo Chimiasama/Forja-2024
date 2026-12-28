@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBackHandler } from '../hooks/useBackButton';
 import { BookOpen, Dices, Plus, Shield, Swords, X } from 'lucide-react';
 import { Character, ComputedCharacter } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -60,6 +61,17 @@ export function CombatModeOverlay({
     movement: false,
   });
   const [concAlertDmg, setConcAlertDmg] = useState<number | null>(null);
+  useBackHandler(open, () => {
+    if (rulesOpen) {
+      setRulesOpen(false);
+      return;
+    }
+    if (pickerOpen) {
+      setPickerOpen(false);
+      return;
+    }
+    onClose();
+  });
 
   if (!open) return null;
 

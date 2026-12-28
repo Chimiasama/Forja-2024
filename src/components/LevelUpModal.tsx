@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useBackHandler } from '../hooks/useBackButton';
 import { AlertTriangle, Check, Dices, Sparkles, TrendingUp, X } from 'lucide-react';
 import { Character, ComputedCharacter, MulticlassEntry } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
@@ -43,6 +44,7 @@ export function LevelUpModal({
   const [hpChoice, setHpChoice] = useState<'average' | 'roll'>('average');
   const [rolledDie, setRolledDie] = useState<number | null>(null);
   const [showAllClasses, setShowAllClasses] = useState(false);
+  useBackHandler(open, onClose);
 
   useEffect(() => {
     if (!open) return;

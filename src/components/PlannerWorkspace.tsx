@@ -78,11 +78,13 @@ import {
 } from '../rules/resources';
 import { getActionableChoiceIssues } from '../rules/levelUpQueue';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
+import { SpellSlotPickerModal } from './SpellSlotPickerModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
 import { EquipmentTab } from './EquipmentTab';
 import { FeatGrantPicker } from './FeatGrantPicker';
 import { LevelUpModal } from './LevelUpModal';
 import { PdfExportModal } from './PdfExportModal';
+import { useBackHandler } from '../hooks/useBackButton';
 import { DiceTray } from './DiceTray';
 import { NameGeneratorButton } from './NameGeneratorButton';
 import { CombatModeOverlay } from './CombatModeOverlay';
@@ -196,6 +198,17 @@ export function PlannerWorkspace({
   const queueJustConfirmedRef = useRef(false);
   const visitedIssueIdsRef = useRef<Set<string>>(new Set());
   const nameInputRef = useRef<HTMLInputElement>(null);
+
+  // Navegação móvel: botão Voltar fecha painéis/modais ou retorna para a aba principal
+  useBackHandler(confirmLevelDownOpen, () => setConfirmLevelDownOpen(false));
+  useBackHandler(hpModalOpen, () => setHpModalOpen(false));
+  useBackHandler(picker?.kind === 'feat_grants', () => {
+    queueJustConfirmedRef.current = false;
+    setLevelUpQueueActive(false);
+    setPicker(null);
+  });
+  useBackHandler(mobileShowPlanner, () => setMobileShowPlanner(false));
+  useBackHandler(!mobileShowPlanner && tab !== 'atributos', () => setTab('atributos'));
 
   useEffect(() => {
     let active = true;
@@ -876,6 +889,7 @@ export function PlannerWorkspace({
     multiSelect?: boolean;
     maxSelect?: number;
     showEligibilityFilter?: boolean;
+    hidePreview?: boolean;
     readOnly?: boolean;
     readOnlyMessage?: string;
     onConfirm: (ids: string[]) => void;
@@ -1145,6 +1159,7 @@ export function PlannerWorkspace({
               : `Escolha até ${totalSkillMax} perícias.`,
           multiSelect: true,
           maxSelect: totalSkillMax,
+          hidePreview: true,
           selectedIds: character.classSkillChoices,
           items: COMPENDIUM.skills
             .filter((d) => allowedSkillKeys.has(d.key))
@@ -1178,6 +1193,7 @@ export function PlannerWorkspace({
           title: species?.extraSkillChoiceLabel ?? `Perícia Extra (${species?.name ?? ''})`,
           multiSelect: true,
           maxSelect: species?.extraSkillChoiceCount ?? 1,
+          hidePreview: true,
           selectedIds: character.speciesSkillChoices,
           items: (species?.extraSkillOptions
             ? COMPENDIUM.skills.filter((d) => species.extraSkillOptions!.includes(d.key))
@@ -1215,9 +1231,10 @@ export function PlannerWorkspace({
         );
         return {
           title: 'Especialização (Dobro da Proficiência)',
-          subtitle: `${req.sources.map((s) => `${s.label} (+${s.count})`).join(' · ') || 'Perícias com 2× BP'}. Limite: ${maxExp} ${maxExp === 1 ? 'perícia' : 'perícias'}.${req.hasScholar ? ' Acadêmico (Mago): Arcanismo, História, Investigação, Medicina, Natureza ou Religião.' : ''}`,
+          subtitle: `Dobra o bônus de proficiência (+${computed.proficiencyBonus} → +${computed.proficiencyBonus * 2}) nas perícias escolhidas. ${req.sources.map((s) => `${s.label} (+${s.count})`).join(' · ') || 'Perícias'} · Limite: ${maxExp}.${req.hasScholar ? ' Acadêmico (Mago): apenas Arcanismo, História, Investigação, Medicina, Natureza ou Religião.' : ''}`,
           multiSelect: true,
           maxSelect: maxExp,
+          hidePreview: true,
           selectedIds: character.expertiseSkills,
           items: profList.map((sk) => {
             const def = COMPENDIUM.skills.find((d) => d.key === sk)!;
@@ -1225,13 +1242,13 @@ export function PlannerWorkspace({
             return {
               id: sk,
               title: def.label,
-              subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}${WIZARD_SCHOLAR_SKILLS.includes(sk) && req.hasScholar ? ' · Acadêmico' : ''}`,
+              subtitle: `${ABILITY_LABELS[def.ability].full}${WIZARD_SCHOLAR_SKILLS.includes(sk) && req.hasScholar ? ' · Acadêmico' : ''}`,
               metaRight: formatModifier(
                 isAlreadyExp
                   ? computed.skills[sk].modifier
                   : computed.skills[sk].modifier + computed.proficiencyBonus
               ),
-              description: `Dobra o bônus de proficiência (+${computed.proficiencyBonus * 2}) em ${def.label}.`,
+              description: '',
             };
           }),
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, expertiseSkills: ids as SkillKey[] })),
@@ -1244,6 +1261,7 @@ export function PlannerWorkspace({
           title: 'Idiomas Conhecidos',
           subtitle: `Automáticos: ${req.autoGranted.join(', ')} · Escolha ${req.extraChoices} idioma(s)${req.classBonusNotes.length > 0 ? ` (${req.classBonusNotes.join('; ')})` : ''}.`,
           multiSelect: true,
+          hidePreview: true,
           selectedIds: character.languages,
           items: [
             ...COMPENDIUM.commonLanguages.map((lang) => ({
@@ -1305,131 +1323,10 @@ export function PlannerWorkspace({
           onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, equippedWeaponIds: ids })),
         };
 
-      case 'cantrips': {
-        const quotas = getSpellSourceQuotas(character, computed);
-        const targetQuota =
-          (picker.sourceId ? quotas.find((q) => q.id === picker.sourceId) : undefined) ??
-          quotas[0];
-        if (!targetQuota) {
-          return {
-            title: 'Escolher Truques',
-            subtitle: 'Nenhuma fonte de truques disponível.',
-            multiSelect: true,
-            maxSelect: 0,
-            selectedIds: [],
-            items: [],
-            onConfirm: () => {},
-          };
-        }
-        const catalog = spellsCatalog ?? [];
-        const resolvedMap = resolveSpellSourceSelections(character, quotas, catalog);
-        const selectedForSource = resolvedMap[targetQuota.id]?.cantripIds ?? [];
-        const otherSourcesTaken = new Set(
-          Object.entries(resolvedMap)
-            .filter(([id]) => id !== targetQuota.id)
-            .flatMap(([, bucket]) => bucket.cantripIds)
-        );
-        return {
-          title: `Escolher Truques — ${targetQuota.label}`,
-          subtitle: `Limite desta fonte: ${targetQuota.maxCantrips} truque(s).${targetQuota.ruleNote ? ` ${targetQuota.ruleNote}.` : ''}`,
-          multiSelect: true,
-          maxSelect: targetQuota.maxCantrips,
-          selectedIds: selectedForSource,
-          items: catalog
-            .filter((s) => spellMatchesQuota(s, targetQuota, 'cantrip') && !otherSourcesTaken.has(s.id))
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-            .map((s) => {
-              const comps = [
-                s.components.v ? 'V' : null,
-                s.components.s ? 'S' : null,
-                s.components.m ? `M (${s.components.m})` : null,
-              ].filter(Boolean).join(', ');
-              return {
-                id: s.id,
-                title: s.name,
-                subtitle: `Truque · ${s.school}`,
-                metaRight: s.castingTime,
-                description: s.description,
-                bullets: [
-                  `Tempo de conjuração: ${s.castingTime}`,
-                  `Alcance: ${s.range}`,
-                  `Componentes: ${comps || 'Nenhum'}`,
-                  `Duração: ${s.duration}`,
-                ],
-                extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
-              };
-            }),
-          onConfirm: (ids) =>
-            onUpdateCharacter((p) => {
-              const comp = computeCharacter(p);
-              const qList = getSpellSourceQuotas(p, comp);
-              return replaceSourceSpellList(p, qList, catalog, targetQuota.id, 'cantrip', ids);
-            }),
-        };
-      }
-
-      case 'prepared_spells': {
-        const quotas = getSpellSourceQuotas(character, computed);
-        const targetQuota =
-          (picker.sourceId ? quotas.find((q) => q.id === picker.sourceId) : undefined) ??
-          quotas[0];
-        if (!targetQuota) {
-          return {
-            title: 'Preparar Magias',
-            subtitle: 'Nenhuma fonte de magias disponível.',
-            multiSelect: true,
-            maxSelect: 0,
-            selectedIds: [],
-            items: [],
-            onConfirm: () => {},
-          };
-        }
-        const catalog = spellsCatalog ?? [];
-        const resolvedMap = resolveSpellSourceSelections(character, quotas, catalog);
-        const selectedForSource = resolvedMap[targetQuota.id]?.spellIds ?? [];
-        const otherSourcesTaken = new Set(
-          Object.entries(resolvedMap)
-            .filter(([id]) => id !== targetQuota.id)
-            .flatMap(([, bucket]) => bucket.spellIds)
-        );
-        return {
-          title: `Preparar Magias — ${targetQuota.label}`,
-          subtitle: `Limite desta fonte: ${targetQuota.maxSpells} magia(s) até ${targetQuota.maxSpellCircle}º círculo.${targetQuota.ruleNote ? ` ${targetQuota.ruleNote}.` : ''}`,
-          multiSelect: true,
-          maxSelect: targetQuota.maxSpells,
-          selectedIds: selectedForSource,
-          items: catalog
-            .filter((s) => spellMatchesQuota(s, targetQuota, 'spell') && !otherSourcesTaken.has(s.id))
-            .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'))
-            .map((s) => {
-              const comps = [
-                s.components.v ? 'V' : null,
-                s.components.s ? 'S' : null,
-                s.components.m ? `M (${s.components.m})` : null,
-              ].filter(Boolean).join(', ');
-              return {
-                id: s.id,
-                title: s.name,
-                subtitle: `${s.level}º círculo · ${s.school}${s.concentration ? ' · Conc.' : ''}${s.ritual ? ' · Ritual' : ''}`,
-                metaRight: s.castingTime,
-                description: s.description,
-                bullets: [
-                  `Tempo de conjuração: ${s.castingTime}`,
-                  `Alcance: ${s.range}`,
-                  `Componentes: ${comps || 'Nenhum'}`,
-                  `Duração: ${s.duration}`,
-                ],
-                extraLine: s.higherLevels ? `Em círculos superiores: ${s.higherLevels}` : undefined,
-              };
-            }),
-          onConfirm: (ids) =>
-            onUpdateCharacter((p) => {
-              const comp = computeCharacter(p);
-              const qList = getSpellSourceQuotas(p, comp);
-              return replaceSourceSpellList(p, qList, catalog, targetQuota.id, 'spell', ids);
-            }),
-        };
-      }
+      case 'cantrips':
+      case 'prepared_spells':
+        // Renderizado pelo SpellSlotPickerModal (mesmo formato de espaços da criação)
+        return null;
 
       case 'feat_slot': {
         const current = character.featSelections.find((f) => f.slotId === picker.slotId);
@@ -2404,6 +2301,7 @@ export function PlannerWorkspace({
           multiSelect={modalConfig.multiSelect}
           maxSelect={modalConfig.maxSelect}
           showEligibilityFilter={modalConfig.showEligibilityFilter}
+          hidePreview={modalConfig.hidePreview}
           readOnly={modalConfig.readOnly ?? (picker !== null && 'readOnly' in picker && Boolean(picker.readOnly))}
           readOnlyMessage={
             modalConfig.readOnlyMessage ??
@@ -2422,6 +2320,42 @@ export function PlannerWorkspace({
               queueJustConfirmedRef.current = true;
             }
             modalConfig.onConfirm(ids);
+          }}
+        />
+      )}
+
+      {/* Modal de Magias/Truques no mesmo formato de espaços da criação */}
+      {(picker?.kind === 'cantrips' || picker?.kind === 'prepared_spells') && (
+        <SpellSlotPickerModal
+          open
+          title={picker.kind === 'cantrips' ? 'Escolher Truques' : 'Preparar Magias'}
+          subtitle={
+            levelUpQueueActive && actionablePendingIssues.length > 0
+              ? actionablePendingIssues.length <= 1
+                ? 'Subida de nível · última escolha'
+                : `Subida de nível · ${actionablePendingIssues.length} escolhas restantes`
+              : picker.kind === 'cantrips'
+                ? 'Toque em cada espaço para escolher um truque em ordem alfabética.'
+                : 'Toque em cada espaço para escolher ou trocar suas magias preparadas.'
+          }
+          character={character}
+          computed={computed}
+          cls={cls}
+          spellsCatalog={spellsCatalog}
+          focusSourceId={picker.sourceId}
+          focusKind={picker.kind === 'cantrips' ? 'cantrip' : 'spell'}
+          onUpdateCharacter={onUpdateCharacter}
+          onClose={() => {
+            if (!queueJustConfirmedRef.current && levelUpQueueActive) {
+              setLevelUpQueueActive(false);
+            }
+            setPicker(null);
+          }}
+          onConfirm={() => {
+            if (levelUpQueueActive) {
+              queueJustConfirmedRef.current = true;
+            }
+            setPicker(null);
           }}
         />
       )}
