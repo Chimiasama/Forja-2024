@@ -1,4 +1,5 @@
-import { ChevronDown, ChevronRight, Dices, Search, Shield, X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, ChevronRight, Dices, List, Search, Shield, X } from 'lucide-react';
 import {
   Background,
   Character,
@@ -23,6 +24,7 @@ import {
   applyBackgroundStartingEquipment,
   applyClassStartingEquipment,
 } from '../../rules/startingEquipment';
+import { TrinketPickerModal } from '../TrinketPickerModal';
 
 interface WizardEquipmentStepProps {
   character: Character;
@@ -41,6 +43,7 @@ interface WizardEquipmentStepProps {
   onToggleMastery: (weaponId: string) => void;
   rolledTrinket: { roll: number; text: string } | null;
   onRollTrinket: () => void;
+  onSelectTrinket: (roll: number) => void;
   onRemoveTrinket: () => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
 }
@@ -62,9 +65,12 @@ export function WizardEquipmentStep({
   onToggleMastery,
   rolledTrinket,
   onRollTrinket,
+  onSelectTrinket,
   onRemoveTrinket,
   onUpdateCharacter,
 }: WizardEquipmentStepProps) {
+  const [trinketPickerOpen, setTrinketPickerOpen] = useState(false);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] tabular-nums">
@@ -409,17 +415,25 @@ export function WizardEquipmentStep({
               Bugiganga inicial (opcional · d100)
             </span>
             <span className="block text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-              Role diretamente na tabela oficial de 100 bugigangas para adicionar ao inventário do personagem.
+              Role aleatoriamente ou abra a lista completa com as 100 bugigangas oficiais.
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onRollTrinket}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
             >
               <Dices className="w-3.5 h-3.5" />
-              {rolledTrinket ? 'Rolar outra bugiganga' : 'Rolar Bugiganga (d100)'}
+              {rolledTrinket ? 'Rolar outra' : 'Rolar Bugiganga (d100)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTrinketPickerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+            >
+              <List className="w-3.5 h-3.5" />
+              Escolher na lista
             </button>
             {rolledTrinket && (
               <button
@@ -437,7 +451,7 @@ export function WizardEquipmentStep({
         {rolledTrinket && (
           <div className="px-4 py-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] flex items-center gap-3 text-xs">
             <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] tabular-nums shrink-0">
-              d100: {rolledTrinket.roll}
+              {rolledTrinket.roll > 0 ? `d100: ${rolledTrinket.roll}` : 'Bugiganga'}
             </span>
             <span className="text-[#1C1917] dark:text-[#E2E8F0]">
               {rolledTrinket.text}
@@ -449,6 +463,14 @@ export function WizardEquipmentStep({
       <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
         Mochila, rações e itens pessoais completos podem ser gerenciados depois na aba <strong>Equipamento</strong> da ficha.
       </p>
+
+      <TrinketPickerModal
+        open={trinketPickerOpen}
+        currentRoll={rolledTrinket?.roll || undefined}
+        onClose={() => setTrinketPickerOpen(false)}
+        onSelect={onSelectTrinket}
+        onClear={onRemoveTrinket}
+      />
     </div>
   );
 }

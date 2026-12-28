@@ -578,7 +578,7 @@ export function ClassFullDetail({ cls, enabledSources = ALL_SOURCE_IDS }: ClassF
 
 interface CompendiumLibraryProps {
   initialClassId?: string;
-  initialTab?: LibraryTab;
+  activeTab: LibraryTab;
   character?: Character;
   enabledSources?: SourceBookId[];
   onChangeSources?: (next: SourceBookId[]) => void;
@@ -586,25 +586,22 @@ interface CompendiumLibraryProps {
 
 export function CompendiumLibrary({
   initialClassId,
-  initialTab,
+  activeTab,
   character,
   enabledSources = ALL_SOURCE_IDS,
   onChangeSources,
 }: CompendiumLibraryProps) {
-  const [tab, setTab] = useState<LibraryTab>(initialTab ?? 'classes');
+  const tab = activeTab;
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
-    if (initialTab) {
-      setTab(initialTab);
-      setQuery('');
-    }
-  }, [initialTab]);
+    setQuery('');
+  }, [activeTab]);
   const [selectedClassId, setSelectedClassId] = useState<string>(
     initialClassId && COMPENDIUM.classes.some((c) => c.id === initialClassId)
       ? initialClassId
       : COMPENDIUM.classes[0]?.id ?? ''
   );
-  const [query, setQuery] = useState('');
   const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
   const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
 
@@ -643,44 +640,34 @@ export function CompendiumLibrary({
     [q, enabledSources]
   );
 
+  const sectionHeader: Record<LibraryTab, { title: string; subtitle: string }> = {
+    classes: {
+      title: 'Classes',
+      subtitle: `${COMPENDIUM.classes.length} classes (níveis 1–20) e suas subclasses`,
+    },
+    especies: {
+      title: 'Espécies',
+      subtitle: `${COMPENDIUM.species.length} espécies e linhagens jogáveis`,
+    },
+    antecedentes: {
+      title: 'Antecedentes',
+      subtitle: `${COMPENDIUM.backgrounds.length} antecedentes e talentos de origem`,
+    },
+    criaturas: {
+      title: 'Criaturas',
+      subtitle: `${COMPENDIUM.creatures.length} blocos de estatísticas de referência`,
+    },
+  };
+
   return (
     <div className="space-y-5">
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E2DED5] dark:border-[#262D3B] pb-4">
-        <div>
-          <h1 className="font-display text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-            Compêndio D&amp;D 2024
-          </h1>
-          <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            {COMPENDIUM.classes.length} classes (níveis 1–20), {COMPENDIUM.species.length} espécies, {COMPENDIUM.backgrounds.length} antecedentes e {COMPENDIUM.creatures.length} criaturas
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[#EFEDE7] dark:bg-[#161A22] border border-transparent dark:border-[#262D3B] w-fit">
-          {(
-            [
-              ['classes', `Classes (${COMPENDIUM.classes.length})`],
-              ['especies', `Espécies (${COMPENDIUM.species.length})`],
-              ['antecedentes', `Antecedentes (${COMPENDIUM.backgrounds.length})`],
-              ['criaturas', `Criaturas (${COMPENDIUM.creatures.length})`],
-            ] as [LibraryTab, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setTab(id);
-                setQuery('');
-              }}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-                tab === id
-                  ? 'bg-white dark:bg-[#232A37] text-[#1C1917] dark:text-white shadow-sm'
-                  : 'text-[#57534E] dark:text-[#94A3B8]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      <header className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-4">
+        <h1 className="font-display text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
+          {sectionHeader[tab].title}
+        </h1>
+        <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
+          {sectionHeader[tab].subtitle}
+        </p>
       </header>
 
       <div className="space-y-2.5">

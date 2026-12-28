@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronRight,
   Coins as CoinsIcon,
+  Dices,
+  List,
   Pencil,
   Plus,
   Search,
@@ -49,6 +51,13 @@ import {
   groupByKey,
   hasOwnedShield,
 } from '../utils/equipmentGroups';
+import {
+  applyTrinketToCharacter,
+  getCharacterTrinket,
+  removeTrinketFromCharacter,
+  rollRandomTrinketNumber,
+} from '../utils/trinket';
+import { TrinketPickerModal } from './TrinketPickerModal';
 
 interface EquipmentTabProps {
   character: Character;
@@ -114,7 +123,9 @@ export function EquipmentTab({
   const [newLoadoutPrimary, setNewLoadoutPrimary] = useState('');
   const [newLoadoutSecondary, setNewLoadoutSecondary] = useState('');
   const [newLoadoutShield, setNewLoadoutShield] = useState(false);
+  const [trinketPickerOpen, setTrinketPickerOpen] = useState(false);
 
+  const currentTrinket = useMemo(() => getCharacterTrinket(character), [character]);
   const ownedArmors = useMemo(() => getOwnedArmors(character), [character]);
   const ownsShield = useMemo(() => hasOwnedShield(character), [character]);
   const equippedArmorOwned = Boolean(armor && ownedArmors.some((a) => a.id === armor.id));
@@ -1124,6 +1135,55 @@ export function EquipmentTab({
         )}
       </div>
 
+      {/* Bugiganga do personagem (d100 ou lista completa) */}
+      <div className="p-3.5 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Bugiganga (d100)
+            </h3>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+              {currentTrinket
+                ? currentTrinket.roll > 0
+                  ? `#${currentTrinket.roll} — ${currentTrinket.text}`
+                  : currentTrinket.text
+                : 'Nenhuma bugiganga registrada.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const roll = rollRandomTrinketNumber();
+                onUpdateCharacter((p) => applyTrinketToCharacter(p, roll, 'rolled'));
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer"
+            >
+              <Dices className="w-3.5 h-3.5" />
+              {currentTrinket ? 'Rolar outra' : 'Rolar d100'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTrinketPickerOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-[11px] font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#EFEDE7] dark:hover:bg-[#1F2632] cursor-pointer"
+            >
+              <List className="w-3.5 h-3.5" />
+              Escolher na lista
+            </button>
+            {currentTrinket && (
+              <button
+                type="button"
+                aria-label="Remover bugiganga"
+                onClick={() => onUpdateCharacter((p) => removeTrinketFromCharacter(p))}
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[11px] text-[#57534E] dark:text-[#94A3B8] hover:text-[#DC2626] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* 5. ITENS DO PERSONAGEM (POSSUÍDOS) */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
@@ -1770,6 +1830,14 @@ export function EquipmentTab({
           </form>
         </div>
       )}
+
+      <TrinketPickerModal
+        open={trinketPickerOpen}
+        currentRoll={currentTrinket?.roll || undefined}
+        onClose={() => setTrinketPickerOpen(false)}
+        onSelect={(roll) => onUpdateCharacter((p) => applyTrinketToCharacter(p, roll, 'chosen'))}
+        onClear={() => onUpdateCharacter((p) => removeTrinketFromCharacter(p))}
+      />
     </div>
   );
 }

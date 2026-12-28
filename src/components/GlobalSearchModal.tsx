@@ -18,7 +18,14 @@ import { loadSpells } from '../data/spellsLoader';
 import { WEAPON_MASTERY_DESCRIPTIONS } from '../rules/calculator';
 import { matchesSearch } from '../utils/search';
 
-export type GlobalSearchTargetView = 'compendium' | 'spells' | 'feats' | 'rules';
+export type GlobalSearchTargetView =
+  | 'compendium'
+  | 'species'
+  | 'backgrounds'
+  | 'creatures'
+  | 'spells'
+  | 'feats'
+  | 'rules';
 
 type FilterChipId = 'all' | 'magias' | 'talentos' | 'classes' | 'itens' | 'regras' | 'criaturas';
 
@@ -125,7 +132,7 @@ export function GlobalSearchModal({ open, onClose, onNavigate }: GlobalSearchMod
             chip: 'classes',
             title: sp.name,
             subtitle: sp.summary,
-            view: 'compendium',
+            view: 'species',
             detail: sp.traits.map((t) => `${t.name}: ${t.description}`).join('\n'),
           });
         }
@@ -139,7 +146,7 @@ export function GlobalSearchModal({ open, onClose, onNavigate }: GlobalSearchMod
             chip: 'classes',
             title: bg.name,
             subtitle: bg.summary,
-            view: 'compendium',
+            view: 'backgrounds',
             detail: `${bg.summary}\nFerramenta: ${bg.toolProficiency}`,
           });
         }
@@ -231,7 +238,7 @@ export function GlobalSearchModal({ open, onClose, onNavigate }: GlobalSearchMod
             chip: 'criaturas',
             title: cr.name,
             subtitle: `${cr.size} · ${cr.creatureType} · ND ${cr.cr}`,
-            view: 'compendium',
+            view: 'creatures',
             detail: `${cr.size} · ${cr.creatureType} · ND ${cr.cr} · CA ${cr.ac} · PV ${cr.hp}`,
           });
         }

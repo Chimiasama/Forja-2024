@@ -6,6 +6,12 @@ import {
   applyClassStartingEquipment,
   parseEquipmentLabel,
 } from '../startingEquipment';
+import {
+  applyTrinketToCharacter,
+  getCharacterTrinket,
+  removeTrinketFromCharacter,
+} from '../../utils/trinket';
+import { buildCharacterBackup, validateAndParseBackup } from '../../utils/storage';
 
 describe('Equipamentos Iniciais de Classe e Origem (D&D 2024)', () => {
   it('faz parse de quantidades em entradas textuais de kits iniciais', () => {
@@ -64,5 +70,49 @@ describe('Equipamentos Iniciais de Classe e Origem (D&D 2024)', () => {
     expect(withCleric.equippedArmorId).toBe('camisao-de-malha');
     expect(withCleric.equippedWeaponIds).toContain('maca');
     expect(withCleric.inventoryItems.some((i) => i.catalogRefId === 'escudo')).toBe(true);
+  });
+
+  it('preserva bugiganga ao trocar equipamentos iniciais e ao salvar/importar JSON', () => {
+    const ranger = COMPENDIUM.classes.find((c) => c.id === 'guardiao')!;
+    const guide = COMPENDIUM.backgrounds.find((b) => b.id === 'guia')!;
+    const blank = createBlankCharacter();
+    blank.inventoryItems = [];
+
+    // Escolhe manualmente a bugiganga #14
+    const withTrinket = applyTrinketToCharacter(blank, 14, 'chosen');
+    expect(getCharacterTrinket(withTrinket)).toEqual({
+      roll: 14,
+      text: COMPENDIUM.trinkets100[13],
+    });
+
+    // Troca pacote inicial de classe e antecedente — bugiganga deve permanecer intacta
+    const withClass = applyClassStartingEquipment(withTrinket, ranger, 'guardiao-a', guide);
+    const withBg = applyBackgroundStartingEquipment(withClass, guide, 'A', ranger);
+    expect(getCharacterTrinket(withBg)?.roll).toBe(14);
+
+    // Salva em JSON e reimporta
+    const backup = buildCharacterBackup(withBg);
+    const roundTrip = JSON.parse(JSON.stringify(backup));
+    const parsed = validateAndParseBackup(roundTrip);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    const imported = parsed.result.characters[0];
+    expect(getCharacterTrinket(imported)).toEqual({
+      roll: 14,
+      text: COMPENDIUM.trinkets100[13],
+    });
+
+    // Substituir por outra bugiganga não duplica itens
+    const replaced = applyTrinketToCharacter(imported, 74, 'rolled');
+    expect(replaced.inventoryItems.filter((i) => i.id === 'wizard-trinket')).toHaveLength(1);
+    expect(getCharacterTrinket(replaced)).toEqual({
+      roll: 74,
+      text: COMPENDIUM.trinkets100[73],
+    });
+
+    // Remover limpa completamente
+    const cleared = removeTrinketFromCharacter(replaced);
+    expect(getCharacterTrinket(cleared)).toBeNull();
   });
 });

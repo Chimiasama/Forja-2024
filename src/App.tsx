@@ -51,7 +51,17 @@ const CompendiumLibrary = lazy(() =>
   import('./components/CompendiumLibrary').then((m) => ({ default: m.CompendiumLibrary }))
 );
 
-type ViewId = 'roster' | 'wizard' | 'planner' | 'compendium' | 'origins' | 'spells' | 'feats' | 'rules';
+type ViewId =
+  | 'roster'
+  | 'wizard'
+  | 'planner'
+  | 'compendium'
+  | 'species'
+  | 'backgrounds'
+  | 'creatures'
+  | 'spells'
+  | 'feats'
+  | 'rules';
 
 const THEME_KEY = 'forja2024_theme_v1';
 const PALETTE_KEY = 'forja2024_palette_v1';
@@ -69,7 +79,9 @@ const NAV_ITEMS: { id: ViewId; label: string }[] = [
   { id: 'roster', label: 'Início' },
   { id: 'planner', label: 'Ficha / Níveis' },
   { id: 'compendium', label: 'Classes' },
-  { id: 'origins', label: 'Origens' },
+  { id: 'species', label: 'Espécies' },
+  { id: 'backgrounds', label: 'Antecedentes' },
+  { id: 'creatures', label: 'Criaturas' },
   { id: 'spells', label: 'Magias' },
   { id: 'feats', label: 'Talentos' },
   { id: 'rules', label: 'Regras' },
@@ -453,7 +465,7 @@ export default function App() {
             </button>
 
             <nav
-              className="hidden md:flex items-center gap-7 text-sm font-medium text-[#57534E] dark:text-[#94A3B8]"
+              className="hidden md:flex items-center gap-4 lg:gap-5 text-sm font-medium text-[#57534E] dark:text-[#94A3B8] overflow-x-auto no-scrollbar min-w-0"
               aria-label="Navegação principal"
             >
               {NAV_ITEMS.map((item) => {
@@ -620,7 +632,7 @@ export default function App() {
           </div>
 
           <nav
-            className="md:hidden flex items-center justify-between gap-3 px-3.5 pr-5 py-2 border-t border-[#E5E2DA] dark:border-[#1D2330] overflow-x-auto no-scrollbar text-[12px] font-medium text-[#57534E] dark:text-[#94A3B8]"
+            className="md:hidden flex items-center gap-4 px-3.5 pr-5 py-2 border-t border-[#E5E2DA] dark:border-[#1D2330] overflow-x-auto no-scrollbar text-[12px] font-medium text-[#57534E] dark:text-[#94A3B8]"
             aria-label="Navegação móvel"
           >
             {NAV_ITEMS.map((item) => {
@@ -758,10 +770,21 @@ export default function App() {
                 />
               )}
 
-              {(view === 'compendium' || view === 'origins') && (
+              {(view === 'compendium' ||
+                view === 'species' ||
+                view === 'backgrounds' ||
+                view === 'creatures') && (
                 <CompendiumLibrary
                   initialClassId={activeCharacter?.classId}
-                  initialTab={view === 'origins' ? 'antecedentes' : 'classes'}
+                  activeTab={
+                    view === 'species'
+                      ? 'especies'
+                      : view === 'backgrounds'
+                        ? 'antecedentes'
+                        : view === 'creatures'
+                          ? 'criaturas'
+                          : 'classes'
+                  }
                   character={activeCharacter}
                   enabledSources={compendiumSources}
                   onChangeSources={setCompendiumSources}

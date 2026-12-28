@@ -43,6 +43,12 @@ import {
   getWeaponFamily,
   groupByKey,
 } from '../utils/equipmentGroups';
+import {
+  applyTrinketToCharacter,
+  getCharacterTrinket,
+  removeTrinketFromCharacter,
+  rollRandomTrinketNumber,
+} from '../utils/trinket';
 import { COMPENDIUM } from '../data';
 import {
   ABILITY_LABELS,
@@ -175,7 +181,7 @@ export function NewCharacterWizard({
     });
     return Array.from(initial);
   });
-  const [rolledTrinket, setRolledTrinket] = useState<{ roll: number; text: string } | null>(null);
+  const rolledTrinket = useMemo(() => getCharacterTrinket(character), [character]);
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
   const [weaponSearch, setWeaponSearch] = useState('');
   const [weaponFilter, setWeaponFilter] = useState<string>('all');
@@ -378,37 +384,16 @@ export function NewCharacterWizard({
   };
 
   const handleRollTrinket = () => {
-    const idx = Math.floor(Math.random() * COMPENDIUM.trinkets100.length);
-    const roll = idx + 1;
-    const text = COMPENDIUM.trinkets100[idx];
-    setRolledTrinket({ roll, text });
-    onUpdateCharacter((prev) => {
-      const rest = (prev.inventoryItems ?? []).filter((it) => it.id !== 'wizard-trinket');
-      return {
-        ...prev,
-        inventoryItems: [
-          ...rest,
-          {
-            id: 'wizard-trinket',
-            name: `Bugiganga (#${roll}): ${text}`,
-            category: 'Equipamento',
-            quantity: 1,
-            weightKg: 0,
-            valueGp: 0,
-            containerId: 'cintura',
-            notes: `Rolado na tabela de Bugigangas (d100 = ${roll}).`,
-          },
-        ],
-      };
-    });
+    const roll = rollRandomTrinketNumber();
+    onUpdateCharacter((prev) => applyTrinketToCharacter(prev, roll, 'rolled'));
+  };
+
+  const handleSelectTrinket = (roll: number) => {
+    onUpdateCharacter((prev) => applyTrinketToCharacter(prev, roll, 'chosen'));
   };
 
   const handleRemoveTrinket = () => {
-    setRolledTrinket(null);
-    onUpdateCharacter((prev) => ({
-      ...prev,
-      inventoryItems: (prev.inventoryItems ?? []).filter((it) => it.id !== 'wizard-trinket'),
-    }));
+    onUpdateCharacter((prev) => removeTrinketFromCharacter(prev));
   };
 
   const handleSelectClass = (classId: string) => {
@@ -1032,6 +1017,7 @@ export function NewCharacterWizard({
             onToggleMastery={toggleMastery}
             rolledTrinket={rolledTrinket}
             onRollTrinket={handleRollTrinket}
+            onSelectTrinket={handleSelectTrinket}
             onRemoveTrinket={handleRemoveTrinket}
             onUpdateCharacter={onUpdateCharacter}
           />
