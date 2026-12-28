@@ -55,11 +55,49 @@ import fr25ColegioLua from '../assets/subclasses/fr25-colegio-lua.webp';
 import fr25DominioConhecimento from '../assets/subclasses/fr25-dominio-conhecimento.webp';
 import auDominioArcano from '../assets/subclasses/au-dominio-arcano.webp';
 import auArqueiroArcano from '../assets/subclasses/au-arqueiro-arcano.webp';
+import fr25Banneret from '../assets/subclasses/fr25-banneret.webp';
+import fr25JuramentoGeniosNobres from '../assets/subclasses/fr25-juramento-genios-nobres.webp';
+import fr25AndarilhoInverno from '../assets/subclasses/fr25-andarilho-inverno.webp';
+import fr25HerdeiroTres from '../assets/subclasses/fr25-herdeiro-tres.webp';
+import fr25FeiticariaFogoMagico from '../assets/subclasses/fr25-feiticaria-fogo-magico.webp';
+import fr25LaminaCantante from '../assets/subclasses/fr25-lamina-cantante.webp';
+import auGuerreiroArtesMisticas from '../assets/subclasses/au-guerreiro-artes-misticas.webp';
+import auPatronoVestigio from '../assets/subclasses/au-patrono-vestigio.webp';
+import auConjurador from '../assets/subclasses/au-conjurador.webp';
+import auEncantador from '../assets/subclasses/au-encantador.webp';
+import auNecromante from '../assets/subclasses/au-necromante.webp';
+import auTransmutador from '../assets/subclasses/au-transmutador.webp';
+import scagFuriosoBatalha from '../assets/subclasses/scag-furioso-batalha.webp';
+import xgeGuardiaoAncestral from '../assets/subclasses/xge-guardiao-ancestral.webp';
+import xgeArautoTempestade from '../assets/subclasses/xge-arauto-tempestade.webp';
+import tceCaminhoFera from '../assets/subclasses/tce-caminho-fera.webp';
+import tceMagiaSelvagem from '../assets/subclasses/tce-magia-selvagem.webp';
+import xgeColegioEspadas from '../assets/subclasses/xge-colegio-espadas.webp';
+import xgeColegioSussurros from '../assets/subclasses/xge-colegio-sussurros.webp';
+import tceColegioCriacao from '../assets/subclasses/tce-colegio-criacao.webp';
+import tceColegioEloquencia from '../assets/subclasses/tce-colegio-eloquencia.webp';
+import xgeDominioForja from '../assets/subclasses/xge-dominio-forja.webp';
+import xgeDominioSepultura from '../assets/subclasses/xge-dominio-sepultura.webp';
+import tceDominioOrdem from '../assets/subclasses/tce-dominio-ordem.webp';
+import tceDominioPaz from '../assets/subclasses/tce-dominio-paz.webp';
+import tceDominioCrepusculo from '../assets/subclasses/tce-dominio-crepusculo.webp';
+import xgeCirculoSonhos from '../assets/subclasses/xge-circulo-sonhos.webp';
+import xgeCirculoPastor from '../assets/subclasses/xge-circulo-pastor.webp';
+import tceCirculoEsporos from '../assets/subclasses/tce-circulo-esporos.webp';
+import tceCirculoFogoSelvagem from '../assets/subclasses/tce-circulo-fogo-selvagem.webp';
+import scagCavaleiroDragaoPurpura from '../assets/subclasses/scag-cavaleiro-dragao-purpura.webp';
+import xgeCavaleiro from '../assets/subclasses/xge-cavaleiro.webp';
+import xgeSamurai from '../assets/subclasses/xge-samurai.webp';
+import tceCavaleiroRunico from '../assets/subclasses/tce-cavaleiro-runico.webp';
+import scagLongaMorte from '../assets/subclasses/scag-longa-morte.webp';
+import xgeMestreBebado from '../assets/subclasses/xge-mestre-bebado.webp';
+import xgeKensei from '../assets/subclasses/xge-kensei.webp';
+import xgeAlmaSolar from '../assets/subclasses/xge-alma-solar.webp';
+import xgeJuramentoConquista from '../assets/subclasses/xge-juramento-conquista.webp';
 
 /**
  * Retratos editoriais das subclasses (WebP otimizado, 600×800, 3:4).
- * À medida que cada lote de artes for gerado, basta importar o arquivo
- * em `src/assets/subclasses/` e registrar aqui.
+ * Oficiais 2024/2025/2026: 69/69 (100%!) | Legadas (SCAG/XGE/TCE): 27/49.
  */
 export const SUBCLASS_ART: Record<string, string | undefined> = {
   'efa-alquimista': efaAlquimista,
@@ -119,6 +157,45 @@ export const SUBCLASS_ART: Record<string, string | undefined> = {
   'fr25-dominio-conhecimento': fr25DominioConhecimento,
   'au-dominio-arcano': auDominioArcano,
   'au-arqueiro-arcano': auArqueiroArcano,
+  'fr25-banneret': fr25Banneret,
+  'fr25-juramento-genios-nobres': fr25JuramentoGeniosNobres,
+  'fr25-andarilho-inverno': fr25AndarilhoInverno,
+  'fr25-herdeiro-tres': fr25HerdeiroTres,
+  'fr25-feiticaria-fogo-magico': fr25FeiticariaFogoMagico,
+  'fr25-lamina-cantante': fr25LaminaCantante,
+  'au-guerreiro-artes-misticas': auGuerreiroArtesMisticas,
+  'au-patrono-vestigio': auPatronoVestigio,
+  'au-conjurador': auConjurador,
+  'au-encantador': auEncantador,
+  'au-necromante': auNecromante,
+  'au-transmutador': auTransmutador,
+  'scag-furioso-batalha': scagFuriosoBatalha,
+  'xge-guardiao-ancestral': xgeGuardiaoAncestral,
+  'xge-arauto-tempestade': xgeArautoTempestade,
+  'tce-caminho-fera': tceCaminhoFera,
+  'tce-magia-selvagem': tceMagiaSelvagem,
+  'xge-colegio-espadas': xgeColegioEspadas,
+  'xge-colegio-sussurros': xgeColegioSussurros,
+  'tce-colegio-criacao': tceColegioCriacao,
+  'tce-colegio-eloquencia': tceColegioEloquencia,
+  'xge-dominio-forja': xgeDominioForja,
+  'xge-dominio-sepultura': xgeDominioSepultura,
+  'tce-dominio-ordem': tceDominioOrdem,
+  'tce-dominio-paz': tceDominioPaz,
+  'tce-dominio-crepusculo': tceDominioCrepusculo,
+  'xge-circulo-sonhos': xgeCirculoSonhos,
+  'xge-circulo-pastor': xgeCirculoPastor,
+  'tce-circulo-esporos': tceCirculoEsporos,
+  'tce-circulo-fogo-selvagem': tceCirculoFogoSelvagem,
+  'scag-cavaleiro-dragao-purpura': scagCavaleiroDragaoPurpura,
+  'xge-cavaleiro': xgeCavaleiro,
+  'xge-samurai': xgeSamurai,
+  'tce-cavaleiro-runico': tceCavaleiroRunico,
+  'scag-longa-morte': scagLongaMorte,
+  'xge-mestre-bebado': xgeMestreBebado,
+  'xge-kensei': xgeKensei,
+  'xge-alma-solar': xgeAlmaSolar,
+  'xge-juramento-conquista': xgeJuramentoConquista,
 };
 
 export function getSubclassArt(subclassId: string | undefined): string | undefined {
