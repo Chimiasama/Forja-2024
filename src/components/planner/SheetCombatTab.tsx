@@ -10,11 +10,13 @@ import {
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import {
+  formatDamageFormula,
   formatModifier,
   getConcentrationDc,
   getConditionRollModifiers,
-  rollDamageExpression,
+  rollWeaponDamageWithExtras,
 } from '../../rules/calculator';
+import { getEffectiveClassEntries } from '../../rules/multiclass';
 import { CharacterResource, getMartialArtsDieSides } from '../../rules/resources';
 import { applyEquipmentLoadout, unequipWeaponId } from '../../rules/economy';
 
@@ -477,6 +479,63 @@ export function SheetCombatTab({
           </div>
         )}
 
+        {/* Alternadores rápidos de modificadores de dano (todas as classes/espécies) */}
+        {(() => {
+          const combatToggles = liveResources.filter(
+            (r) => r.toggleKey && r.toggleKey !== 'forma-grande'
+          );
+          if (combatToggles.length === 0) return null;
+          return (
+            <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#EFEDE7] dark:border-[#232A37]">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-[#57534E] dark:text-[#94A3B8] mr-1">
+                Ativos no dano:
+              </span>
+              {combatToggles.map((res) => {
+                const key = res.toggleKey!;
+                const isOn = Boolean(character.activeToggles?.[key]);
+                const spent = character.resourceUses?.[res.id] ?? 0;
+                const avail = res.max > 0 ? Math.max(0, res.max - spent) : 0;
+                const lockedOut = !isOn && res.max > 0 && avail <= 0;
+                return (
+                  <button
+                    key={res.id}
+                    type="button"
+                    disabled={lockedOut}
+                    title={res.toggleEffectNote ?? res.note}
+                    onClick={() => {
+                      if (isOn) {
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          activeToggles: { ...(p.activeToggles ?? {}), [key]: false },
+                        }));
+                      } else {
+                        if (lockedOut) return;
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          activeToggles: { ...(p.activeToggles ?? {}), [key]: true },
+                          resourceUses:
+                            res.max > 0
+                              ? { ...(p.resourceUses ?? {}), [res.id]: spent + 1 }
+                              : p.resourceUses,
+                        }));
+                      }
+                    }}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isOn
+                        ? 'bg-[#166534] dark:bg-[#15803D] text-white border-transparent'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
+                    }`}
+                  >
+                    {isOn ? '✓ ' : ''}
+                    {res.toggleLabel ?? res.label}
+                    {res.max > 0 ? ` (${avail}/${res.max})` : ''}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
+
         {computed.weaponAttacks.length === 0 ? (
           <p className="text-xs text-[#57534E] dark:text-[#94A3B8] py-4">
             Nenhuma arma equipada. Clique em "Equipar armas" acima.
@@ -540,22 +599,34 @@ export function SheetCombatTab({
                     <button
                       type="button"
                       onClick={() =>
-                        onRoll(rollDamageExpression(`Dano: ${atk.weapon.name}`, atk.damageDice, atk.damageBonus))
+                        onRoll(
+                          rollWeaponDamageWithExtras(
+                            `Dano: ${atk.weapon.name}`,
+                            atk.damageDice,
+                            atk.damageBonus,
+                            atk.extraDamageDice,
+                            atk.damageType
+                          )
+                        )
                       }
                       className="px-2.5 py-1.5 rounded bg-[#FAF5F5] dark:bg-[#2A191B] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer tabular-nums"
                     >
-                      {atk.damageDice}
-                      {atk.damageBonus === 0
-                        ? ''
-                        : atk.damageBonus > 0
-                          ? `+${atk.damageBonus}`
-                          : atk.damageBonus}
+                      {formatDamageFormula(atk.damageDice, atk.damageBonus, atk.extraDamageDice)}
                     </button>
                     <button
                       type="button"
-                      title="Rolar dano de Acerto Crítico (dobra apenas os dados, não o modificador)"
+                      title="Rolar dano de Acerto Crítico (dobra todos os dados, não os bônus fixos)"
                       onClick={() =>
-                        onRoll(rollDamageExpression(`Dano: ${atk.weapon.name}`, atk.damageDice, atk.damageBonus, true))
+                        onRoll(
+                          rollWeaponDamageWithExtras(
+                            `Dano: ${atk.weapon.name}`,
+                            atk.damageDice,
+                            atk.damageBonus,
+                            atk.extraDamageDice,
+                            atk.damageType,
+                            true
+                          )
+                        )
                       }
                       className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1D21] cursor-pointer"
                     >
@@ -581,6 +652,27 @@ export function SheetCombatTab({
                   <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80]">
                     Fúria aplicada: +{atk.rageBonusApplied} no dano corpo a corpo.
                   </p>
+                )}
+                {atk.extraDamageDice && atk.extraDamageDice.length > 0 && (
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    {atk.extraDamageDice.map((ex) => {
+                      const flatPart =
+                        ex.flatBonus && ex.flatBonus !== 0
+                          ? `${ex.flatBonus > 0 ? '+' : ''}${ex.flatBonus}`
+                          : '';
+                      const diePart = ex.diceExpr ? `+${ex.diceExpr}` : '';
+                      return (
+                        <span
+                          key={ex.id}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#ECFDF5] dark:bg-[#0F2A1E] text-[#15803D] dark:text-[#4ADE80]"
+                        >
+                          {ex.label} ({diePart}
+                          {flatPart}
+                          {ex.damageType ? ` ${ex.damageType}` : ''})
+                        </span>
+                      );
+                    })}
+                  </div>
                 )}
                 {atk.isMastered && (
                   <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
@@ -619,6 +711,56 @@ export function SheetCombatTab({
                 ? '1d4'
                 : null;
           const shoveDc = 8 + computed.abilityModifiers.str + computed.proficiencyBonus;
+          const entries = getEffectiveClassEntries(character);
+          const rangerEntry = entries.find((e) => e.classId === 'guardiao');
+          const paladinEntry = entries.find((e) => e.classId === 'paladino');
+          const barbEntry = entries.find((e) => e.classId === 'barbaro');
+          const unarmedExtras = [
+            ...(character.activeToggles?.['marca-cacador']
+              ? [
+                  {
+                    label: 'Marca do Predador',
+                    diceExpr: (rangerEntry?.level ?? 0) >= 20 ? '1d10' : '1d6',
+                    damageType: 'Energético',
+                  },
+                ]
+              : []),
+            ...((paladinEntry?.level ?? 0) >= 11
+              ? [
+                  {
+                    label: 'Golpes Radiantes',
+                    diceExpr: '1d8',
+                    damageType: 'Radiante',
+                  },
+                ]
+              : []),
+            ...(character.activeToggles?.['furia'] &&
+            barbEntry &&
+            barbEntry.level >= 3 &&
+            barbEntry.subclassId === 'trilha-fanatico' &&
+            character.activeToggles?.['furia-divina']
+              ? [
+                  {
+                    label: 'Fúria Divina',
+                    diceExpr: '1d6',
+                    flatBonus: Math.floor(barbEntry.level / 2),
+                    damageType: 'Necrótico/Radiante',
+                  },
+                ]
+              : []),
+            ...(character.speciesId === 'aasimar' &&
+            character.level >= 3 &&
+            character.activeToggles?.['revelacao-celestial']
+              ? [
+                  {
+                    label: 'Revelação Celestial',
+                    diceExpr: '',
+                    flatBonus: computed.proficiencyBonus,
+                    damageType: 'Radiante/Necrótico',
+                  },
+                ]
+              : []),
+          ];
 
           return (
             <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -658,7 +800,25 @@ export function SheetCombatTab({
                   type="button"
                   onClick={() => {
                     if (unarmedDieExpr) {
-                      onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus));
+                      onRoll(
+                        rollWeaponDamageWithExtras(
+                          'Dano: Ataque Desarmado',
+                          unarmedDieExpr,
+                          unarmedDmgBonus,
+                          unarmedExtras,
+                          'Contundente'
+                        )
+                      );
+                    } else if (unarmedExtras.length > 0) {
+                      onRoll(
+                        rollWeaponDamageWithExtras(
+                          'Dano: Ataque Desarmado',
+                          '',
+                          1 + unarmedDmgBonus,
+                          unarmedExtras,
+                          'Contundente'
+                        )
+                      );
                     } else {
                       onRoll({
                         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -675,14 +835,25 @@ export function SheetCombatTab({
                   className="px-2.5 py-1.5 rounded bg-[#FAF5F5] dark:bg-[#2A191B] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer tabular-nums"
                 >
                   {unarmedDieExpr
-                    ? `${unarmedDieExpr}${unarmedDmgBonus === 0 ? '' : unarmedDmgBonus > 0 ? `+${unarmedDmgBonus}` : unarmedDmgBonus}`
-                    : `${Math.max(0, 1 + unarmedDmgBonus)} fixo`}
+                    ? formatDamageFormula(unarmedDieExpr, unarmedDmgBonus, unarmedExtras)
+                    : unarmedExtras.length > 0
+                      ? formatDamageFormula(`${Math.max(0, 1 + unarmedDmgBonus)}`, 0, unarmedExtras)
+                      : `${Math.max(0, 1 + unarmedDmgBonus)} fixo`}
                 </button>
                 {unarmedDieExpr && (
                   <button
                     type="button"
                     onClick={() =>
-                      onRoll(rollDamageExpression('Dano: Ataque Desarmado', unarmedDieExpr, unarmedDmgBonus, true))
+                      onRoll(
+                        rollWeaponDamageWithExtras(
+                          'Dano: Ataque Desarmado',
+                          unarmedDieExpr,
+                          unarmedDmgBonus,
+                          unarmedExtras,
+                          'Contundente',
+                          true
+                        )
+                      )
                     }
                     className="px-2 py-1.5 rounded border border-[#FECACA] dark:border-[#5C2428] bg-[#FEF2F2] dark:bg-[#2A1518] font-mono text-[10px] font-bold text-[#991B1B] dark:text-[#FCA5A5] cursor-pointer"
                   >

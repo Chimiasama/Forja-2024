@@ -558,6 +558,14 @@ export interface ValidationIssue {
   message: string;
 }
 
+export interface ExtraDamageDice {
+  id: string;
+  label: string;
+  diceExpr: string; // '' para bônus fixo puro (ex.: Revelação Celestial +BP)
+  flatBonus?: number; // ex.: floor(barbLvl / 2) em Fúria Divina ou BP em Aasimar
+  damageType?: string;
+}
+
 export interface ComputedWeaponAttack {
   weapon: Weapon;
   abilityUsed: AbilityKey;
@@ -572,6 +580,7 @@ export interface ComputedWeaponAttack {
   rageBonusApplied?: number;
   loadoutRole?: 'primary' | 'secondary';
   fightingStyleTags?: string[];
+  extraDamageDice?: ExtraDamageDice[];
 }
 
 export interface EquipmentLoadout {

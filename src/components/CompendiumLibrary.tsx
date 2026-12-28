@@ -300,7 +300,7 @@ export function ClassFullDetail({ cls, enabledSources = ALL_SOURCE_IDS }: ClassF
                   Nível {feat.level ?? 1}
                 </span>
               </div>
-              <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed min-w-0 break-words">
+              <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line min-w-0 break-words">
                 {feat.description}
               </p>
             </div>
@@ -478,7 +478,7 @@ export function ClassFullDetail({ cls, enabledSources = ALL_SOURCE_IDS }: ClassF
                     <span>{mm.name}</span>
                     <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
                   </div>
-                  <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{mm.description}</p>
+                  <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5 whitespace-pre-line">{mm.description}</p>
                 </div>
               ))}
             </div>
@@ -830,7 +830,7 @@ export function CompendiumLibrary({
                 )}
                 <div className="space-y-1.5 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
                   {sp.traits.map((t) => (
-                    <p key={t.id} className="text-[#57534E] dark:text-[#CBD5E1]">
+                    <p key={t.id} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">
                       <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{t.name}:</strong>{' '}
                       {t.description}
                     </p>
@@ -842,7 +842,7 @@ export function CompendiumLibrary({
                     {sp.lineages.map((l) => (
                       <div key={l.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
                         <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{l.name}</strong>
-                        <p className="text-[#57534E] dark:text-[#CBD5E1]">{l.description}</p>
+                        <p className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">{l.description}</p>
                         {l.spellsByLevel && (
                           <p className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
                             {l.spellsByLevel.map((sl) => `Nv.${sl.level}: ${sl.name}`).join(' · ')}

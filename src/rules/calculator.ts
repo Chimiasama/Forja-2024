@@ -67,6 +67,9 @@ export {
   getConditionRollModifiers,
   rollDice,
   rollDamageExpression,
+  rollWeaponDamageWithExtras,
+  formatDamageFormula,
+  type DamageExtraDieInput,
   type RollKind,
 } from './dice';
 
@@ -908,6 +911,37 @@ export function computeCharacter(character: Character): ComputedCharacter {
         ? 3
         : 2
     : 0;
+  const subclassOf = (id: string) => resolvedEntries.find((e) => e.cls.id === id)?.subclass?.id;
+  const toggles = character.activeToggles ?? {};
+
+  const rogueLvl = classLevelOf('ladino');
+  const paladinLvl = classLevelOf('paladino');
+  const clericLvl = classLevelOf('clerigo');
+  const druidLvl = classLevelOf('druida');
+  const isHuntersMarkActive = Boolean(toggles['marca-cacador']);
+  const isColossusActive =
+    rangerLvl >= 3 && subclassOf('guardiao') === 'cacador' && Boolean(toggles['assassino-colossos']);
+  const isDreadfulStrikesActive =
+    rangerLvl >= 3 &&
+    subclassOf('guardiao') === 'andarilho-feerico' &&
+    Boolean(toggles['golpes-terriveis']);
+  const isSneakAttackActive = rogueLvl >= 1 && Boolean(toggles['ataque-furtivo']);
+  const isFrenzyActive =
+    isRaging && barbLvl >= 3 && subclassOf('barbaro') === 'trilha-berserker' && Boolean(toggles['frenesi']);
+  const isDivineFuryActive =
+    isRaging &&
+    barbLvl >= 3 &&
+    subclassOf('barbaro') === 'trilha-fanatico' &&
+    Boolean(toggles['furia-divina']);
+  const isBrutalStrikeActive = barbLvl >= 9 && Boolean(toggles['golpe-brutal']);
+  const isDivineStrikeActive = clericLvl >= 7 && Boolean(toggles['golpe-divino']);
+  const isPrimalStrikeActive = druidLvl >= 7 && Boolean(toggles['ataque-primal']);
+  const hasRadiantStrikes = paladinLvl >= 11;
+  const isAasimarRevealActive =
+    character.speciesId === 'aasimar' &&
+    character.level >= 3 &&
+    Boolean(toggles['revelacao-celestial']);
+
   const masterySet = new Set(character.masteryWeaponIds);
   const allWeaponProfLabels = [
     ...(cls?.weaponProficiencies ?? []),
@@ -971,6 +1005,121 @@ export function computeCharacter(character: Character): ComputedCharacter {
       const isHeavy = weapon.properties.some((p) => p.toLowerCase().includes('pesada'));
       const heavyWeaponDisadvantage = isHeavy && (weapon.ranged ? abilities.dex < 13 : abilities.str < 13);
 
+      const extraDamageDice = [
+        ...(isHuntersMarkActive
+          ? [
+              {
+                id: 'marca-cacador',
+                label: 'Marca do Predador',
+                diceExpr: rangerLvl >= 20 ? '1d10' : '1d6',
+                damageType: 'Energético',
+              },
+            ]
+          : []),
+        ...(isColossusActive
+          ? [
+              {
+                id: 'assassino-colossos',
+                label: 'Assassino de Colossos',
+                diceExpr: '1d8',
+                damageType: weapon.damageType,
+              },
+            ]
+          : []),
+        ...(isDreadfulStrikesActive
+          ? [
+              {
+                id: 'golpes-terriveis',
+                label: 'Golpes Terríveis',
+                diceExpr: rangerLvl >= 11 ? '1d6' : '1d4',
+                damageType: 'Psíquico',
+              },
+            ]
+          : []),
+        ...(isSneakAttackActive && (weapon.finesse || weapon.ranged)
+          ? [
+              {
+                id: 'ataque-furtivo',
+                label: 'Ataque Furtivo',
+                diceExpr: `${Math.ceil(rogueLvl / 2)}d6`,
+                damageType: weapon.damageType,
+              },
+            ]
+          : []),
+        ...(isFrenzyActive && abilityUsed === 'str'
+          ? [
+              {
+                id: 'frenesi',
+                label: 'Frenesi',
+                diceExpr: `${rageDamageBonus}d6`,
+                damageType: weapon.damageType,
+              },
+            ]
+          : []),
+        ...(isDivineFuryActive
+          ? [
+              {
+                id: 'furia-divina',
+                label: 'Fúria Divina',
+                diceExpr: '1d6',
+                flatBonus: Math.floor(barbLvl / 2),
+                damageType: 'Necrótico/Radiante',
+              },
+            ]
+          : []),
+        ...(isBrutalStrikeActive && abilityUsed === 'str'
+          ? [
+              {
+                id: 'golpe-brutal',
+                label: 'Golpe Brutal',
+                diceExpr: '1d10',
+                damageType: weapon.damageType,
+              },
+            ]
+          : []),
+        ...(isDivineStrikeActive
+          ? [
+              {
+                id: 'golpe-divino',
+                label: 'Golpe Divino',
+                diceExpr: '1d8',
+                damageType: 'Radiante/Necrótico',
+              },
+            ]
+          : []),
+        ...(isPrimalStrikeActive
+          ? [
+              {
+                id: 'ataque-primal',
+                label: 'Ataque Primal',
+                diceExpr: druidLvl >= 15 ? '2d8' : '1d8',
+                damageType: 'Elemental',
+              },
+            ]
+          : []),
+        ...(hasRadiantStrikes && !weapon.ranged
+          ? [
+              {
+                id: 'golpes-radiantes',
+                label: 'Golpes Radiantes',
+                diceExpr: '1d8',
+                damageType: 'Radiante',
+              },
+            ]
+          : []),
+        ...(isAasimarRevealActive
+          ? [
+              {
+                id: 'revelacao-celestial',
+                label: 'Revelação Celestial',
+                diceExpr: '',
+                flatBonus: pb,
+                damageType: 'Radiante/Necrótico',
+              },
+            ]
+          : []),
+      ];
+
       return {
         weapon,
         abilityUsed,
@@ -985,6 +1134,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
         rageBonusApplied: rageBonusApplied > 0 ? rageBonusApplied : undefined,
         loadoutRole,
         fightingStyleTags: fightingStyleTags.length > 0 ? fightingStyleTags : undefined,
+        extraDamageDice: extraDamageDice.length > 0 ? extraDamageDice : undefined,
       };
     });
 

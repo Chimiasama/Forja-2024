@@ -383,7 +383,7 @@ export function WizardSpeciesStep({
                   {/* DESCRIÇÕES E TRAÇOS LOGO ABAIXO DAS ESCOLHAS */}
                   {selectedLineage && (
                     <div className="p-3.5 rounded-xl bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs min-w-0 break-words">
-                      <p className="text-[#1C1917] dark:text-[#E2E8F0] leading-relaxed">{selectedLineage.description}</p>
+                      <p className="text-[#1C1917] dark:text-[#E2E8F0] leading-relaxed whitespace-pre-line">{selectedLineage.description}</p>
                       {selectedLineage.lore && (
                         <p className="text-[#57534E] dark:text-[#94A3B8] italic">{selectedLineage.lore}</p>
                       )}
@@ -415,7 +415,7 @@ export function WizardSpeciesStep({
                           className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B] space-y-0.5"
                         >
                           <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">{tr.name}</p>
-                          <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">{tr.description}</p>
+                          <p className="text-[#57534E] dark:text-[#CBD5E1] leading-relaxed whitespace-pre-line">{tr.description}</p>
                         </div>
                       ))}
                     </div>

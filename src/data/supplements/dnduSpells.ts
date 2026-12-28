@@ -118,7 +118,7 @@ export const DNDU_SPELLS: Spell[] = [
     classIds: ['feiticeiro', 'mago'],
     summary: 'Raio ácido de 12d4 que explode em cone de 18 m atrás do alvo causando mais 12d4 de dano Ácido.',
     description:
-      'Você atinge uma criatura ou objeto visível dentro do alcance com um feixe espiralado de bílis ácida verde-amarelada que colide sobre o alvo e espirra além dele. Faça um ataque mágico à distância contra o alvo. Em caso de acerto, ele sofre 12d4 pontos de dano Ácido. Além disso, acertando ou errando, a explosão cria um cone de 18 m de jato ácido originado logo à frente do alvo, apontado para longe de você e incluindo o alvo na área. Cada criatura na área (incluindo o alvo) deve fazer uma salvaguarda de Destreza, sofrendo 12d4 pontos de dano Ácido em falha ou metade em sucesso.',
+      'Você atinge uma criatura ou objeto visível dentro do alcance com um feixe espiralado de bílis ácida verde-amarelada que colide sobre o alvo e espirra além dele. Faça um ataque mágico à distância contra o alvo. Em caso de acerto, ele sofre 12d4 pontos de dano Ácido.\n\nAlém disso, acertando ou errando, a explosão cria um cone de 18 m de jato ácido originado logo à frente do alvo, apontado para longe de você e incluindo o alvo na área. Cada criatura na área (incluindo o alvo) deve fazer uma salvaguarda de Destreza, sofrendo 12d4 pontos de dano Ácido em falha ou metade em sucesso.',
     higherLevels:
       'Quando você conjura esta magia usando um espaço de magia de 8º círculo ou superior, o dano Ácido (para ambas as partes) aumenta em 2d4 para cada círculo acima do 7º.',
   },
@@ -214,7 +214,7 @@ export const DNDU_SPELLS: Spell[] = [
     classIds: ['paladino', 'guardiao', 'bruxo', 'mago'],
     summary: 'Próximo golpe corpo a corpo causa +2d8 Elétrico e +3d6 Ígneo, derruba, impede Reação e incendeia.',
     description:
-      'Na próxima vez que você acertar uma criatura com um ataque corpo a corpo com arma durante a duração, um raio de relâmpago flamejante cai do céu e atinge o alvo no mesmo instante. O ataque causa 2d8 de dano Elétrico e 3d6 de dano Ígneo extras, e o alvo deve fazer uma salvaguarda de Constituição (Desvantagem se vestir armadura de metal). Em falha, fica Caído, não pode usar Reações até o início do seu próximo turno e pega fogo (1d10 de dano Ígneo no início de cada turno até alguém apagar com uma ação; o fogo continua mesmo após a magia terminar). Se você estiver ao ar livre em tempestade, o dano Elétrico aumenta em +1d8. Se o alvo já estiver em chamas, o dano Ígneo aumenta em +2d6.',
+      'Na próxima vez que você acertar uma criatura com um ataque corpo a corpo com arma durante a duração, um raio de relâmpago flamejante cai do céu e atinge o alvo no mesmo instante. O ataque causa 2d8 de dano Elétrico e 3d6 de dano Ígneo extras, e o alvo deve fazer uma salvaguarda de Constituição (Desvantagem se vestir armadura de metal). Em falha, fica Caído, não pode usar Reações até o início do seu próximo turno e pega fogo (1d10 de dano Ígneo no início de cada turno até alguém apagar com uma ação; o fogo continua mesmo após a magia terminar).\n\nSe você estiver ao ar livre em tempestade, o dano Elétrico aumenta em +1d8. Se o alvo já estiver em chamas, o dano Ígneo aumenta em +2d6.',
     higherLevels:
       'Quando você conjura esta magia usando um espaço de magia de 6º círculo ou superior, o dano Elétrico aumenta em 1d8 (ou 2d8 em tempestade) e o dano Ígneo aumenta em 1d6 (ou 2d6 se já estiver em chamas) para cada círculo acima do 5º.',
   },

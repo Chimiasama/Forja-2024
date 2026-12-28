@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { useBackHandler } from '../hooks/useBackButton';
 import { BookOpen, Dices, Plus, Shield, Swords, X } from 'lucide-react';
-import { Character, ComputedCharacter } from '../types/dnd2024';
+import {
+  Character,
+  ComputedCharacter,
+  ExtraDamageDice,
+} from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import {
+  formatDamageFormula,
   formatModifier,
   getConcentrationDc,
   getConditionRollModifiers,
@@ -28,7 +33,13 @@ interface CombatModeOverlayProps {
       situationalNote?: string;
     }
   ) => void;
-  onRollDamage: (label: string, expr: string, bonus: number) => void;
+  onRollDamage: (
+    label: string,
+    expr: string,
+    bonus: number,
+    extraDice?: ExtraDamageDice[],
+    baseDamageType?: string
+  ) => void;
   onToggleCondition: (condId: string) => void;
   onToggleSpellSlot: (circle: number, index: number) => void;
   onTogglePactSlot: (circle: number, index: number) => void;
@@ -540,53 +551,114 @@ export function CombatModeOverlay({
         {/* Ataques */}
         <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5">
           <h2 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">Ataques</h2>
-          <div className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
-            {computed.weaponAttacks.map((atk) => (
-              <div
-                key={atk.weapon.id}
-                className="py-2.5 flex flex-wrap items-center justify-between gap-2"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                    {atk.weapon.name}
-                    {atk.isMastered ? ` · ${atk.weapon.mastery}` : ''}
-                  </p>
-                  <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-                    {atk.damageDice}
-                    {atk.damageBonus >= 0 ? `+${atk.damageBonus}` : atk.damageBonus}{' '}
-                    {atk.damageType}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cond = getConditionRollModifiers(computed, 'attack', {
-                        heavyWeaponDisadvantage: atk.heavyWeaponDisadvantage,
-                      });
-                      onRollD20(`Ataque: ${atk.weapon.name}`, atk.attackBonus, cond);
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-mono text-xs font-bold cursor-pointer"
-                  >
-                    {formatModifier(atk.attackBonus)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onRollDamage(
-                        `Dano: ${atk.weapon.name}`,
-                        atk.damageDice,
-                        atk.damageBonus
-                      )
-                    }
-                    className="px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-semibold cursor-pointer"
-                  >
-                    {atk.damageDice}
-                    {atk.damageBonus !== 0 ? formatModifier(atk.damageBonus) : ''}
-                  </button>
-                </div>
+          {(() => {
+            const combatToggles = resources.filter(
+              (r) => r.toggleKey && r.toggleKey !== 'forma-grande'
+            );
+            if (combatToggles.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-[#EFEDE7] dark:border-[#232A37]">
+                {combatToggles.map((res) => {
+                  const key = res.toggleKey!;
+                  const isOn = Boolean(character.activeToggles?.[key]);
+                  const spent = character.resourceUses?.[res.id] ?? 0;
+                  const avail = res.max > 0 ? Math.max(0, res.max - spent) : 0;
+                  const lockedOut = !isOn && res.max > 0 && avail <= 0;
+                  return (
+                    <button
+                      key={res.id}
+                      type="button"
+                      disabled={lockedOut}
+                      onClick={() => {
+                        if (isOn) {
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            activeToggles: { ...(p.activeToggles ?? {}), [key]: false },
+                          }));
+                        } else if (!lockedOut) {
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            activeToggles: { ...(p.activeToggles ?? {}), [key]: true },
+                            resourceUses:
+                              res.max > 0
+                                ? { ...(p.resourceUses ?? {}), [res.id]: spent + 1 }
+                                : p.resourceUses,
+                          }));
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                        isOn
+                          ? 'bg-[#166534] dark:bg-[#15803D] text-white border-transparent'
+                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0]'
+                      }`}
+                    >
+                      {isOn ? '✓ ' : ''}
+                      {res.toggleLabel ?? res.label}
+                      {res.max > 0 ? ` (${avail}/${res.max})` : ''}
+                    </button>
+                  );
+                })}
               </div>
-            ))}
+            );
+          })()}
+          <div className="divide-y divide-[#EFEDE7] dark:divide-[#232A37]">
+            {computed.weaponAttacks.map((atk) => {
+              const dmgLabel = formatDamageFormula(
+                atk.damageDice,
+                atk.damageBonus,
+                atk.extraDamageDice
+              );
+              return (
+                <div
+                  key={atk.weapon.id}
+                  className="py-2.5 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      {atk.weapon.name}
+                      {atk.isMastered ? ` · ${atk.weapon.mastery}` : ''}
+                    </p>
+                    <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                      {dmgLabel} {atk.damageType}
+                    </p>
+                    {atk.extraDamageDice && atk.extraDamageDice.length > 0 && (
+                      <p className="text-[10px] text-[#15803D] dark:text-[#4ADE80] font-medium mt-0.5">
+                        Inclui: {atk.extraDamageDice.map((e) => e.label).join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const cond = getConditionRollModifiers(computed, 'attack', {
+                          heavyWeaponDisadvantage: atk.heavyWeaponDisadvantage,
+                        });
+                        onRollD20(`Ataque: ${atk.weapon.name}`, atk.attackBonus, cond);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-mono text-xs font-bold cursor-pointer"
+                    >
+                      {formatModifier(atk.attackBonus)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onRollDamage(
+                          `Dano: ${atk.weapon.name}`,
+                          atk.damageDice,
+                          atk.damageBonus,
+                          atk.extraDamageDice,
+                          atk.damageType
+                        )
+                      }
+                      className="px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-semibold cursor-pointer tabular-nums"
+                    >
+                      {dmgLabel}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
             {computed.weaponAttacks.length === 0 && (
               <p className="py-3 text-xs text-[#78716C] dark:text-[#64748B]">
                 Nenhuma arma equipada na aba Equipamento.

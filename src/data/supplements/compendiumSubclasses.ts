@@ -2089,7 +2089,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 10,
           name: 'Mestre Escriba',
           description:
-            'Sempre que terminar um Descanso Longo, você pode criar um Pergaminho Mágico ao tocar sua Pena do Mago em um papel ou pergaminho em branco e copiar para ele uma magia do seu Grimório Desperto. A magia escolhida deve ser de 1º ou 2º círculo e ter Tempo de Conjuração de 1 ação. Quando você conjurar a magia a partir desse pergaminho, ela é conjurada como se fosse de um círculo superior ao normal (2º para magias de 1º, 3º para magias de 2º). Somente você pode ler e usar esse pergaminho; ele se torna ilegível quando você terminar outro Descanso Longo.\n\nVocê também é adepto na confecção de Pergaminhos Mágicos: o custo em ouro e o tempo necessários para criar um Pergaminho Mágico são reduzidos pela metade.',
+            'Sempre que terminar um Descanso Longo, você pode criar um Pergaminho Mágico ao tocar sua Pena do Mago em um papel ou pergaminho em branco e copiar para ele uma magia do seu Grimório Desperto. A magia escolhida deve ser de 1º ou 2º círculo e ter Tempo de Conjuração de 1 ação.\n\nQuando você conjurar a magia a partir desse pergaminho, ela é conjurada como se fosse de um círculo superior ao normal (2º para magias de 1º, 3º para magias de 2º). Somente você pode ler e usar esse pergaminho; ele se torna ilegível quando você terminar outro Descanso Longo.\n\nVocê também é adepto na confecção de Pergaminhos Mágicos: o custo em ouro e o tempo necessários para criar um Pergaminho Mágico são reduzidos pela metade.',
         },
         {
           id: 'mag-oe-14',

@@ -716,7 +716,7 @@ export function WizardSpellsStep({
             <p className="text-sm leading-relaxed whitespace-pre-line">{detailSpell.description}</p>
 
             {detailSpell.higherLevels && (
-              <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] whitespace-pre-line">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
                   Usando um Espaço de Magia de Círculo Superior:
                 </strong>{' '}

@@ -455,7 +455,7 @@ function CreatureStatBlockCard({ creature }: { creature: CreatureStatBlock }) {
           </h3>
           <div className="space-y-2 text-xs leading-relaxed">
             {creature.traits.map((t) => (
-              <p key={t.name} className="text-[#57534E] dark:text-[#CBD5E1]">
+              <p key={t.name} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{t.name}.</strong>{' '}
                 {t.description}
               </p>
@@ -471,7 +471,7 @@ function CreatureStatBlockCard({ creature }: { creature: CreatureStatBlock }) {
         </h3>
         <div className="space-y-2 text-xs leading-relaxed">
           {creature.actions.map((a) => (
-            <p key={a.name} className="text-[#57534E] dark:text-[#CBD5E1]">
+            <p key={a.name} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line">
               <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{a.name}.</strong>{' '}
               {a.description}
             </p>
@@ -487,7 +487,7 @@ function CreatureStatBlockCard({ creature }: { creature: CreatureStatBlock }) {
           </h3>
           <div className="space-y-2 text-xs leading-relaxed">
             {creature.bonusActions.map((a) => (
-              <p key={a.name} className="text-[#57534E] dark:text-[#CBD5E1]">
+              <p key={a.name} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{a.name}.</strong>{' '}
                 {a.description}
               </p>
@@ -504,7 +504,7 @@ function CreatureStatBlockCard({ creature }: { creature: CreatureStatBlock }) {
           </h3>
           <div className="space-y-2 text-xs leading-relaxed">
             {creature.reactions.map((r) => (
-              <p key={r.name} className="text-[#57534E] dark:text-[#CBD5E1]">
+              <p key={r.name} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line">
                 <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{r.name}.</strong>{' '}
                 {r.description}
               </p>

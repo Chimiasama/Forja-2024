@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Backpack,
@@ -47,6 +47,7 @@ import {
   resolveEffectiveRollMode,
   rollDamageExpression,
   rollDice,
+  rollWeaponDamageWithExtras,
   sanitizeCharacterAfterChange,
 } from '../rules/calculator';
 import { getFeatGrantProgress, getFeatGrantSpec } from '../rules/proficiencies';
@@ -183,6 +184,8 @@ export function PlannerWorkspace({
   const [showAllLevels, setShowAllLevels] = useState(true);
   const [picker, setPicker] = useState<ActivePicker>(null);
   const [abilityModalOpen, setAbilityModalOpen] = useState(false);
+  const [draftAsiIncreases, setDraftAsiIncreases] = useState<[AbilityKey, AbilityKey]>(['str', 'str']);
+  const [draftFeatAbilities, setDraftFeatAbilities] = useState<Record<string, AbilityKey>>({});
   const [levelUpModalOpen, setLevelUpModalOpen] = useState(false);
   const [confirmLevelDownOpen, setConfirmLevelDownOpen] = useState(false);
   const [hpModalOpen, setHpModalOpen] = useState(false);
@@ -281,8 +284,19 @@ export function PlannerWorkspace({
       if (initialIssueId.startsWith('feat-grant-') || initialIssueId.startsWith('feat-grants-')) {
         setPicker({ kind: 'feat_grants', slotId });
       } else {
-        setTab('talentos');
-        setMobileShowPlanner(false);
+        const slot = computeCharacter(character).requiredFeatSlots.find((s) => s.slotId === slotId);
+        if (slot) {
+          setPicker({
+            kind: 'feat_slot',
+            slotId: slot.slotId,
+            sourceLabel: slot.sourceLabel,
+            levelAcquired: slot.levelAcquired,
+            allowedCategories: slot.allowedCategories,
+          });
+        } else {
+          setTab('talentos');
+          setMobileShowPlanner(false);
+        }
       }
     } else {
       setMobileShowPlanner(true);
@@ -388,7 +402,7 @@ export function PlannerWorkspace({
       const slotId = issueId.replace('feat-grant-', '');
       setPicker({ kind: 'feat_grants', slotId });
     } else if (issueId.startsWith('feat-')) {
-      const slotId = issueId.slice('feat-'.length);
+      const slotId = issueId.replace(/^feat-(?:prereq-)?/, '');
       const slot = featSlots.find((s) => s.slotId === slotId);
       if (slot) {
         setPicker({
@@ -744,7 +758,11 @@ export function PlannerWorkspace({
     }
 
     if (res.rollDiceCount && res.rollDieSides) {
-      if (res.max > 0 && avail <= 0) return;
+      const consumesUse =
+        res.max > 0 &&
+        res.actionConsumesUse !== false &&
+        !(res.toggleKey && res.actionKind === 'roll_dmg');
+      if (consumesUse && avail <= 0) return;
       const r = rollDice(res.label, res.rollDiceCount, res.rollDieSides, res.rollModifier ?? 0, 'normal');
       onRoll(r);
       if (res.actionKind === 'heal_roll') {
@@ -752,7 +770,7 @@ export function PlannerWorkspace({
         applyHpChange(healed);
         setRestNotice(`${res.label}: +${healed} PV restaurados.`);
       }
-      if (res.max > 0) {
+      if (consumesUse) {
         adjustResourceUse(res.id, res.max, 1);
       }
     }
@@ -882,6 +900,26 @@ export function PlannerWorkspace({
     );
   };
 
+  // Sincroniza o rascunho de atributos (ASI / meio-talentos) sempre que um slot de talento é aberto
+  useEffect(() => {
+    if (picker?.kind !== 'feat_slot') return;
+    const current = character.featSelections.find((f) => f.slotId === picker.slotId);
+    if (current?.isAsi && current.asiIncreases && current.asiIncreases.length >= 2) {
+      setDraftAsiIncreases([current.asiIncreases[0], current.asiIncreases[1]]);
+    } else {
+      // Escolhe por padrão o primeiro atributo abaixo de 20
+      const firstOpen =
+        ABILITY_ORDER.find((ab) => (computed.abilities[ab] ?? 10) < 20) ?? 'str';
+      setDraftAsiIncreases([firstOpen, firstOpen]);
+    }
+    const nextFeatAbilities: Record<string, AbilityKey> = {};
+    if (current && !current.isAsi && current.featId && current.chosenAbility) {
+      nextFeatAbilities[current.featId] = current.chosenAbility;
+    }
+    setDraftFeatAbilities(nextFeatAbilities);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [picker?.kind, picker?.kind === 'feat_slot' ? picker.slotId : null]);
+
   // Configuração dinâmica do ChoiceModal estilo Pathbuilder 2e
   const modalConfig = useMemo<{
     title: string;
@@ -891,9 +929,12 @@ export function PlannerWorkspace({
     multiSelect?: boolean;
     maxSelect?: number;
     showEligibilityFilter?: boolean;
+    allowClear?: boolean;
     hidePreview?: boolean;
     readOnly?: boolean;
     readOnlyMessage?: string;
+    renderExpandedContent?: (item: ChoiceOptionItem, isSelected: boolean) => ReactNode;
+    canConfirm?: (ids: string[]) => boolean;
     onConfirm: (ids: string[]) => void;
   } | null>(() => {
     if (!picker) return null;
@@ -1340,6 +1381,23 @@ export function PlannerWorkspace({
         const current = character.featSelections.find((f) => f.slotId === picker.slotId);
         const allowAsi =
           picker.slotId.startsWith('class-asi-') || picker.slotId.includes('-asi-');
+
+        // Atributos base sem o aumento deste próprio slot (para prévia antes -> depois exata)
+        const baseWithoutThisSlot: Record<AbilityKey, number> = { ...computed.abilities };
+        if (current?.isAsi && current.asiIncreases) {
+          for (const ab of current.asiIncreases) {
+            baseWithoutThisSlot[ab] = Math.max(1, (baseWithoutThisSlot[ab] ?? 10) - 1);
+          }
+        } else if (current && !current.isAsi && current.featId && current.chosenAbility) {
+          const prevFeat = COMPENDIUM.feats.find((f) => f.id === current.featId);
+          if (prevFeat?.abilityBonusOptions?.length) {
+            baseWithoutThisSlot[current.chosenAbility] = Math.max(
+              1,
+              (baseWithoutThisSlot[current.chosenAbility] ?? 10) - (prevFeat.abilityBonusAmount ?? 1)
+            );
+          }
+        }
+
         const featItems: ChoiceOptionItem[] = COMPENDIUM.feats
           .filter((f) => picker.allowedCategories.includes(f.category))
           .map((f) => {
@@ -1355,6 +1413,7 @@ export function PlannerWorkspace({
               title: f.name,
               source: f.source,
               subtitle: `${f.category}${f.prerequisiteText ? ` · ${f.prerequisiteText}` : ''}`,
+              previewSummary: f.summary,
               description: f.summary,
               bullets: f.benefits,
               eligible: elig.eligible,
@@ -1364,41 +1423,240 @@ export function PlannerWorkspace({
           });
 
         if (allowAsi) {
-          const scoreSummary = ABILITY_ORDER.map(
-            (ab) => `${ABILITY_LABELS[ab].short} ${computed.abilities[ab]} (${formatModifier(computed.abilityModifiers[ab])})`
-          ).join(' · ');
           featItems.unshift({
             id: '__asi__',
             title: 'Aumento no Valor de Atributo (+2 / +1+1)',
             subtitle: 'Melhoria direta (máximo 20)',
+            previewSummary:
+              'Distribua +2 pontos em um atributo ou +1 em dois atributos diferentes (máximo 20).',
             metaRight: '+2 pts',
-            description: `Atributos atuais: ${scoreSummary}. Distribua +2 em um atributo ou +1 em dois atributos após confirmar.`,
+            description:
+              'Distribua +2 pontos em um único atributo ou +1 em dois atributos diferentes (nenhum atributo pode ultrapassar 20). Escolha abaixo como deseja aplicar:',
             eligible: true,
           });
         }
+
+        const isAsiValid = (pair: [AbilityKey, AbilityKey]) => {
+          const [a, b] = pair;
+          if (a === b) return (baseWithoutThisSlot[a] ?? 10) + 2 <= 20;
+          return (baseWithoutThisSlot[a] ?? 10) + 1 <= 20 && (baseWithoutThisSlot[b] ?? 10) + 1 <= 20;
+        };
+
+        const isSameMode = draftAsiIncreases[0] === draftAsiIncreases[1];
 
         return {
           title: picker.sourceLabel,
           subtitle: `Categorias permitidas: ${picker.allowedCategories.join(', ')}`,
           selectedIds: current?.isAsi ? ['__asi__'] : current?.featId ? [current.featId] : [],
           showEligibilityFilter: true,
+          allowClear: true,
           items: featItems,
+          canConfirm: (ids) => {
+            const id = ids[0];
+            if (!id) return false;
+            if (id === '__asi__') return isAsiValid(draftAsiIncreases);
+            const feat = COMPENDIUM.feats.find((f) => f.id === id);
+            if (!feat) return false;
+            return isFeatEligible(
+              feat,
+              character,
+              computed.abilities,
+              cls,
+              allResolvedClassEntries
+            ).eligible;
+          },
+          renderExpandedContent: (item) => {
+            if (item.id === '__asi__') {
+              return (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const first =
+                          ABILITY_ORDER.find((ab) => baseWithoutThisSlot[ab] + 2 <= 20) ??
+                          draftAsiIncreases[0];
+                        setDraftAsiIncreases([first, first]);
+                      }}
+                      className={`px-2.5 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
+                        isSameMode
+                          ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#9B2C2C]'
+                      }`}
+                    >
+                      +2 em um atributo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const openTwo = ABILITY_ORDER.filter((ab) => baseWithoutThisSlot[ab] + 1 <= 20);
+                        const a = openTwo[0] ?? 'str';
+                        const b = openTwo[1] ?? a;
+                        setDraftAsiIncreases([a, b]);
+                      }}
+                      className={`px-2.5 py-1 rounded-md border font-medium cursor-pointer transition-colors ${
+                        !isSameMode
+                          ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:border-[#9B2C2C]'
+                      }`}
+                    >
+                      +1 em dois atributos
+                    </button>
+                  </div>
+
+                  {isSameMode ? (
+                    <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                      {ABILITY_ORDER.map((ab) => {
+                        const base = baseWithoutThisSlot[ab] ?? 10;
+                        const canAdd2 = base + 2 <= 20;
+                        const active = draftAsiIncreases[0] === ab && draftAsiIncreases[1] === ab;
+                        return (
+                          <button
+                            key={ab}
+                            type="button"
+                            disabled={!canAdd2}
+                            onClick={() => setDraftAsiIncreases([ab, ab])}
+                            className={`px-2 py-2 rounded-lg border text-center transition-colors ${
+                              active
+                                ? 'bg-[#F9F0F0] dark:bg-[#2A191B] border-[#7F1D1D] dark:border-[#DC4C46] text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer'
+                                : canAdd2
+                                  ? 'border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] hover:border-[#9B2C2C] cursor-pointer'
+                                  : 'border-[#E5E2DA] dark:border-[#232A37] opacity-40 cursor-not-allowed'
+                            }`}
+                          >
+                            <span className="block text-[10px] font-bold">{ABILITY_LABELS[ab].short}</span>
+                            <span className="block font-mono text-[11px] mt-0.5 tabular-nums">
+                              {base} → {Math.min(20, base + 2)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      {[0, 1].map((idx) => (
+                        <label key={idx} className="space-y-1 block">
+                          <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8]">
+                            {idx + 1}º atributo (+1)
+                          </span>
+                          <select
+                            value={draftAsiIncreases[idx]}
+                            onChange={(e) => {
+                              const next: [AbilityKey, AbilityKey] = [
+                                draftAsiIncreases[0],
+                                draftAsiIncreases[1],
+                              ];
+                              next[idx] = e.target.value as AbilityKey;
+                              setDraftAsiIncreases(next);
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[#1C1917] dark:text-[#F1F5F9]"
+                          >
+                            {ABILITY_ORDER.map((ab) => {
+                              const base = baseWithoutThisSlot[ab] ?? 10;
+                              const otherAb = draftAsiIncreases[idx === 0 ? 1 : 0];
+                              const extra = otherAb === ab ? 2 : 1;
+                              const disabled = base + extra > 20;
+                              return (
+                                <option key={ab} value={ab} disabled={disabled}>
+                                  {ABILITY_LABELS[ab].full} ({base} → {Math.min(20, base + extra)})
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+
+                  {!isAsiValid(draftAsiIncreases) && (
+                    <p className="text-[11px] font-medium text-[#9A3412] dark:text-[#FBBF24]">
+                      Escolha atributos que não ultrapassem o máximo de 20.
+                    </p>
+                  )}
+                </div>
+              );
+            }
+
+            const feat = COMPENDIUM.feats.find((f) => f.id === item.id);
+            if (!feat?.abilityBonusOptions || feat.abilityBonusOptions.length === 0) return null;
+            const bonus = feat.abilityBonusAmount ?? 1;
+            const selectedAb =
+              draftFeatAbilities[feat.id] ??
+              (current && !current.isAsi && current.featId === feat.id
+                ? current.chosenAbility
+                : undefined) ??
+              feat.abilityBonusOptions[0];
+
+            return (
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Escolha o atributo para receber +{bonus}:
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {feat.abilityBonusOptions.map((ab) => {
+                    const base = baseWithoutThisSlot[ab] ?? 10;
+                    const active = selectedAb === ab;
+                    return (
+                      <button
+                        key={ab}
+                        type="button"
+                        onClick={() =>
+                          setDraftFeatAbilities((prev) => ({ ...prev, [feat.id]: ab }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#7F1D1D] dark:bg-[#B8322E] text-white border-transparent'
+                            : 'border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-[#1C1917] dark:text-[#CBD5E1] hover:border-[#9B2C2C]'
+                        }`}
+                      >
+                        +{bonus} {ABILITY_LABELS[ab].short}{' '}
+                        <span className="font-mono opacity-80">
+                          ({base}→{Math.min(20, base + bonus)})
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          },
           onConfirm: ([id]) => {
+            if (!id) {
+              applySanitizedUpdate((p) => ({
+                ...p,
+                featSelections: p.featSelections.filter((f) => f.slotId !== picker.slotId),
+              }));
+              return;
+            }
+            if (id !== '__asi__') {
+              const feat = COMPENDIUM.feats.find((f) => f.id === id);
+              if (
+                !feat ||
+                !isFeatEligible(feat, character, computed.abilities, cls, allResolvedClassEntries)
+                  .eligible
+              ) {
+                return;
+              }
+            }
             applySanitizedUpdate((p) => {
               const others = p.featSelections.filter((f) => f.slotId !== picker.slotId);
+              const built = buildFeatSelectionForSlot(
+                picker.slotId,
+                picker.sourceLabel,
+                picker.levelAcquired,
+                picker.allowedCategories,
+                id,
+                current
+              );
+              const finalSel =
+                id === '__asi__'
+                  ? { ...built, asiIncreases: [draftAsiIncreases[0], draftAsiIncreases[1]] as AbilityKey[] }
+                  : draftFeatAbilities[id]
+                    ? { ...built, chosenAbility: draftFeatAbilities[id] }
+                    : built;
               return {
                 ...p,
-                featSelections: [
-                  ...others,
-                  buildFeatSelectionForSlot(
-                    picker.slotId,
-                    picker.sourceLabel,
-                    picker.levelAcquired,
-                    picker.allowedCategories,
-                    id,
-                    current
-                  ),
-                ],
+                featSelections: [...others, finalSel],
               };
             });
             // Se o talento escolhido requer escolhas de perícias/ferramentas/especialização, abre o seletor imediatamente
@@ -1478,7 +1736,18 @@ export function PlannerWorkspace({
             })),
         };
     }
-  }, [picker, character, species, background, cls, computed, onUpdateCharacter]);
+  }, [
+    picker,
+    character,
+    species,
+    background,
+    cls,
+    computed,
+    onUpdateCharacter,
+    draftAsiIncreases,
+    draftFeatAbilities,
+    allResolvedClassEntries,
+  ]);
 
   const getFeatSlotLabel = (slotId: string) => {
     const sel = character.featSelections.find((f) => f.slotId === slotId);
@@ -2313,6 +2582,7 @@ export function PlannerWorkspace({
           multiSelect={modalConfig.multiSelect}
           maxSelect={modalConfig.maxSelect}
           showEligibilityFilter={modalConfig.showEligibilityFilter}
+          allowClear={modalConfig.allowClear}
           hidePreview={modalConfig.hidePreview}
           readOnly={modalConfig.readOnly ?? (picker !== null && 'readOnly' in picker && Boolean(picker.readOnly))}
           readOnlyMessage={
@@ -2321,6 +2591,8 @@ export function PlannerWorkspace({
               ? `Modo consulta: disponível apenas ao atingir o nível ${picker.lockLevel}. Suba de nível para escolher.`
               : undefined)
           }
+          renderExpandedContent={modalConfig.renderExpandedContent}
+          canConfirm={modalConfig.canConfirm}
           onClose={() => {
             if (!queueJustConfirmedRef.current && levelUpQueueActive) {
               setLevelUpQueueActive(false);
@@ -2515,7 +2787,13 @@ export function PlannerWorkspace({
         onClose={() => setCombatModeOpen(false)}
         onUpdateCharacter={onUpdateCharacter}
         onRollD20={rollD20WithRules}
-        onRollDamage={(label, expr, bonus) => onRoll(rollDamageExpression(label, expr, bonus))}
+        onRollDamage={(label, expr, bonus, extraDice, baseDamageType) =>
+          onRoll(
+            extraDice && extraDice.length > 0
+              ? rollWeaponDamageWithExtras(label, expr, bonus, extraDice, baseDamageType)
+              : rollDamageExpression(label, expr, bonus)
+          )
+        }
         onToggleCondition={toggleCondition}
         onToggleSpellSlot={toggleSpellSlot}
         onTogglePactSlot={togglePactSpellSlot}

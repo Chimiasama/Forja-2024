@@ -71,7 +71,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Disparo Arcano',
           level: 3,
           description:
-            'Você aprende a liberar efeitos mágicos especiais com seus disparos. Opções de Disparo Arcano: você aprende duas opções de Disparo Arcano à sua escolha dentre a lista desta subclasse. Você aprende uma opção adicional ao atingir os níveis de Guerreiro 7, 10, 15 e 18. Sempre que aprender uma nova opção, pode substituir uma opção que já conhece por outra. Usando o Disparo Arcano: uma vez por turno, ao fazer um ataque à distância usando uma arma com a propriedade Munição, você pode aplicar uma de suas opções de Disparo Arcano a esse ataque. Você decide usar a opção ao acertar uma criatura e causar dano a ela, salvo quando a opção não envolver jogada de ataque. Você pode usar esta característica um número de vezes igual ao seu modificador de Inteligência (mínimo de uma vez) e recupera todos os usos gastos ao terminar um Descanso Curto ou Longo. Dado de Disparo Arcano: as opções se referem ao seu Dado de Disparo Arcano, que é um d6. Ele se torna d8 no nível 10, d10 no nível 15 e d12 no nível 18. Salvaguardas: se uma opção exigir salvaguarda, a CD é igual a 8 + seu modificador de Inteligência + seu Bônus de Proficiência.',
+            'Você aprende a liberar efeitos mágicos especiais com seus disparos. Opções de Disparo Arcano: você aprende duas opções de Disparo Arcano à sua escolha dentre a lista desta subclasse. Você aprende uma opção adicional ao atingir os níveis de Guerreiro 7, 10, 15 e 18. Sempre que aprender uma nova opção, pode substituir uma opção que já conhece por outra. Usando o Disparo Arcano: uma vez por turno, ao fazer um ataque à distância usando uma arma com a propriedade Munição, você pode aplicar uma de suas opções de Disparo Arcano a esse ataque. Você decide usar a opção ao acertar uma criatura e causar dano a ela, salvo quando a opção não envolver jogada de ataque.\n\nVocê pode usar esta característica um número de vezes igual ao seu modificador de Inteligência (mínimo de uma vez) e recupera todos os usos gastos ao terminar um Descanso Curto ou Longo. Dado de Disparo Arcano: as opções se referem ao seu Dado de Disparo Arcano, que é um d6. Ele se torna d8 no nível 10, d10 no nível 15 e d12 no nível 18. Salvaguardas: se uma opção exigir salvaguarda, a CD é igual a 8 + seu modificador de Inteligência + seu Bônus de Proficiência.',
         },
         {
           id: 'au-aa-opcoes-disparo',
@@ -177,7 +177,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Companheiro Vestígio',
           level: 3,
           description:
-            'O vestígio se manifesta extraindo força do seu pacto. Ele usa o bloco de estatísticas do Companheiro Vestígio e é Celestial, Ínfero ou Morto-Vivo (escolha ao receber esta característica; pode mudar forma e tipo após cada Descanso Longo). Você define sua aparência sobrenatural. Ele é Amigável a você e seus aliados e desaparece se você morrer. Em combate, age durante seu turno: move-se e usa Reação por conta própria, mas só realiza a ação Esquivar a menos que você use uma Ação Bônus para comandá-lo (ou sacrifique um ataque na ação Atacar para comandá-lo a usar Golpe do Vestígio). Se você estiver Incapacitado, ele age por conta própria. Quando cai a 0 PV, desaparece; você pode gastar 1 minuto realizando uma cerimônia mágica para manifestá-lo novamente com PV máximos a até 1,5 m de você. Como ação Mágica, pode dispensá-lo temporariamente para uma dimensão de bolso ou trazê-lo de volta a até 9 m.',
+            'O vestígio se manifesta extraindo força do seu pacto. Ele usa o bloco de estatísticas do Companheiro Vestígio e é Celestial, Ínfero ou Morto-Vivo (escolha ao receber esta característica; pode mudar forma e tipo após cada Descanso Longo). Você define sua aparência sobrenatural. Ele é Amigável a você e seus aliados e desaparece se você morrer. Em combate, age durante seu turno: move-se e usa Reação por conta própria, mas só realiza a ação Esquivar a menos que você use uma Ação Bônus para comandá-lo (ou sacrifique um ataque na ação Atacar para comandá-lo a usar Golpe do Vestígio).\n\nSe você estiver Incapacitado, ele age por conta própria. Quando cai a 0 PV, desaparece; você pode gastar 1 minuto realizando uma cerimônia mágica para manifestá-lo novamente com PV máximos a até 1,5 m de você. Como ação Mágica, pode dispensá-lo temporariamente para uma dimensão de bolso ou trazê-lo de volta a até 9 m.',
         },
         {
           id: 'au-pv-bloco-companheiro',
@@ -265,7 +265,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Invocações Fragmentadas',
           level: 14,
           description:
-            'Ao usar um espaço de magia para conjurar uma magia de Invocação que invoca um espírito cujo bloco de estatísticas consta na descrição da magia (como Invocar Aberração), você pode modificar a magia para invocar duas criaturas em vez de uma. Cada criatura é do mesmo tipo, usa o bloco e as regras da magia e surge em um espaço desocupado diferente dentro do alcance, mas os PV máximos e atuais das criaturas invocadas são reduzidos pela metade. Se você perder a Concentração, ambas desaparecem. Depois de usar esta característica, precisa terminar um Descanso Longo para usá-la novamente, ou gastar um espaço de magia de 5º círculo ou superior (sem ação) para restaurar o uso.',
+            'Ao usar um espaço de magia para conjurar uma magia de Invocação que invoca um espírito cujo bloco de estatísticas consta na descrição da magia (como Invocar Aberração), você pode modificar a magia para invocar duas criaturas em vez de uma. Cada criatura é do mesmo tipo, usa o bloco e as regras da magia e surge em um espaço desocupado diferente dentro do alcance, mas os PV máximos e atuais das criaturas invocadas são reduzidos pela metade.\n\nSe você perder a Concentração, ambas desaparecem. Depois de usar esta característica, precisa terminar um Descanso Longo para usá-la novamente, ou gastar um espaço de magia de 5º círculo ou superior (sem ação) para restaurar o uso.',
         },
       ],
     },
@@ -316,7 +316,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Alterar Memórias',
           level: 14,
           description:
-            'Quando você conjura uma magia de Encantamento que impõe a condição Enfeitiçado usando um espaço de magia, pode escolher uma criatura afetada pela magia: ela permanece inconsciente de que foi Enfeitiçada por você. Além disso, uma vez antes de a magia terminar, você pode usar uma ação Mágica para forçar essa criatura a fazer uma salvaguarda de Inteligência contra sua CD de magia. Em caso de falha, ela perde um número de horas de memória igual a 1 + seu modificador de Inteligência (mínimo de 1 hora, limitado à duração da magia).',
+            'Quando você conjura uma magia de Encantamento que impõe a condição Enfeitiçado usando um espaço de magia, pode escolher uma criatura afetada pela magia: ela permanece inconsciente de que foi Enfeitiçada por você.\n\nAlém disso, uma vez antes de a magia terminar, você pode usar uma ação Mágica para forçar essa criatura a fazer uma salvaguarda de Inteligência contra sua CD de magia. Em caso de falha, ela perde um número de horas de memória igual a 1 + seu modificador de Inteligência (mínimo de 1 hora, limitado à duração da magia).',
         },
       ],
     },
@@ -339,7 +339,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Grimório da Necromancia',
           level: 3,
           description:
-            'Você recebe os seguintes benefícios. Resistência Necrótica: você tem Resistência a dano Necrótico. Familiar Morto-Vivo: a magia Encontrar Familiar aparece em seu grimório; ao conjurá-la, pode escolher uma forma normal (opcionalmente com tipo Morto-Vivo) ou Esqueleto ou Zumbi. Além disso, ao realizar a ação Atacar, pode abrir mão de um dos seus ataques para permitir que seu familiar faça um ataque com sua Reação. Vitalidade Morta-Viva: ao conjurar uma magia de Necromancia com um espaço de magia, escolha um Morto-Vivo visível a até 18 m para recuperar PV iguais ao círculo do espaço gasto mais seu nível de Mago.',
+            'Você recebe os seguintes benefícios. Resistência Necrótica: você tem Resistência a dano Necrótico. Familiar Morto-Vivo: a magia Encontrar Familiar aparece em seu grimório; ao conjurá-la, pode escolher uma forma normal (opcionalmente com tipo Morto-Vivo) ou Esqueleto ou Zumbi.\n\nAlém disso, ao realizar a ação Atacar, pode abrir mão de um dos seus ataques para permitir que seu familiar faça um ataque com sua Reação. Vitalidade Morta-Viva: ao conjurar uma magia de Necromancia com um espaço de magia, escolha um Morto-Vivo visível a até 18 m para recuperar PV iguais ao círculo do espaço gasto mais seu nível de Mago.',
         },
         {
           id: 'au-nec-poder-sepultura',
@@ -353,7 +353,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Lacaios Mortos-Vivos',
           level: 6,
           description:
-            'Você sempre tem Animar Mortos preparada e pode conjurá-la sem gastar espaço de magia (1×/Descanso Longo). Sempre que começar a conjurá-la, pode aumentar o círculo efetivo da magia em 1. Além disso, enquanto segura seu grimório: Fortitude Morta-Viva: sempre que conjurar uma magia de Necromancia que crie ou invoque um Morto-Vivo, os PV máximos e atuais dele aumentam em seu modificador de Inteligência mais metade do seu nível de Mago (arredondado para baixo). Golpe Definhante: sempre que um Morto-Vivo sob seu controle a até 18 m acertar um ataque, ele causa dano Necrótico adicional igual ao seu modificador de Inteligência (mínimo 1).',
+            'Você sempre tem Animar Mortos preparada e pode conjurá-la sem gastar espaço de magia (1×/Descanso Longo). Sempre que começar a conjurá-la, pode aumentar o círculo efetivo da magia em 1.\n\nAlém disso, enquanto segura seu grimório: Fortitude Morta-Viva: sempre que conjurar uma magia de Necromancia que crie ou invoque um Morto-Vivo, os PV máximos e atuais dele aumentam em seu modificador de Inteligência mais metade do seu nível de Mago (arredondado para baixo). Golpe Definhante: sempre que um Morto-Vivo sob seu controle a até 18 m acertar um ataque, ele causa dano Necrótico adicional igual ao seu modificador de Inteligência (mínimo 1).',
         },
         {
           id: 'au-nec-colheita',
@@ -367,7 +367,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Mestre da Morte',
           level: 14,
           description:
-            'Enquanto segura seu grimório, você recebe os seguintes benefícios. Fortalecer Mortos-Vivos: como Ação Bônus (1×/Descanso Longo), escolha qualquer número de Mortos-Vivos criados ou invocados por você com magia de Necromancia a até 18 m; cada um recebe PV Temporários iguais ao seu nível de Mago. Extinguir Morto-Vivo: quando um Morto-Vivo que você possa ver cair a 0 PV, pode fazê-lo explodir em energia necrótica. Role uma quantidade de d6 igual à metade dos Dados de Vida não gastos da criatura (arredondado para cima, mínimo 1d6). Cada criatura em uma Emanação de 3 m faz uma salvaguarda de Destreza, sofrendo esse dano Necrótico e ficando impedida de usar Reações até o início do próximo turno dela em caso de falha, ou metade do dano apenas em caso de sucesso. Se você não controlar o Morto-Vivo, precisa usar uma Reação e gastar um espaço de magia de 5º círculo ou superior.',
+            'Enquanto segura seu grimório, você recebe os seguintes benefícios. Fortalecer Mortos-Vivos: como Ação Bônus (1×/Descanso Longo), escolha qualquer número de Mortos-Vivos criados ou invocados por você com magia de Necromancia a até 18 m; cada um recebe PV Temporários iguais ao seu nível de Mago. Extinguir Morto-Vivo: quando um Morto-Vivo que você possa ver cair a 0 PV, pode fazê-lo explodir em energia necrótica. Role uma quantidade de d6 igual à metade dos Dados de Vida não gastos da criatura (arredondado para cima, mínimo 1d6). Cada criatura em uma Emanação de 3 m faz uma salvaguarda de Destreza, sofrendo esse dano Necrótico e ficando impedida de usar Reações até o início do próximo turno dela em caso de falha, ou metade do dano apenas em caso de sucesso.\n\nSe você não controlar o Morto-Vivo, precisa usar uma Reação e gastar um espaço de magia de 5º círculo ou superior.',
         },
       ],
     },

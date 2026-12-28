@@ -110,11 +110,11 @@ export function SheetSpellsTab({
     const isExpanded = Boolean(expandedSpellIds[expandKey]);
     return (
       <>
-        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+        <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
           {isExpanded ? sp.description : sp.summary}
         </p>
         {isExpanded && sp.higherLevels && (
-          <p className="text-[11px] italic text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+          <p className="text-[11px] italic text-[#57534E] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
             <strong>Em círculos superiores:</strong> {sp.higherLevels}
           </p>
         )}
@@ -1164,7 +1164,7 @@ export function SheetSpellsTab({
                       <span>{mm.name}</span>
                       <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
                     </div>
-                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{mm.description}</p>
+                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5 whitespace-pre-line">{mm.description}</p>
                   </div>
                 ))}
               </div>

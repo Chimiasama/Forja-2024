@@ -242,3 +242,115 @@ export function rollDamageExpression(
   }
   return entry;
 }
+
+export interface DamageExtraDieInput {
+  label: string;
+  diceExpr: string;
+  flatBonus?: number;
+  damageType?: string;
+}
+
+export function formatDamageFormula(
+  baseDiceExpr: string,
+  modifier: number,
+  extraDice: DamageExtraDieInput[] = []
+): string {
+  const flatExtras = extraDice.reduce((sum, e) => sum + (e.flatBonus ?? 0), 0);
+  const totalFlat = modifier + flatExtras;
+  const modStr = totalFlat === 0 ? '' : totalFlat > 0 ? `+${totalFlat}` : `${totalFlat}`;
+  const extrasStr = extraDice
+    .filter((e) => e.diceExpr.trim().length > 0)
+    .map((e) => `+${e.diceExpr}`)
+    .join('');
+  return `${baseDiceExpr}${modStr}${extrasStr}`;
+}
+
+export function rollWeaponDamageWithExtras(
+  label: string,
+  baseDiceExpr: string,
+  modifier: number,
+  extraDice: DamageExtraDieInput[] = [],
+  baseDamageType?: string,
+  isCrit = false
+): RollLogEntry {
+  if (!extraDice || extraDice.length === 0) {
+    return rollDamageExpression(label, baseDiceExpr, modifier, isCrit);
+  }
+
+  const parseDice = (expr: string): { count: number; sides: number } => {
+    const m = expr.trim().match(/^(\d+)d(\d+)$/i);
+    if (!m) return { count: 1, sides: 6 };
+    return { count: Number(m[1]), sides: Number(m[2]) };
+  };
+
+  const rollPart = (count: number, sides: number): number[] => {
+    const totalCount = count * (isCrit ? 2 : 1);
+    const out: number[] = [];
+    for (let i = 0; i < totalCount; i++) {
+      out.push(Math.floor(Math.random() * sides) + 1);
+    }
+    return out;
+  };
+
+  const hasBaseDice = baseDiceExpr.trim().length > 0 && baseDiceExpr.trim().toLowerCase() !== '0d0';
+  const base = hasBaseDice ? parseDice(baseDiceExpr) : { count: 0, sides: 0 };
+  const baseRolls = hasBaseDice ? rollPart(base.count, base.sides) : [];
+  const allRolls = [...baseRolls];
+  let totalFlat = modifier;
+  let diceSum = baseRolls.reduce((a, b) => a + b, 0);
+
+  const baseCountLabel = hasBaseDice ? `${base.count * (isCrit ? 2 : 1)}d${base.sides}` : '';
+  const modLabel = modifier === 0 ? '' : modifier > 0 ? (hasBaseDice ? ` + ${modifier}` : `${modifier}`) : ` ${modifier}`;
+  const parts: string[] = [
+    hasBaseDice
+      ? `Arma: ${baseCountLabel} [${baseRolls.join(', ')}]${modLabel}${baseDamageType ? ` (${baseDamageType})` : ''}`
+      : `Base: ${modifier}${baseDamageType ? ` (${baseDamageType})` : ''}`,
+  ];
+  const formulaExtras: string[] = [];
+
+  for (const ex of extraDice) {
+    const exFlat = ex.flatBonus ?? 0;
+    totalFlat += exFlat;
+    const hasDice = ex.diceExpr.trim().length > 0;
+    if (hasDice) {
+      const parsed = parseDice(ex.diceExpr);
+      const r = rollPart(parsed.count, parsed.sides);
+      allRolls.push(...r);
+      diceSum += r.reduce((a, b) => a + b, 0);
+      const exExpr = `${parsed.count * (isCrit ? 2 : 1)}d${parsed.sides}`;
+      formulaExtras.push(`+${exExpr}`);
+      const flatText = exFlat === 0 ? '' : exFlat > 0 ? ` + ${exFlat}` : ` ${exFlat}`;
+      parts.push(
+        `${ex.label}: ${exExpr} [${r.join(', ')}]${flatText}${ex.damageType ? ` (${ex.damageType})` : ''}`
+      );
+    } else if (exFlat !== 0) {
+      parts.push(
+        `${ex.label}: ${exFlat > 0 ? `+${exFlat}` : exFlat}${ex.damageType ? ` (${ex.damageType})` : ''}`
+      );
+    }
+  }
+
+  const modStr =
+    totalFlat === 0
+      ? ''
+      : totalFlat > 0
+        ? baseCountLabel
+          ? `+${totalFlat}`
+          : `${totalFlat}`
+        : `${totalFlat}`;
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    timestamp: new Date().toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }),
+    label: isCrit ? `${label} (CRÍTICO)` : label,
+    formula: `${baseCountLabel}${modStr}${formulaExtras.join('')}`,
+    rolls: allRolls,
+    modifier: totalFlat,
+    total: diceSum + totalFlat,
+    detail: `${isCrit ? 'Acerto Crítico (dados dobrados) · ' : ''}${parts.join(' · ')}`,
+  };
+}
+

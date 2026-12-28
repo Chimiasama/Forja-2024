@@ -1,4 +1,5 @@
 import { Character, ComputedCharacter } from '../types/dnd2024';
+import { getEffectiveClassEntries } from './multiclass';
 
 export type ResourceRecovery = 'curto' | 'longo' | 'curto_parcial' | 'manual' | 'passivo';
 
@@ -26,6 +27,8 @@ export interface CharacterResource {
   rollModifier?: number;
   actionKind?: ResourceActionKind;
   actionLabel?: string;
+  /** Quando false, clicar no botão de ação/rolagem não gasta um uso do recurso (útil quando o uso é controlado pelo toggle). */
+  actionConsumesUse?: boolean;
   toggleKey?: string;
   toggleLabel?: string;
   toggleEffectNote?: string;
@@ -83,8 +86,12 @@ export function computeCharacterResources(
   const mods = computed.abilityModifiers;
   const hasFeat = (id: string) => computed.activeFeats.some((f) => f.id === id);
 
-  // ======================== CLASSES (TODAS AS 12 — PHB 2024) ========================
-  switch (character.classId) {
+  // ======================== CLASSES (TODAS AS 12 — PHB 2024 + MULTICLASSE) ========================
+  const classEntries = getEffectiveClassEntries(character);
+  for (const entry of classEntries) {
+    const lvl = entry.level;
+    const subId = entry.subclassId;
+    switch (entry.classId) {
     case 'barbaro': {
       const rageDmg = getRageDamageBonus(lvl);
       list.push({
@@ -99,6 +106,70 @@ export function computeCharacterResources(
         toggleEffectNote: `+${rageDmg} dano corpo a corpo (FOR), Vant. em testes/SG de FOR, Resist. Cont./Cort./Perf.`,
         note: 'Ação Bônus (sem armadura Pesada).',
       });
+      if (subId === 'trilha-berserker' && lvl >= 3) {
+        list.push({
+          id: 'barbaro-frenesi',
+          label: 'Frenesi',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno · c/ Fúria',
+          toggleKey: 'frenesi',
+          toggleLabel: `Ataque Imprudente (+${rageDmg}d6)`,
+          toggleEffectNote: `+${rageDmg}d6 no primeiro acerto com FOR (requer Fúria ativa).`,
+          dieLabel: `${rageDmg}d6`,
+          rollDiceCount: rageDmg,
+          rollDieSides: 6,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: `+${rageDmg}d6 Frenesi`,
+          actionConsumesUse: false,
+          note: 'Berserker: ao usar Ataque Imprudente durante Fúria, soma no primeiro acerto com FOR.',
+        });
+      }
+      if (subId === 'trilha-fanatico' && lvl >= 3) {
+        const zealFlat = Math.floor(lvl / 2);
+        list.push({
+          id: 'barbaro-furia-divina',
+          label: 'Fúria Divina',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno · c/ Fúria',
+          toggleKey: 'furia-divina',
+          toggleLabel: `1º acerto (+1d6+${zealFlat})`,
+          toggleEffectNote: `+1d6+${zealFlat} Necrótico/Radiante no primeiro acerto (requer Fúria ativa).`,
+          dieLabel: `1d6+${zealFlat}`,
+          rollDiceCount: 1,
+          rollDieSides: 6,
+          rollModifier: zealFlat,
+          actionKind: 'roll_dmg',
+          actionLabel: `+1d6+${zealFlat} Divino`,
+          actionConsumesUse: false,
+          note: 'Fanático: durante Fúria, primeiro acerto de arma ou desarmado soma 1d6 + ⌊Nv/2⌋.',
+        });
+      }
+      if (lvl >= 9) {
+        list.push({
+          id: 'barbaro-golpe-brutal',
+          label: 'Golpe Brutal',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno',
+          toggleKey: 'golpe-brutal',
+          toggleLabel: 'Golpe Brutal (+1d10)',
+          toggleEffectNote: '+1d10 no dano da arma com FOR (abre mão da Vantagem do Imprudente).',
+          dieLabel: '1d10',
+          rollDiceCount: 1,
+          rollDieSides: 10,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: '+1d10 Brutal',
+          actionConsumesUse: false,
+          note: 'Renuncie à Vantagem de um ataque com FOR (sem Desvantagem) para somar +1d10.',
+        });
+      }
       break;
     }
 
@@ -164,6 +235,27 @@ export function computeCharacterResources(
           note: 'Centelha Divina (1d8+SAB cura/dano), Expulsar Mortos-Vivos ou opção de Domínio.',
         });
       }
+      if (lvl >= 7) {
+        list.push({
+          id: 'clerigo-golpe-divino',
+          label: 'Golpe Divino (Golpes Abençoados)',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno',
+          toggleKey: 'golpe-divino',
+          toggleLabel: 'Golpe Divino (+1d8)',
+          toggleEffectNote: '+1d8 Radiante/Necrótico somado automaticamente no dano da arma (1×/turno).',
+          dieLabel: '1d8',
+          rollDiceCount: 1,
+          rollDieSides: 8,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: '+1d8 Divino',
+          actionConsumesUse: false,
+          note: 'Ative se escolheu Golpe Divino em Golpes Abençoados (no lugar de Conjuração Poderosa).',
+        });
+      }
       if (lvl >= 10) {
         list.push({
           id: 'clerigo-intervencao',
@@ -189,7 +281,7 @@ export function computeCharacterResources(
           max,
           recover: 'curto_parcial',
           recoverLabel: '+1 Curto · Todas Longo',
-          note: character.subclassId === 'circulo-da-lua'
+          note: subId === 'circulo-da-lua'
             ? `Círculo da Lua: ND máx. até ${Math.max(1, Math.floor(lvl / 3))} (Ação Bônus).`
             : `Ação Bônus: Fera ${maxNd}.`,
         });
@@ -203,6 +295,28 @@ export function computeCharacterResources(
           recover: 'longo',
           recoverLabel: 'Descanso Longo',
           note: 'Converte 1 espaço de magia em 1 uso de Forma Selvagem (ou vice-versa para 1º círculo).',
+        });
+      }
+      if (lvl >= 7) {
+        const primalCount = lvl >= 15 ? 2 : 1;
+        list.push({
+          id: 'druida-ataque-primal',
+          label: 'Ataque Primal (Fúria Elemental)',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno',
+          toggleKey: 'ataque-primal',
+          toggleLabel: `Ataque Primal (+${primalCount}d8)`,
+          toggleEffectNote: `+${primalCount}d8 Elétrico/Gélido/Ígneo/Trovejante somado automaticamente na arma (1×/turno).`,
+          dieLabel: `${primalCount}d8`,
+          rollDiceCount: primalCount,
+          rollDieSides: 8,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: `+${primalCount}d8 Primal`,
+          actionConsumesUse: false,
+          note: 'Ative se escolheu Ataque Primal em Fúria Elemental.',
         });
       }
       break;
@@ -229,6 +343,7 @@ export function computeCharacterResources(
 
     case 'guardiao': {
       const maxHm = lvl >= 17 ? 6 : lvl >= 13 ? 5 : lvl >= 9 ? 4 : lvl >= 5 ? 3 : 2;
+      const hmDie = lvl >= 20 ? 10 : 6;
       list.push({
         id: 'guardiao-marca',
         label: 'Marca do Predador (grátis)',
@@ -237,16 +352,60 @@ export function computeCharacterResources(
         recover: 'longo',
         recoverLabel: 'Descanso Longo',
         toggleKey: 'marca-cacador',
-        toggleLabel: 'Marca ativa',
-        toggleEffectNote: '+1d6 de dano Energético em cada acerto contra o alvo marcado.',
-        dieLabel: '1d6',
+        toggleLabel: `Marca (+1d${hmDie})`,
+        toggleEffectNote: `+1d${hmDie} de dano Energético somado automaticamente em cada acerto.`,
+        dieLabel: `1d${hmDie}`,
         rollDiceCount: 1,
-        rollDieSides: 6,
+        rollDieSides: hmDie,
         rollModifier: 0,
         actionKind: 'roll_dmg',
-        actionLabel: '+1d6 Marca',
-        note: 'Inimigo Favorito: Marca do Predador sempre preparada; conjura sem gastar espaço.',
+        actionLabel: `+1d${hmDie} Marca`,
+        actionConsumesUse: false,
+        note: 'Inimigo Favorito: conjura sem gastar espaço. O botão +1d6 apenas rola o dado extra (não gasta uso).',
       });
+      if (subId === 'cacador' && lvl >= 3) {
+        list.push({
+          id: 'guardiao-colosso',
+          label: 'Assassino de Colossos',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno',
+          toggleKey: 'assassino-colossos',
+          toggleLabel: 'Alvo ferido (+1d8)',
+          toggleEffectNote: '+1d8 de dano extra somado automaticamente no dano da arma (1×/turno).',
+          dieLabel: '1d8',
+          rollDiceCount: 1,
+          rollDieSides: 8,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: '+1d8 Colosso',
+          actionConsumesUse: false,
+          note: 'Presa do Caçador: ative quando o alvo estiver abaixo do PV máximo para somar +1d8 automático.',
+        });
+      }
+      if (subId === 'andarilho-feerico' && lvl >= 3) {
+        const dreadDie = lvl >= 11 ? 6 : 4;
+        list.push({
+          id: 'guardiao-golpes-terriveis',
+          label: 'Golpes Terríveis',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: '1×/turno',
+          toggleKey: 'golpes-terriveis',
+          toggleLabel: `Psíquico (+1d${dreadDie})`,
+          toggleEffectNote: `+1d${dreadDie} Psíquico somado automaticamente no dano da arma (1×/turno).`,
+          dieLabel: `1d${dreadDie}`,
+          rollDiceCount: 1,
+          rollDieSides: dreadDie,
+          rollModifier: 0,
+          actionKind: 'roll_dmg',
+          actionLabel: `+1d${dreadDie} Psíquico`,
+          actionConsumesUse: false,
+          note: 'Andarilho Feérico: ative para somar o dano Psíquico extra no acerto (1×/turno por alvo).',
+        });
+      }
       break;
     }
 
@@ -288,7 +447,7 @@ export function computeCharacterResources(
           note: `Rerrola salvaguarda falha com bônus de +${lvl}.`,
         });
       }
-      if (character.subclassId === 'mestre-de-batalha' && lvl >= 3) {
+      if (subId === 'mestre-de-batalha' && lvl >= 3) {
         const supDie = lvl >= 18 ? 12 : lvl >= 10 ? 10 : 8;
         const supMax = lvl >= 15 ? 6 : lvl >= 7 ? 5 : 4;
         list.push({
@@ -319,13 +478,17 @@ export function computeCharacterResources(
         max: 0,
         recover: 'passivo',
         recoverLabel: '1×/turno',
+        toggleKey: 'ataque-furtivo',
+        toggleLabel: `Furtivo (+${sneakCount}d6)`,
+        toggleEffectNote: `+${sneakCount}d6 somado automaticamente em armas com Acuidade ou à Distância (1×/turno).`,
         dieLabel: `${sneakCount}d6`,
         rollDiceCount: sneakCount,
         rollDieSides: 6,
         rollModifier: 0,
         actionKind: 'roll_dmg',
         actionLabel: `Rolar ${sneakCount}d6`,
-        note: 'Arma com Acuidade ou à Distância, com Vantagem ou aliado a 1,5 m do alvo.',
+        actionConsumesUse: false,
+        note: 'Ative quando tiver Vantagem ou aliado a 1,5 m do alvo (Acuidade ou à Distância).',
       });
       break;
     }
@@ -417,7 +580,19 @@ export function computeCharacterResources(
           note: 'Efeitos do Juramento Sagrado e Sentido Divino.',
         });
       }
+      if (lvl >= 11) {
+        list.push({
+          id: 'paladino-golpes-radiantes',
+          label: 'Golpes Radiantes',
+          group: 'classe',
+          max: 0,
+          recover: 'passivo',
+          recoverLabel: 'Sempre ativo',
+          note: '+1d8 Radiante somado automaticamente em todos os ataques corpo a corpo e desarmados.',
+        });
+      }
       break;
+    }
     }
   }
 
@@ -702,13 +877,15 @@ export function applyRestToResources(
   }
 
   for (const res of resources) {
+    if (restType === 'longo' && res.toggleKey) {
+      nextToggles[res.toggleKey] = false;
+    }
     if (res.max <= 0) continue;
     const spent = nextUses[res.id] ?? 0;
 
     if (restType === 'longo') {
       if (spent > 0) summaryNotes.push(`${res.label} restaurado`);
       nextUses[res.id] = 0;
-      if (res.toggleKey) nextToggles[res.toggleKey] = false;
     } else if (restType === 'curto') {
       if (res.recover === 'curto' && spent > 0) {
         nextUses[res.id] = 0;

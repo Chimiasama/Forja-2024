@@ -293,7 +293,7 @@ export function SpellsBrowser({
             </h2>
             <div className="space-y-1.5">
               {COMPENDIUM.spellRules.rules.map((rule) => (
-                <p key={rule.title} className="text-[#57534E] dark:text-[#94A3B8]">
+                <p key={rule.title} className="text-[#57534E] dark:text-[#94A3B8] whitespace-pre-line leading-relaxed">
                   <strong className="text-[#1C1917] dark:text-[#E2E8F0]">{rule.title}:</strong>{' '}
                   {rule.text}
                 </p>
@@ -652,7 +652,7 @@ export function SpellsBrowser({
                   </p>
                   <p className="text-sm leading-relaxed whitespace-pre-line">{spell.description}</p>
                   {spell.higherLevels && (
-                    <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-1 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                    <p className="text-xs leading-relaxed text-[#57534E] dark:text-[#CBD5E1] pt-1 border-t border-[#EFEDE7] dark:border-[#232A37] whitespace-pre-line">
                       <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Usando um Espaço de Magia de Círculo Superior:</strong>{' '}
                       {spell.higherLevels}
                     </p>
@@ -840,7 +840,7 @@ export function FeatsBrowser({
               {(!isLong || isExpanded) && (
                 <ul className="space-y-1 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs text-[#1C1917] dark:text-[#CBD5E1]">
                   {feat.benefits.map((b, i) => (
-                    <li key={i}>— {b}</li>
+                    <li key={i} className="whitespace-pre-line leading-relaxed">— {b}</li>
                   ))}
                 </ul>
               )}
