@@ -173,6 +173,45 @@ export function SheetSpellsTab({
             </button>
           </div>
 
+          {/* Aviso de pendências de truques / magias preparadas após subir de nível */}
+          {(character.selectedCantripIds.length < computed.spellcasting.maxCantrips ||
+            character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells) && (
+            <div className="p-3 rounded-lg border border-[#B45309]/35 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/55 text-xs text-[#78350F] dark:text-[#FDE68A] flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="font-bold">Você tem novas magias para escolher</p>
+                <p className="text-[11px]">
+                  {character.selectedCantripIds.length < computed.spellcasting.maxCantrips &&
+                    `+${computed.spellcasting.maxCantrips - character.selectedCantripIds.length} truque(s) `}
+                  {character.selectedCantripIds.length < computed.spellcasting.maxCantrips &&
+                    character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells &&
+                    '· '}
+                  {character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells &&
+                    `+${computed.spellcasting.maxPreparedSpells - character.preparedSpellIds.length} magia(s) preparada(s)`}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {character.selectedCantripIds.length < computed.spellcasting.maxCantrips && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCantrips(spellSourceQuotas.find((q) => q.maxCantrips > 0)?.id)}
+                    className="px-2.5 py-1 rounded-md bg-[#92400E] dark:bg-[#B45309] text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Escolher truques
+                  </button>
+                )}
+                {character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenPreparedSpells(spellSourceQuotas.find((q) => q.maxSpells > 0)?.id)}
+                    className="px-2.5 py-1 rounded-md bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-semibold cursor-pointer"
+                  >
+                    Preparar magias
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Espaços de Magia */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">

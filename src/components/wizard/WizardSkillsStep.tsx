@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import {
   Background,
   Character,
@@ -8,6 +10,7 @@ import {
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { getFeatGrantSpec } from '../../rules/proficiencies';
+import { getLanguageRequirements } from '../../rules/languages';
 import { FeatGrantPicker } from '../FeatGrantPicker';
 
 interface WizardSkillsStepProps {
@@ -33,6 +36,25 @@ export function WizardSkillsStep({
   onUpdateCharacter,
   onApplySanitizedUpdate,
 }: WizardSkillsStepProps) {
+  const [showRareLanguages, setShowRareLanguages] = useState(false);
+  const langReq = getLanguageRequirements(character);
+  const autoLangSet = new Set(langReq.autoGranted);
+  const commonOptions = COMPENDIUM.commonLanguages.filter((l) => !autoLangSet.has(l.name));
+  const rareOptions = COMPENDIUM.rareLanguages.filter((l) => !autoLangSet.has(l.name));
+
+  const toggleLanguage = (langName: string) => {
+    if (autoLangSet.has(langName)) return;
+    onUpdateCharacter((p) => {
+      const has = p.languages.includes(langName);
+      if (has) {
+        return { ...p, languages: p.languages.filter((l) => l !== langName) };
+      }
+      const nextChosen = p.languages.filter((l) => !autoLangSet.has(l));
+      if (nextChosen.length >= langReq.extraChoices) return p;
+      return { ...p, languages: [...p.languages, langName] };
+    });
+  };
+
   const grantSlots = computed.requiredFeatSlots
     .map((slot) => {
       const sel = character.featSelections.find((f) => f.slotId === slot.slotId);
@@ -272,6 +294,128 @@ export function WizardSkillsStep({
           </div>
         </div>
       )}
+
+      {/* Idiomas Conhecidos (D&D 2024: Comum + 2 padrão, + bônus de classe) */}
+      <div className="p-4 rounded-xl border border-[#E5E2DA] dark:border-[#262D3B] space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+          <div>
+            <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              Idiomas Conhecidos
+            </span>
+            <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] mt-0.5">
+              Padrão D&amp;D 2024: <strong>Comum + 2 idiomas</strong> à escolha.
+              {langReq.classBonusNotes.length > 0 && ` ${langReq.classBonusNotes.join(' · ')}.`}
+            </p>
+          </div>
+          <span
+            className={`font-mono font-semibold tabular-nums ${
+              langReq.missingChoices === 0
+                ? 'text-[#166534] dark:text-[#4ADE80]'
+                : 'text-[#B45309] dark:text-[#FCD34D]'
+            }`}
+          >
+            {langReq.chosenExtra.length} / {langReq.extraChoices}
+          </span>
+        </div>
+
+        {/* Automáticos */}
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-[#57534E] dark:text-[#94A3B8] mr-1">Automáticos:</span>
+          {langReq.autoGranted.map((lang) => (
+            <span
+              key={lang}
+              className="px-2.5 py-1 rounded-md border border-[#166534]/35 dark:border-[#4ADE80]/35 bg-[#F0FDF4] dark:bg-[#132219] text-[#166534] dark:text-[#86EFAC] font-medium"
+            >
+              {lang}
+            </span>
+          ))}
+        </div>
+
+        {/* Idiomas Padrão */}
+        <div className="space-y-1.5">
+          <span className="block text-[11px] font-semibold text-[#57534E] dark:text-[#CBD5E1]">
+            Idiomas Padrão
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+            {commonOptions.map((lang) => {
+              const checked = character.languages.includes(lang.name);
+              const limitReached = !checked && langReq.missingChoices === 0;
+              return (
+                <button
+                  key={lang.name}
+                  type="button"
+                  disabled={limitReached}
+                  onClick={() => toggleLanguage(lang.name)}
+                  className={`px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
+                    checked
+                      ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white cursor-pointer'
+                      : limitReached
+                        ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] opacity-50 cursor-not-allowed'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#7F1D1D]/50 cursor-pointer'
+                  }`}
+                >
+                  <span className="block text-[11px] font-semibold leading-tight">{lang.name}</span>
+                  <span
+                    className={`block text-[10px] leading-tight mt-0.5 ${
+                      checked ? 'text-white/80' : 'text-[#78716C] dark:text-[#94A3B8]'
+                    }`}
+                  >
+                    {lang.origin}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Idiomas Raros (colapsável) */}
+        <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
+          <button
+            type="button"
+            onClick={() => setShowRareLanguages((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+          >
+            {showRareLanguages ? (
+              <ChevronDown className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5" />
+            )}
+            Idiomas Raros ({rareOptions.length}) — com aprovação do Mestre
+          </button>
+          {showRareLanguages && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {rareOptions.map((lang) => {
+                const checked = character.languages.includes(lang.name);
+                const limitReached = !checked && langReq.missingChoices === 0;
+                return (
+                  <button
+                    key={lang.name}
+                    type="button"
+                    disabled={limitReached}
+                    onClick={() => toggleLanguage(lang.name)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-left transition-colors ${
+                      checked
+                        ? 'bg-[#92400E] dark:bg-[#B45309] border-[#92400E] dark:border-[#D97706] text-white cursor-pointer'
+                        : limitReached
+                          ? 'border-[#E5E2DA] dark:border-[#232A37] text-[#A8A29E] dark:text-[#475569] opacity-50 cursor-not-allowed'
+                          : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#92400E]/50 cursor-pointer'
+                    }`}
+                  >
+                    <span className="block text-[11px] font-semibold leading-tight">{lang.name}</span>
+                    <span
+                      className={`block text-[10px] leading-tight mt-0.5 ${
+                        checked ? 'text-white/80' : 'text-[#78716C] dark:text-[#94A3B8]'
+                      }`}
+                    >
+                      {lang.origin}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Resumo consolidado de todas as perícias e ferramentas ativas */}
       <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

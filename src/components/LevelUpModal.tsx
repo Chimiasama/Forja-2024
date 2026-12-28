@@ -17,6 +17,8 @@ import {
   getEffectiveLevelClassOrder,
   getMulticlassSpellcastingLevel,
 } from '../rules/multiclass';
+import { getClassExpertiseGainAtLevel } from '../rules/expertise';
+import { syncAutoLanguages } from '../rules/languages';
 
 interface LevelUpModalProps {
   open: boolean;
@@ -102,12 +104,23 @@ export function LevelUpModal({
   const totalHpGain = Math.max(1, activeDieGain + conMod) + (isDraconicSorc ? 1 : 0) + speciesPerLvl + featPerLvl;
 
   // Prévia de desbloqueios
+  const prevClassLevel = existingEntry?.level ?? 0;
+  const prevProgRow = selectedCls?.progression.find((r) => r.level === prevClassLevel);
   const progRow = selectedCls?.progression.find((r) => r.level === nextClassLevel);
   const unlockedItems: string[] = [];
   if (progRow?.subclassChoice) unlockedItems.push('Escolha de Subclasse');
   if (progRow?.asiOrFeat) unlockedItems.push('Aumento no Valor de Atributo / Talento');
   if (progRow?.fightingStyleChoice) unlockedItems.push('Estilo de Luta');
   if (progRow?.epicBoonChoice) unlockedItems.push('Dádiva Épica');
+  const cantripDiff = (progRow?.cantripsKnown ?? 0) - (prevProgRow?.cantripsKnown ?? 0);
+  if (cantripDiff > 0) unlockedItems.push(`+${cantripDiff} ${cantripDiff === 1 ? 'novo truque' : 'novos truques'}`);
+  const preparedDiff = (progRow?.preparedSpells ?? 0) - (prevProgRow?.preparedSpells ?? 0);
+  if (preparedDiff > 0) unlockedItems.push(`+${preparedDiff} ${preparedDiff === 1 ? 'nova magia preparada' : 'novas magias preparadas'}`);
+  const expGain = getClassExpertiseGainAtLevel(selectedClassId, nextClassLevel);
+  if (expGain) unlockedItems.push(`+${expGain.count} Especialização (2× prof.)`);
+  if (selectedClassId === 'guardiao' && nextClassLevel === 2) unlockedItems.push('+2 novos idiomas (Explorador Hábil)');
+  if (selectedClassId === 'ladino' && nextClassLevel === 1 && isNewMulticlass) unlockedItems.push('Gíria dos Ladrões + 1 idioma');
+  if (selectedClassId === 'druida' && nextClassLevel === 1 && isNewMulticlass) unlockedItems.push('Idioma Druídico');
   if (progRow?.features && progRow.features.length > 0 && progRow.features[0] !== '—') {
     unlockedItems.push(...progRow.features);
   }
@@ -193,7 +206,7 @@ export function LevelUpModal({
       delete nextManualRolls[nextTotalLevel];
     }
 
-    const nextChar: Character = {
+    const draftNextChar: Character = {
       ...character,
       level: nextTotalLevel,
       xp: Math.max(character.xp, minXpForLevel),
@@ -202,6 +215,10 @@ export function LevelUpModal({
       hpMode: nextHpMode,
       manualHpRolls: nextManualRolls,
       currentHp: character.currentHp + totalHpGain,
+    };
+    const nextChar: Character = {
+      ...draftNextChar,
+      languages: syncAutoLanguages(character.languages, draftNextChar),
     };
 
     const classTag = `${selectedCls?.name ?? selectedClassId} ${nextClassLevel}`;

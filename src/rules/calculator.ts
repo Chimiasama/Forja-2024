@@ -24,6 +24,8 @@ import {
 } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { getFeatGrantProgress, getFeatGrantSpec } from './proficiencies';
+import { getLanguageRequirements } from './languages';
+import { getExpertiseRequirements } from './expertise';
 import {
   MULTICLASS_PROFICIENCIES,
   checkMulticlassPrereq,
@@ -1157,6 +1159,24 @@ export function computeCharacter(character: Character): ComputedCharacter {
       message: `Escolha ${missing} ${missing === 1 ? 'perícia' : 'perícias'} de ${species.extraSkillChoiceLabel ?? species.name}.`,
     });
   }
+  const langReq = getLanguageRequirements(character);
+  if (langReq.missingChoices > 0) {
+    issues.push({
+      id: 'languages',
+      step: 7,
+      severity: 'pendente',
+      message: `Escolha mais ${langReq.missingChoices} ${langReq.missingChoices === 1 ? 'idioma conhecido' : 'idiomas conhecidos'} (${langReq.chosenExtra.length}/${langReq.extraChoices}).`,
+    });
+  }
+  const expReq = getExpertiseRequirements(character);
+  if (expReq.missingChoices > 0) {
+    issues.push({
+      id: 'expertise',
+      step: 7,
+      severity: 'pendente',
+      message: `Escolha mais ${expReq.missingChoices} ${expReq.missingChoices === 1 ? 'perícia com Especialização (2× prof.)' : 'perícias com Especialização (2× prof.)'} (${expReq.chosenCount}/${expReq.maxExpertise}).`,
+    });
+  }
   if (maxWeaponMasteries > 0 && character.masteryWeaponIds.length < maxWeaponMasteries) {
     const missing = maxWeaponMasteries - character.masteryWeaponIds.length;
     issues.push({
@@ -1172,8 +1192,17 @@ export function computeCharacter(character: Character): ComputedCharacter {
       issues.push({
         id: 'cantrips',
         step: 9,
-        severity: 'aviso',
-        message: `Escolha mais ${missing} ${missing === 1 ? 'truque' : 'truques'}.`,
+        severity: 'pendente',
+        message: `Escolha mais ${missing} ${missing === 1 ? 'truque' : 'truques'} (${character.selectedCantripIds.length}/${maxCantrips}).`,
+      });
+    }
+    if (character.preparedSpellIds.length < maxPreparedSpells) {
+      const missing = maxPreparedSpells - character.preparedSpellIds.length;
+      issues.push({
+        id: 'spells-missing',
+        step: 9,
+        severity: 'pendente',
+        message: `Escolha mais ${missing} ${missing === 1 ? 'magia preparada' : 'magias preparadas'} (${character.preparedSpellIds.length}/${maxPreparedSpells}).`,
       });
     }
     if (character.preparedSpellIds.length > maxPreparedSpells) {

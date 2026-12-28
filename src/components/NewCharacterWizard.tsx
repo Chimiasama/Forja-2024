@@ -57,6 +57,7 @@ import {
   sanitizeCharacterAfterChange,
 } from '../rules/calculator';
 import { getFeatGrantSpec } from '../rules/proficiencies';
+import { syncAutoLanguages } from '../rules/languages';
 import {
   getSpellSourceQuotas,
   removeSpellFromSource,
@@ -88,7 +89,7 @@ const WIZARD_STEPS: { id: WizardStepId; label: string; shortLabel: string }[] = 
   { id: 'atributos', label: 'Atributos', shortLabel: 'Atributos' },
   { id: 'antecedente', label: 'Antecedente', shortLabel: 'Antecedente' },
   { id: 'especie', label: 'Espécie', shortLabel: 'Espécie' },
-  { id: 'pericias', label: 'Perícias e Ferramentas', shortLabel: 'Perícias' },
+  { id: 'pericias', label: 'Perícias, Idiomas e Ferramentas', shortLabel: 'Perícias' },
   { id: 'equipamentos', label: 'Equipamentos', shortLabel: 'Equip.' },
   { id: 'magias', label: 'Magias', shortLabel: 'Magias' },
   { id: 'resumo', label: 'Nome e Resumo', shortLabel: 'Resumo' },
@@ -411,6 +412,14 @@ export function NewCharacterWizard({
           nextCls.id === 'ladino'
             ? prev.expertiseSkills.slice(0, 2)
             : [],
+        languages: syncAutoLanguages(
+          prev.languages.filter((l) => {
+            if (l === 'Druídico' && nextCls.id !== 'druida') return false;
+            if (l === 'Gíria dos Ladrões' && nextCls.id !== 'ladino') return false;
+            return true;
+          }),
+          { ...prev, classId: nextCls.id, multiclass: [{ classId: nextCls.id, level: 1 }] }
+        ),
         featSelections: nextFeats,
         equippedArmorId: nextArmor,
         hasShield: nextShield,

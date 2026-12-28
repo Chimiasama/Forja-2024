@@ -25,7 +25,7 @@ export function createBlankCharacter(): Character {
     classSkillChoices: [],
     speciesSkillChoices: [],
     expertiseSkills: [],
-    languages: ['Comum', 'Élfico', 'Anão'],
+    languages: ['Comum'],
     featSelections: [
       {
         slotId: 'bg-origin',
@@ -97,6 +97,7 @@ export function createSeedCharacters(): Character[] {
     baseAbilities: { str: 15, dex: 12, con: 14, int: 10, wis: 13, cha: 8 },
     classSkillChoices: ['athletics', 'intimidation'],
     speciesSkillChoices: ['perception'],
+    languages: ['Comum', 'Anão', 'Gigante'],
     equippedWeaponIds: ['espada-longa', 'machado-grande', 'azagaia'],
     masteryWeaponIds: ['espada-longa', 'machado-grande', 'azagaia'],
     equippedArmorId: 'cota-de-malha',
@@ -137,6 +138,7 @@ export function createSeedCharacters(): Character[] {
     baseAbilities: { str: 8, dex: 14, con: 14, int: 15, wis: 12, cha: 10 },
     classSkillChoices: ['investigation', 'insight'],
     speciesSkillChoices: ['perception'],
+    languages: ['Comum', 'Élfico', 'Dracônico'],
     featSelections: [
       {
         slotId: 'bg-origin',

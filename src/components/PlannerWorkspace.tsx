@@ -63,6 +63,12 @@ import {
   resolveSpellSourceSelections,
   spellMatchesQuota,
 } from '../rules/spellSources';
+import { getLanguageRequirements } from '../rules/languages';
+import {
+  WIZARD_SCHOLAR_SKILLS,
+  getClassExpertiseGainAtLevel,
+  getExpertiseRequirements,
+} from '../rules/expertise';
 import {
   CharacterResource,
   applyRestToResources,
@@ -218,6 +224,29 @@ export function PlannerWorkspace({
     } else if (initialIssueId === 'class') {
       setMobileShowPlanner(true);
       setPicker({ kind: 'class' });
+    } else if (initialIssueId === 'languages') {
+      setMobileShowPlanner(true);
+      setPicker({ kind: 'languages' });
+    } else if (initialIssueId === 'expertise') {
+      setMobileShowPlanner(true);
+      setPicker({ kind: 'expertise_skills' });
+    } else if (initialIssueId === 'class-skills') {
+      setMobileShowPlanner(true);
+      setPicker({ kind: 'class_skills' });
+    } else if (initialIssueId === 'species-skills') {
+      setMobileShowPlanner(true);
+      setPicker({ kind: 'species_skills' });
+    } else if (initialIssueId === 'mastery') {
+      setMobileShowPlanner(true);
+      setPicker({ kind: 'weapon_masteries' });
+    } else if (initialIssueId === 'cantrips') {
+      setTab('magias');
+      setMobileShowPlanner(false);
+      setPicker({ kind: 'cantrips' });
+    } else if (initialIssueId === 'spells-missing' || initialIssueId === 'spells-over') {
+      setTab('magias');
+      setMobileShowPlanner(false);
+      setPicker({ kind: 'prepared_spells' });
     } else if (initialIssueId.startsWith('subclass-')) {
       const targetClassId = initialIssueId.replace('subclass-', '');
       setMobileShowPlanner(true);
@@ -264,7 +293,69 @@ export function PlannerWorkspace({
   const subclass = cls?.subclasses.find((sc) => sc.id === character.subclassId);
   const remainingHitDice = Math.max(0, character.level - character.spentHitDice);
 
-  const pendingCount = computed.issues.filter((i) => i.severity === 'pendente').length;
+  const pendingIssues = useMemo(
+    () => computed.issues.filter((i) => i.severity === 'pendente'),
+    [computed.issues]
+  );
+  const pendingCount = pendingIssues.length;
+  const hasPendingSpellIssue = pendingIssues.some(
+    (i) => i.id === 'cantrips' || i.id === 'spells-missing' || i.id === 'spells-over'
+  );
+  const langReq = useMemo(() => getLanguageRequirements(character), [character]);
+  const expReq = useMemo(() => getExpertiseRequirements(character), [character]);
+
+  const openIssueTarget = (issueId: string) => {
+    if (issueId === 'name') {
+      nameInputRef.current?.focus();
+    } else if (issueId === 'species') {
+      setPicker({ kind: 'species' });
+    } else if (issueId === 'bg') {
+      setPicker({ kind: 'background' });
+    } else if (
+      issueId === 'bg-abilities' ||
+      issueId === 'point-buy' ||
+      issueId === 'standard-array' ||
+      issueId === 'pb-over' ||
+      issueId === 'pb-left' ||
+      issueId === 'std-invalid'
+    ) {
+      setAbilityModalOpen(true);
+    } else if (issueId === 'class') {
+      setPicker({ kind: 'class' });
+    } else if (issueId === 'languages') {
+      setPicker({ kind: 'languages' });
+    } else if (issueId === 'expertise') {
+      setPicker({ kind: 'expertise_skills' });
+    } else if (issueId === 'class-skills') {
+      setPicker({ kind: 'class_skills' });
+    } else if (issueId === 'species-skills') {
+      setPicker({ kind: 'species_skills' });
+    } else if (issueId === 'mastery') {
+      setPicker({ kind: 'weapon_masteries' });
+    } else if (issueId === 'cantrips') {
+      setTab('magias');
+      setMobileShowPlanner(false);
+      setPicker({ kind: 'cantrips' });
+    } else if (issueId === 'spells-missing' || issueId === 'spells-over') {
+      setTab('magias');
+      setMobileShowPlanner(false);
+      setPicker({ kind: 'prepared_spells' });
+    } else if (issueId.startsWith('subclass-')) {
+      const targetClassId = issueId.replace('subclass-', '');
+      if (targetClassId === character.classId) {
+        setPicker({ kind: 'subclass' });
+      } else {
+        setPicker({ kind: 'mc_subclass', classId: targetClassId });
+      }
+    } else if (issueId.startsWith('feat-grant-')) {
+      const slotId = issueId.replace('feat-grant-', '');
+      setPicker({ kind: 'feat_grants', slotId });
+    } else if (issueId.startsWith('feat-')) {
+      setTab('talentos');
+      setMobileShowPlanner(false);
+    }
+  };
+
   const prereqWarnings = useMemo(
     () =>
       computed.issues.filter(
@@ -1045,20 +1136,30 @@ export function PlannerWorkspace({
         };
 
       case 'expertise_skills': {
-        const maxExp = character.level >= 6 ? 4 : 2;
+        const req = getExpertiseRequirements(character);
+        const maxExp = Math.max(req.maxExpertise, character.expertiseSkills.length);
+        const scholarOnly = req.scholarOnly;
+        const profList = Array.from(computed.skillProficiencies).filter(
+          (sk) => !scholarOnly || WIZARD_SCHOLAR_SKILLS.includes(sk)
+        );
         return {
           title: 'Especialização (Dobro da Proficiência)',
-          subtitle: `Escolha até ${maxExp} perícias proficientes.`,
+          subtitle: `${req.sources.map((s) => `${s.label} (+${s.count})`).join(' · ') || 'Perícias com 2× BP'}. Limite: ${maxExp} ${maxExp === 1 ? 'perícia' : 'perícias'}.${req.hasScholar ? ' Acadêmico (Mago): Arcanismo, História, Investigação, Medicina, Natureza ou Religião.' : ''}`,
           multiSelect: true,
           maxSelect: maxExp,
           selectedIds: character.expertiseSkills,
-          items: Array.from(computed.skillProficiencies).map((sk) => {
+          items: profList.map((sk) => {
             const def = COMPENDIUM.skills.find((d) => d.key === sk)!;
+            const isAlreadyExp = character.expertiseSkills.includes(sk);
             return {
               id: sk,
               title: def.label,
-              subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}`,
-              metaRight: formatModifier(computed.skills[sk].modifier),
+              subtitle: `Atributo: ${ABILITY_LABELS[def.ability].full}${WIZARD_SCHOLAR_SKILLS.includes(sk) && req.hasScholar ? ' · Acadêmico' : ''}`,
+              metaRight: formatModifier(
+                isAlreadyExp
+                  ? computed.skills[sk].modifier
+                  : computed.skills[sk].modifier + computed.proficiencyBonus
+              ),
               description: `Dobra o bônus de proficiência (+${computed.proficiencyBonus * 2}) em ${def.label}.`,
             };
           }),
@@ -1066,20 +1167,36 @@ export function PlannerWorkspace({
         };
       }
 
-      case 'languages':
+      case 'languages': {
+        const req = getLanguageRequirements(character);
         return {
           title: 'Idiomas Conhecidos',
-          subtitle: 'Padrão 2024: Comum + 2 idiomas adicionais.',
+          subtitle: `Automáticos: ${req.autoGranted.join(', ')} · Escolha ${req.extraChoices} idioma(s)${req.classBonusNotes.length > 0 ? ` (${req.classBonusNotes.join('; ')})` : ''}.`,
           multiSelect: true,
           selectedIds: character.languages,
-          items: COMPENDIUM.languages.map((lang) => ({
-            id: lang,
-            title: lang,
-            subtitle: 'Idioma padrão / exótico',
-            description: `Permite falar, ler e escrever em ${lang}.`,
-          })),
-          onConfirm: (ids) => onUpdateCharacter((p) => ({ ...p, languages: ids })),
+          items: [
+            ...COMPENDIUM.commonLanguages.map((lang) => ({
+              id: lang.name,
+              title: lang.name,
+              subtitle: `Origem: ${lang.origin}`,
+              group: 'Idiomas Padrão',
+              description: `Permite falar, ler e escrever em ${lang.name}.`,
+            })),
+            ...COMPENDIUM.rareLanguages.map((lang) => ({
+              id: lang.name,
+              title: lang.name,
+              subtitle: `Origem: ${lang.origin}`,
+              group: 'Idiomas Raros (aprovação do Mestre)',
+              description: `Idioma raro (${lang.origin}). Confirme com o Mestre caso não seja concedido por classe.`,
+            })),
+          ],
+          onConfirm: (ids) =>
+            onUpdateCharacter((p) => ({
+              ...p,
+              languages: Array.from(new Set([...req.autoGranted, ...ids])),
+            })),
         };
+      }
 
       case 'weapon_masteries':
         return {
@@ -1527,6 +1644,28 @@ export function PlannerWorkspace({
           </div>
 
           <div className="overflow-y-auto slim-scroll divide-y divide-[#E5E2DA] dark:divide-[#232A37]">
+            {/* Resumo clicável de TODAS as pendências atuais (magias novas ao subir nível, idiomas, especialização etc.) */}
+            {pendingIssues.length > 0 && (
+              <div className="p-3 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/50 space-y-1.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#92400E] dark:text-[#FCD34D]">
+                  Pendências para resolver ({pendingIssues.length})
+                </p>
+                <div className="space-y-1">
+                  {pendingIssues.map((iss) => (
+                    <button
+                      key={iss.id}
+                      type="button"
+                      onClick={() => openIssueTarget(iss.id)}
+                      className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/85 dark:bg-[#161A22]/85 border border-[#B45309]/25 text-[11px] text-[#78350F] dark:text-[#FDE68A] hover:border-[#B45309] transition-colors cursor-pointer"
+                    >
+                      <span className="min-w-0 leading-snug">{iss.message}</span>
+                      <span className="font-semibold underline shrink-0">Abrir</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Seção dedicada de Multiclasse quando houver classes secundárias */}
             {computed.isMulticlass && (
               <div className="bg-[#FAF5F5]/60 dark:bg-[#1B171B] divide-y divide-[#E5E2DA] dark:divide-[#262D3B]">
@@ -1726,17 +1865,18 @@ export function PlannerWorkspace({
                         />
                         {cls?.id === 'ladino' && (
                           <SlotRow
-                            label="Especialização"
+                            label={`Especialização (${character.expertiseSkills.length}/${expReq.maxExpertise})`}
                             value={
                               character.expertiseSkills
                                 .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
                                 .join(', ') || null
                             }
+                            pending={expReq.missingChoices > 0}
                             onClick={() => setPicker({ kind: 'expertise_skills' })}
                           />
                         )}
                         <SlotRow
-                          label="3. Antecedente (Biog.)"
+                          label="3. Antecedente"
                           value={background?.name}
                           onClick={() => setPicker({ kind: 'background' })}
                         />
@@ -1813,8 +1953,9 @@ export function PlannerWorkspace({
                           />
                         ) : null}
                         <SlotRow
-                          label="Idiomas"
+                          label={`Idiomas (${langReq.chosenExtra.length}/${langReq.extraChoices})`}
                           value={character.languages.join(', ')}
+                          pending={langReq.missingChoices > 0}
                           onClick={() => setPicker({ kind: 'languages' })}
                         />
                         <SlotRow
@@ -1836,12 +1977,47 @@ export function PlannerWorkspace({
                         ) : null}
                         {cls?.spellcasting && (
                           <SlotRow
-                            label="6. Magias (Nível 1)"
-                            value={`${character.selectedCantripIds.length} truq. · ${character.preparedSpellIds.length} prep.`}
+                            label="6. Magias"
+                            value={`${character.selectedCantripIds.length}/${computed.spellcasting.maxCantrips} truq. · ${character.preparedSpellIds.length}/${computed.spellcasting.maxPreparedSpells} prep.`}
+                            pending={hasPendingSpellIssue}
                             onClick={() => setTab('magias')}
                           />
                         )}
                       </>
+                    )}
+
+                    {/* Especialização ganha neste nível (Ladino 6, Bardo 2/9, Guardião 2/9, Mago 2 Acadêmico) */}
+                    {cls && lvl >= 2 && (() => {
+                      const gain = getClassExpertiseGainAtLevel(cls.id, lvl);
+                      if (!gain) return null;
+                      return (
+                        <SlotRow
+                          label={gain.label}
+                          value={
+                            isFuture
+                              ? null
+                              : character.expertiseSkills.length > 0
+                                ? `${character.expertiseSkills.length}/${expReq.maxExpertise} (${character.expertiseSkills
+                                    .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label)
+                                    .join(', ')})`
+                                : null
+                          }
+                          pending={!isFuture && expReq.missingChoices > 0}
+                          locked={isFuture}
+                          onClick={() => setPicker({ kind: 'expertise_skills', readOnly: isFuture, lockLevel: lvl })}
+                        />
+                      );
+                    })()}
+
+                    {/* Idiomas extras de Guardião Nível 2 (Explorador Hábil) */}
+                    {cls?.id === 'guardiao' && lvl === 2 && (
+                      <SlotRow
+                        label="Explorador Hábil (+2 idiomas)"
+                        value={isFuture ? null : `${langReq.chosenExtra.length}/${langReq.extraChoices} escolhidos`}
+                        pending={!isFuture && langReq.missingChoices > 0}
+                        locked={isFuture}
+                        onClick={() => setPicker({ kind: 'languages', readOnly: isFuture, lockLevel: lvl })}
+                      />
                     )}
 
                     {/* Escolhas de características de classe do nível */}
@@ -2501,7 +2677,7 @@ export function PlannerWorkspace({
                   setMobileShowPlanner(false);
                   setTab(id);
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
+                className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
                   active
                     ? 'text-[#7F1D1D] dark:text-[#F87171] bg-[#FAF5F5] dark:bg-[#2A191B]'
                     : 'text-[#57534E] dark:text-[#94A3B8]'
@@ -2509,6 +2685,9 @@ export function PlannerWorkspace({
               >
                 <Icon className="w-4 h-4" />
                 <span className="truncate max-w-full">{label}</span>
+                {id === 'magias' && hasPendingSpellIssue && (
+                  <span className="absolute top-1 right-2 w-2 h-2 rounded-full bg-[#B45309] dark:bg-[#FBBF24]" />
+                )}
               </button>
             );
           })}

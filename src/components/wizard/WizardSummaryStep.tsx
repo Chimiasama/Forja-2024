@@ -36,7 +36,11 @@ export function WizardSummaryStep({
   const hasPendingSkills = computed.issues.some(
     (i) =>
       i.severity === 'pendente' &&
-      (i.id === 'class-skills' || i.id === 'species-skills' || i.id.startsWith('feat-grant-'))
+      (i.id === 'class-skills' ||
+        i.id === 'species-skills' ||
+        i.id === 'languages' ||
+        i.id === 'expertise' ||
+        i.id.startsWith('feat-grant-'))
   );
 
   return (
@@ -156,9 +160,14 @@ export function WizardSummaryStep({
           </div>
         </div>
 
+        <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] text-xs text-[#57534E] dark:text-[#CBD5E1]">
+          <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Idiomas:</span>{' '}
+          {character.languages.length > 0 ? character.languages.join(', ') : 'Nenhum definido'}
+        </div>
+
         {hasPendingSkills && (
           <div className="pt-3 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-xs text-[#92400E] dark:text-[#FCD34D]">
-            <span>Existem perícias ou ferramentas pendentes para completar.</span>
+            <span>Existem perícias, idiomas ou ferramentas pendentes para completar.</span>
             <button
               type="button"
               onClick={onJumpToSkills}

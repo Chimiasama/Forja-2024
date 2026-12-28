@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { BookOpen, Lock, ZoomIn } from 'lucide-react';
 import { Character, CharacterClass, ClassProgressionRow } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
@@ -30,15 +30,50 @@ export function WizardClassStep({
   onUpdateCharacter,
 }: WizardClassStepProps) {
   const [lightboxClass, setLightboxClass] = useState<{ src: string; name: string; summary: string } | null>(null);
+  const selectedPanelRef = useRef<HTMLDivElement | null>(null);
   const visibleClasses = COMPENDIUM.classes.filter(
     (c) => c.id === character.classId || isSourceEnabled(c.source, enabledSources)
   );
 
+  const handleSelect = (classId: string) => {
+    onSelectClass(classId);
+    window.setTimeout(() => {
+      selectedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
-        Escolha sua classe base. Ao tocar em uma classe, os benefícios e escolhas de nível 1 se expandem logo abaixo dela.
+        Escolha sua classe base. Ao tocar em uma classe, as escolhas e benefícios de nível 1 abrem logo junto dela.
       </p>
+
+      {/* Atalho superior para a classe selecionada */}
+      {cls && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F9F0F0] dark:bg-[#2A191B] border border-[#7F1D1D]/35 dark:border-[#DC4C46]/40 text-xs">
+          <div className="min-w-0">
+            <span className="text-[#57534E] dark:text-[#CBD5E1]">Selecionado: </span>
+            <strong className="text-[#1C1917] dark:text-white">{cls.name}</strong>
+            <span className="mx-1.5 text-[#A8A29E]">·</span>
+            <span className="font-mono text-[#7F1D1D] dark:text-[#FCA5A5]">d{cls.hitDie}</span>
+            {cls.spellcasting && (
+              <>
+                <span className="mx-1.5 text-[#A8A29E]">·</span>
+                <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                  Magia ({ABILITY_LABELS[cls.spellcasting.ability].short})
+                </span>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => selectedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+            className="text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] underline underline-offset-2 cursor-pointer shrink-0"
+          >
+            {progRow1?.fightingStyleChoice ? `Editar Estilo de Luta (${cls.name})` : `Ver detalhes de ${cls.name}`}
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {visibleClasses.map((c) => {
@@ -48,10 +83,10 @@ export function WizardClassStep({
             <Fragment key={c.id}>
               <button
                 type="button"
-                onClick={() => onSelectClass(c.id)}
+                onClick={() => handleSelect(c.id)}
                 className={`p-3 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-3 ${
                   selected
-                    ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B] shadow-sm'
+                    ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#F9F0F0] dark:bg-[#2A191B] ring-1 ring-[#7F1D1D]/25 dark:ring-[#DC4C46]/30 shadow-sm'
                     : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
                 }`}
               >
@@ -112,10 +147,13 @@ export function WizardClassStep({
               </button>
 
               {selected && cls && (
-                <div className="col-span-full p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#7F1D1D]/40 dark:border-[#DC4C46]/40 space-y-4">
+                <div
+                  ref={selectedPanelRef}
+                  className="col-span-full p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border-2 border-[#7F1D1D]/50 dark:border-[#DC4C46]/50 space-y-4 scroll-mt-24"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DA] dark:border-[#262D3B] pb-2.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D] dark:text-[#FCA5A5]">
-                      Benefícios e escolhas de Nível 1 — {cls.name}
+                      Escolhas e benefícios de Nível 1 — {cls.name}
                     </h3>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -137,26 +175,7 @@ export function WizardClassStep({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
-                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Dado de Vida:</span>{' '}
-                      <span className="font-mono text-[#57534E] dark:text-[#CBD5E1]">d{cls.hitDie}</span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
-                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Salvaguardas:</span>{' '}
-                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
-                        {cls.savingThrowProficiencies.map((a) => ABILITY_LABELS[a].short).join(' · ')}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
-                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Armaduras:</span>{' '}
-                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
-                        {cls.armorTraining.length > 0 ? cls.armorTraining.join(', ') : 'Nenhuma'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Estilo de Luta (ex.: Guerreiro nv. 1) */}
+                  {/* ESCOLHA DE NÍVEL 1 SEMPRE NO TOPO (ex.: Estilo de Luta) */}
                   {progRow1?.fightingStyleChoice && (
                     <div className="space-y-2">
                       <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
@@ -205,6 +224,26 @@ export function WizardClassStep({
                       </div>
                     </div>
                   )}
+
+                  {/* Resumo informativo abaixo das escolhas */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Dado de Vida:</span>{' '}
+                      <span className="font-mono text-[#57534E] dark:text-[#CBD5E1]">d{cls.hitDie}</span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Salvaguardas:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {cls.savingThrowProficiencies.map((a) => ABILITY_LABELS[a].short).join(' · ')}
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-white dark:bg-[#161A22] border border-[#E5E2DA] dark:border-[#262D3B]">
+                      <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">Armaduras:</span>{' '}
+                      <span className="text-[#57534E] dark:text-[#CBD5E1]">
+                        {cls.armorTraining.length > 0 ? cls.armorTraining.join(', ') : 'Nenhuma'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               )}
             </Fragment>
