@@ -29,13 +29,13 @@ test.describe('Forja 2024 — Jornadas Reais do Usuário (E2E)', () => {
 
     // 1. Aba Classes — deve listar Artífice e classes oficiais
     await page.getByRole('button', { name: 'Classes', exact: true }).click();
-    await expect(page.getByText('Compêndio D&D 2024')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Classes', exact: true })).toBeVisible();
     await expect(page.locator('option[value="artifice"]')).toHaveCount(1);
     await assertNoHorizontalOverflow(page);
 
-    // 2. Aba Origens — deve abrir direto em Antecedentes (75)
-    await page.getByRole('button', { name: 'Origens', exact: true }).click();
-    await expect(page.getByText(/Antecedentes \(75\)/i)).toBeVisible();
+    // 2. Aba Antecedentes — deve exibir os antecedentes do compêndio
+    await page.getByRole('button', { name: 'Antecedentes', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Antecedentes', exact: true })).toBeVisible();
     await expect(page.getByText('Herdeiro da Casa Lyrandar').first()).toBeVisible();
     await assertNoHorizontalOverflow(page);
 
@@ -89,7 +89,7 @@ test.describe('Forja 2024 — Jornadas Reais do Usuário (E2E)', () => {
 
     // Sai para consultar Classes no topo e volta para Início
     await page.getByRole('button', { name: 'Classes', exact: true }).click();
-    await expect(page.getByText('Compêndio D&D 2024')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Classes', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Início', exact: true }).click();
     await expect(page.getByText(/Em construção|Rascunho|Continuar/i).locator('visible=true').first()).toBeVisible();
