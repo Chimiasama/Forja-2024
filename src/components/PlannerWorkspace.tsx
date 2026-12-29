@@ -92,6 +92,7 @@ import { AbilityEditorModal } from './AbilityEditorModal';
 import { EquipmentTab } from './EquipmentTab';
 import { FeatGrantPicker } from './FeatGrantPicker';
 import { LevelUpModal } from './LevelUpModal';
+import { RestModal } from './RestModal';
 import { PdfExportModal } from './PdfExportModal';
 import { useBackHandler } from '../hooks/useBackButton';
 import { DiceTray } from './DiceTray';
@@ -212,6 +213,7 @@ export function PlannerWorkspace({
   const [mobileShowPlanner, setMobileShowPlanner] = useState(false);
   const [rollMode, setRollMode] = useState<'normal' | 'vantagem' | 'desvantagem'>('normal');
   const [restNotice, setRestNotice] = useState<string | null>(null);
+  const [restModalMode, setRestModalMode] = useState<'curto' | 'longo' | null>(null);
   const [cleanupNotice, setCleanupNotice] = useState<string[] | null>(null);
   const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
@@ -556,38 +558,60 @@ export function PlannerWorkspace({
     });
   };
 
-  const handleShortRest = () => {
+  const handleShortRest = (options?: {
+    hitDiceToSpend?: number;
+    useSorcerousRestoration?: boolean;
+  }) => {
     const restResult = applyRestToResources(character, computed, 'curto');
-    const canSpendHd = remainingHitDice > 0;
-    let healed = 0;
+    const requestedHd = options?.hitDiceToSpend ?? (remainingHitDice > 0 ? 1 : 0);
+    const spendHd = Math.max(0, Math.min(remainingHitDice, requestedHd));
+    let totalHealed = 0;
 
-    if (canSpendHd) {
-      const r = rollDice(
-        `Descanso Curto (d${computed.hitDie})`,
-        1,
-        computed.hitDie,
-        computed.abilityModifiers.con,
-        'normal'
-      );
-      healed = Math.max(1, r.total);
-      onRoll(r);
+    if (spendHd > 0) {
+      for (let i = 0; i < spendHd; i++) {
+        const r = rollDice(
+          `Descanso Curto (d${computed.hitDie})`,
+          1,
+          computed.hitDie,
+          computed.abilityModifiers.con,
+          'normal'
+        );
+        totalHealed += Math.max(1, r.total);
+        onRoll(r);
+      }
     }
+
+    const sorcEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'feiticeiro');
+    const sorcLvl = sorcEntry?.level ?? 0;
+    const spentPF = character.spentSorceryPoints ?? 0;
+    const restoreAmount = Math.floor(sorcLvl / 2);
+    const applySorcerous =
+      Boolean(options?.useSorcerousRestoration) &&
+      sorcLvl >= 5 &&
+      !character.sorcerousRestorationUsed &&
+      spentPF > 0;
+    const restoredPF = applySorcerous ? Math.min(spentPF, restoreAmount) : 0;
 
     onUpdateCharacter((p) => ({
       ...p,
-      spentHitDice: canSpendHd ? Math.min(p.level, p.spentHitDice + 1) : p.spentHitDice,
-      currentHp: canSpendHd ? Math.min(computed.maxHp, p.currentHp + healed) : p.currentHp,
+      spentHitDice: Math.min(p.level, p.spentHitDice + spendHd),
+      currentHp: spendHd > 0 ? Math.min(computed.maxHp, p.currentHp + totalHealed) : p.currentHp,
       usedSpellSlots: restResult.resetSpellSlots ? {} : p.usedSpellSlots,
       usedPactSpellSlots: computed.classLevels.some((e) => e.classId === 'bruxo')
         ? {}
         : p.usedPactSpellSlots,
+      spentSorceryPoints: applySorcerous
+        ? Math.max(0, (p.spentSorceryPoints ?? 0) - restoredPF)
+        : p.spentSorceryPoints,
+      sorcerousRestorationUsed: applySorcerous ? true : p.sorcerousRestorationUsed,
       resourceUses: restResult.resourceUses,
       activeToggles: restResult.activeToggles,
     }));
 
     const parts: string[] = [];
-    if (canSpendHd) parts.push(`+${healed} PV (1d${computed.hitDie} gasto)`);
-    else parts.push('Sem Dados de Vida restantes');
+    if (spendHd > 0) parts.push(`+${totalHealed} PV (${spendHd}d${computed.hitDie} gasto${spendHd > 1 ? 's' : ''})`);
+    else parts.push(remainingHitDice > 0 ? 'Nenhum Dado de Vida gasto' : 'Sem Dados de Vida restantes');
+    if (restoredPF > 0) parts.push(`Restauração Feiticeira (+${restoredPF} PF)`);
     if (restResult.summaryNotes.length > 0) parts.push(...restResult.summaryNotes);
     setRestNotice(`Descanso curto: ${parts.join(' · ')}.`);
   };
@@ -1990,8 +2014,8 @@ export function PlannerWorkspace({
         onUndoLevelUp={handleUndoLevelUp}
         onOpenCombatMode={() => setCombatModeOpen(true)}
         onOpenEditWizard={onOpenEditWizard}
-        onShortRest={handleShortRest}
-        onLongRest={handleLongRest}
+        onShortRest={() => setRestModalMode('curto')}
+        onLongRest={() => setRestModalMode('longo')}
         onOpenPdfModal={() => setPdfModalOpen(true)}
         onOpenHpModal={() => {
           setQuickTempInput(character.tempHp > 0 ? String(character.tempHp) : '');
@@ -1999,6 +2023,18 @@ export function PlannerWorkspace({
         }}
         onDismissCleanupNotice={() => setCleanupNotice(null)}
         onDismissRestNotice={() => setRestNotice(null)}
+      />
+
+      <RestModal
+        open={restModalMode !== null}
+        mode={restModalMode ?? 'curto'}
+        character={character}
+        computed={computed}
+        remainingHitDice={remainingHitDice}
+        isElf={species?.id === 'elfo'}
+        onClose={() => setRestModalMode(null)}
+        onConfirmShortRest={(opts) => handleShortRest(opts)}
+        onConfirmLongRest={handleLongRest}
       />
 
       {/* Aviso compacto no topo da ficha quando há escolhas pendentes (evita caçar aba no mobile) */}

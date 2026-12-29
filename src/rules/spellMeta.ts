@@ -148,3 +148,22 @@ export function getWizardGrimoireCopyCost(spellLevel: number, isSpecialtySchool 
     hours: Math.max(1, Math.round(lvl * 2 * mult)),
   };
 }
+
+const WIZARD_SUBCLASS_SCHOOLS: Record<string, string> = {
+  abjurador: 'Abjuração',
+  adivinho: 'Adivinhação',
+  evocador: 'Evocação',
+  ilusionista: 'Ilusão',
+  'au-conjurador': 'Invocação',
+  'au-encantador': 'Encantamento',
+  'au-necromante': 'Necromancia',
+  'au-transmutador': 'Transmutação',
+};
+
+/**
+ * Retorna a escola de magia associada à subclasse de Mago (para desconto de 50% na cópia do Grimório).
+ */
+export function getWizardSpecialtySchool(wizardSubclassId?: string): string | undefined {
+  if (!wizardSubclassId) return undefined;
+  return WIZARD_SUBCLASS_SCHOOLS[wizardSubclassId];
+}

@@ -2173,9 +2173,31 @@ export function applyRestToResources(
   const nextToggles: Record<string, boolean> = { ...(character.activeToggles ?? {}) };
   const summaryNotes: string[] = [];
 
-  // Bruxo recupera todos os espaços de pacto no Descanso Curto (e todas as classes no Longo)
-  const resetSpellSlots = restType === 'longo' || character.classId === 'bruxo';
-  if (restType === 'curto' && character.classId === 'bruxo') {
+  // Bruxo recupera todos os espaços de Pacto no Descanso Curto (e todas as classes no Longo).
+  // Em multiclasse Bruxo + conjurador padrão, espaços padrão só retornam no Descanso Longo.
+  const STANDARD_CASTER_IDS = new Set([
+    'artifice',
+    'bardo',
+    'clerigo',
+    'druida',
+    'feiticeiro',
+    'guardiao',
+    'mago',
+    'paladino',
+  ]);
+  const THIRD_CASTER_SUBCLASS_IDS = new Set([
+    'cavaleiro-mistico',
+    'trapaceiro-arcano',
+  ]);
+  const entries = getEffectiveClassEntries(character);
+  const hasWarlock = entries.some((e) => e.classId === 'bruxo');
+  const hasStandardCaster = entries.some(
+    (e) =>
+      STANDARD_CASTER_IDS.has(e.classId) ||
+      (e.subclassId ? THIRD_CASTER_SUBCLASS_IDS.has(e.subclassId) && e.level >= 3 : false)
+  );
+  const resetSpellSlots = restType === 'longo' || (hasWarlock && !hasStandardCaster);
+  if (restType === 'curto' && hasWarlock) {
     summaryNotes.push('Espaços de Magia de Pacto restaurados');
   }
 

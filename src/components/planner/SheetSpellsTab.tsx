@@ -27,6 +27,7 @@ import {
   getScalableSummonStats,
   getSpellMaterialInfo,
   getWizardGrimoireCopyCost,
+  getWizardSpecialtySchool,
 } from '../../rules/spellMeta';
 import {
   getAvailableCompanions,
@@ -1063,6 +1064,9 @@ export function SheetSpellsTab({
 
       {/* Grimório do Mago (acervo × preparadas + adição/remoção e custo de cópia) */}
       {getEffectiveClassEntries(character).some((e) => e.classId === 'mago') && (() => {
+        const wizardEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'mago');
+        const specialtySchool = getWizardSpecialtySchool(wizardEntry?.subclassId);
+        const isSpec = (sp: Spell) => Boolean(specialtySchool && sp.school === specialtySchool);
         const grimoireIds = character.grimoireSpellIds ?? character.preparedSpellIds;
         const grimoireSpells = grimoireIds
           .map((id) => catalog.find((s) => s.id === id))
@@ -1075,7 +1079,7 @@ export function SheetSpellsTab({
         const addSpellToGrimoire = (spellId: string, payCost: boolean) => {
           const sp = catalog.find((s) => s.id === spellId);
           if (!sp) return;
-          const cost = getWizardGrimoireCopyCost(sp.level);
+          const cost = getWizardGrimoireCopyCost(sp.level, isSpec(sp));
           onUpdateCharacter((p) => {
             if (payCost && p.coins.gp < cost.goldGp) return p;
             const current = p.grimoireSpellIds ?? p.preparedSpellIds;
@@ -1105,17 +1109,18 @@ export function SheetSpellsTab({
                 Grimório do Mago ({grimoireSpells.length} magias)
               </span>
               <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
-                Cópia: 50 PO / 2 h por círculo · Ouro: {character.coins.gp} PO
+                Cópia: 50 PO / 2 h por círculo{specialtySchool ? ` (−50% em ${specialtySchool})` : ''} · Ouro: {character.coins.gp} PO
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {grimoireSpells.map((sp) => {
-                const cost = getWizardGrimoireCopyCost(sp.level);
+                const spec = isSpec(sp);
+                const cost = getWizardGrimoireCopyCost(sp.level, spec);
                 const isPrep = character.preparedSpellIds.includes(sp.id);
                 return (
                   <span
                     key={sp.id}
-                    title={`Custo de cópia: ${cost.goldGp} PO · ${cost.hours} h${isPrep ? ' · Preparada' : ''}`}
+                    title={`Custo de cópia: ${cost.goldGp} PO · ${cost.hours} h${spec ? ` (desconto de ${specialtySchool})` : ''}${isPrep ? ' · Preparada' : ''}`}
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono ${
                       isPrep
                         ? 'border-[#1D4ED8]/40 bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#93C5FD]'
@@ -1146,15 +1151,18 @@ export function SheetSpellsTab({
                   className="flex-1 min-w-[180px] px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[11px] text-[#1C1917] dark:text-[#F1F5F9]"
                 >
                   <option value="">— Selecionar magia de Mago —</option>
-                  {addableWizardSpells.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.level}º · {s.name} ({getWizardGrimoireCopyCost(s.level).goldGp} PO)
-                    </option>
-                  ))}
+                  {addableWizardSpells.map((s) => {
+                    const spec = isSpec(s);
+                    return (
+                      <option key={s.id} value={s.id}>
+                        {s.level}º · {s.name} ({getWizardGrimoireCopyCost(s.level, spec).goldGp} PO{spec ? ' ★' : ''})
+                      </option>
+                    );
+                  })}
                 </select>
                 {(() => {
                   const picked = addableWizardSpells.find((s) => s.id === grimoirePickId);
-                  const cost = picked ? getWizardGrimoireCopyCost(picked.level) : null;
+                  const cost = picked ? getWizardGrimoireCopyCost(picked.level, isSpec(picked)) : null;
                   const canPay = Boolean(cost && character.coins.gp >= cost.goldGp);
                   return (
                     <>
@@ -1192,15 +1200,18 @@ export function SheetSpellsTab({
       })()}
 
       {/* Referência Feiticeiro: Feitiçaria Inata, PF, Metamagia, Criando Espaços, Magias de Subclasse e Tabelas */}
-      {cls?.id === 'feiticeiro' && (() => {
-        const maxPF = character.level >= 2 ? character.level : 0;
+      {(() => {
+        const sorcEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'feiticeiro');
+        if (!sorcEntry) return null;
+        const sorcererLevel = sorcEntry.level;
+        const maxPF = sorcererLevel >= 2 ? sorcererLevel : 0;
         const spentPF = Math.min(maxPF, character.spentSorceryPoints ?? 0);
         const availablePF = Math.max(0, maxPF - spentPF);
         const innateUsed = character.innateSorceryUsesUsed ?? 0;
         const innateRemaining = Math.max(0, 2 - innateUsed);
         const innateActive = Boolean(character.innateSorceryActive);
-        const canRestorePF = character.level >= 5 && !character.sorcerousRestorationUsed && spentPF > 0;
-        const restoreAmount = Math.floor(character.level / 2);
+        const canRestorePF = sorcererLevel >= 5 && !character.sorcerousRestorationUsed && spentPF > 0;
+        const restoreAmount = Math.floor(sorcererLevel / 2);
 
         return (
           <div className="space-y-4 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
