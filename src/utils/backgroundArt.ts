@@ -34,10 +34,49 @@ import fr25AndarilhoRashemi from '../assets/backgrounds/fr25-andarilho-rashemi.w
 import fr25ExiladoMestresSombras from '../assets/backgrounds/fr25-exilado-mestres-sombras.webp';
 import fr25IniciadoFogoMagico from '../assets/backgrounds/fr25-iniciado-fogo-magico.webp';
 import fr25MercenarioZhentarim from '../assets/backgrounds/fr25-mercenario-zhentarim.webp';
+import agenteDaNonaPena from '../assets/backgrounds/agente-da-nona-pena.webp';
+import espiaoDoConclaveAdornado from '../assets/backgrounds/espiao-do-conclave-adornado.webp';
+import experimentoDaAuroraCosmica from '../assets/backgrounds/experimento-da-aurora-cosmica.webp';
+import recrutaDoPactoDaSepultura from '../assets/backgrounds/recruta-do-pacto-da-sepultura.webp';
+import cacadorDeTempestadesDoCadinho from '../assets/backgrounds/cacador-de-tempestades-do-cadinho.webp';
+import treinadorDeFamiliares from '../assets/backgrounds/treinador-de-familiares.webp';
+import iniciadoTecelaoDoHorizonte from '../assets/backgrounds/iniciado-tecelao-do-horizonte.webp';
+import trovadorDoCircoFantasmagorico from '../assets/backgrounds/trovador-do-circo-fantasmagorico.webp';
+import aprendizDeVidente from '../assets/backgrounds/aprendiz-de-vidente.webp';
+import protegidoDasMaosAbrigadoras from '../assets/backgrounds/protegido-das-maos-abrigadoras.webp';
+import efaHerdeiroAberrante from '../assets/backgrounds/efa-herdeiro-aberrante.webp';
+import efaArqueologo from '../assets/backgrounds/efa-arqueologo.webp';
+import efaHerdeiroCannith from '../assets/backgrounds/efa-herdeiro-cannith.webp';
+import efaHerdeiroDeneith from '../assets/backgrounds/efa-herdeiro-deneith.webp';
+import efaHerdeiroGhallanda from '../assets/backgrounds/efa-herdeiro-ghallanda.webp';
+import efaHerdeiroJorasco from '../assets/backgrounds/efa-herdeiro-jorasco.webp';
+import efaHerdeiroKundarak from '../assets/backgrounds/efa-herdeiro-kundarak.webp';
+import efaHerdeiroMedani from '../assets/backgrounds/efa-herdeiro-medani.webp';
+import efaHerdeiroPhiarlan from '../assets/backgrounds/efa-herdeiro-phiarlan.webp';
+import efaHerdeiroTharashk from '../assets/backgrounds/efa-herdeiro-tharashk.webp';
+import efaHerdeiroThuranni from '../assets/backgrounds/efa-herdeiro-thuranni.webp';
+import efaHerdeiroVadalis from '../assets/backgrounds/efa-herdeiro-vadalis.webp';
+import efaInvestigador from '../assets/backgrounds/efa-investigador.webp';
+import efaAgenteDaCasa from '../assets/backgrounds/efa-agente-da-casa.webp';
+import efaHerdeiroLyrandar from '../assets/backgrounds/efa-herdeiro-lyrandar.webp';
+import efaHerdeiroOrien from '../assets/backgrounds/efa-herdeiro-orien.webp';
+import efaHerdeiroSivis from '../assets/backgrounds/efa-herdeiro-sivis.webp';
+import scagGuardaCidade from '../assets/backgrounds/scag-guarda-cidade.webp';
+import scagArtesaoCla from '../assets/backgrounds/scag-artesao-cla.webp';
+import scagEruditoClaustro from '../assets/backgrounds/scag-erudito-claustro.webp';
+import scagCortesao from '../assets/backgrounds/scag-cortesao.webp';
+import scagAgenteFaccao from '../assets/backgrounds/scag-agente-faccao.webp';
+import scagViajanteDistante from '../assets/backgrounds/scag-viajante-distante.webp';
+import scagHerdeiro from '../assets/backgrounds/scag-herdeiro.webp';
+import scagCavaleiroOrdem from '../assets/backgrounds/scag-cavaleiro-ordem.webp';
+import scagVeteranoMercenario from '../assets/backgrounds/scag-veterano-mercenario.webp';
+import scagCacadorRecompensasUrbano from '../assets/backgrounds/scag-cacador-recompensas-urbano.webp';
+import scagMembroTriboUthgardt from '../assets/backgrounds/scag-membro-tribo-uthgardt.webp';
+import scagNobreWaterdeep from '../assets/backgrounds/scag-nobre-waterdeep.webp';
 
 /**
  * Vinhetas ilustradas dos antecedentes (WebP otimizado, 640×480).
- * PHB 2024: 16/16 | D&DU Homebrew: 2/2 | FR 2025: 18/18 (100% completos!).
+ * PHB 2024: 16/16 | D&DU: 2/2 | FR 2025: 18/18 | AU 2026: 10/10 | Eberron EFA: 17/17 | SCAG: 12/12 (75/75 completos!).
  */
 export const BACKGROUND_ART: Record<string, string | undefined> = {
   acolito,
@@ -76,6 +115,45 @@ export const BACKGROUND_ART: Record<string, string | undefined> = {
   'fr25-exilado-mestres-sombras': fr25ExiladoMestresSombras,
   'fr25-iniciado-fogo-magico': fr25IniciadoFogoMagico,
   'fr25-mercenario-zhentarim': fr25MercenarioZhentarim,
+  'agente-da-nona-pena': agenteDaNonaPena,
+  'espiao-do-conclave-adornado': espiaoDoConclaveAdornado,
+  'experimento-da-aurora-cosmica': experimentoDaAuroraCosmica,
+  'recruta-do-pacto-da-sepultura': recrutaDoPactoDaSepultura,
+  'cacador-de-tempestades-do-cadinho': cacadorDeTempestadesDoCadinho,
+  'treinador-de-familiares': treinadorDeFamiliares,
+  'iniciado-tecelao-do-horizonte': iniciadoTecelaoDoHorizonte,
+  'trovador-do-circo-fantasmagorico': trovadorDoCircoFantasmagorico,
+  'aprendiz-de-vidente': aprendizDeVidente,
+  'protegido-das-maos-abrigadoras': protegidoDasMaosAbrigadoras,
+  'efa-herdeiro-aberrante': efaHerdeiroAberrante,
+  'efa-arqueologo': efaArqueologo,
+  'efa-herdeiro-cannith': efaHerdeiroCannith,
+  'efa-herdeiro-deneith': efaHerdeiroDeneith,
+  'efa-herdeiro-ghallanda': efaHerdeiroGhallanda,
+  'efa-herdeiro-jorasco': efaHerdeiroJorasco,
+  'efa-herdeiro-kundarak': efaHerdeiroKundarak,
+  'efa-herdeiro-medani': efaHerdeiroMedani,
+  'efa-herdeiro-phiarlan': efaHerdeiroPhiarlan,
+  'efa-herdeiro-tharashk': efaHerdeiroTharashk,
+  'efa-herdeiro-thuranni': efaHerdeiroThuranni,
+  'efa-herdeiro-vadalis': efaHerdeiroVadalis,
+  'efa-investigador': efaInvestigador,
+  'efa-agente-da-casa': efaAgenteDaCasa,
+  'efa-herdeiro-lyrandar': efaHerdeiroLyrandar,
+  'efa-herdeiro-orien': efaHerdeiroOrien,
+  'efa-herdeiro-sivis': efaHerdeiroSivis,
+  'scag-guarda-cidade': scagGuardaCidade,
+  'scag-artesao-cla': scagArtesaoCla,
+  'scag-erudito-claustro': scagEruditoClaustro,
+  'scag-cortesao': scagCortesao,
+  'scag-agente-faccao': scagAgenteFaccao,
+  'scag-viajante-distante': scagViajanteDistante,
+  'scag-herdeiro': scagHerdeiro,
+  'scag-cavaleiro-ordem': scagCavaleiroOrdem,
+  'scag-veterano-mercenario': scagVeteranoMercenario,
+  'scag-cacador-recompensas-urbano': scagCacadorRecompensasUrbano,
+  'scag-membro-tribo-uthgardt': scagMembroTriboUthgardt,
+  'scag-nobre-waterdeep': scagNobreWaterdeep,
 };
 
 export function getBackgroundArt(backgroundId: string | undefined): string | undefined {

@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Search, X, Expand } from 'lucide-react';
 import { AbilityKey, Character, CreatureStatBlock, CreatureTag } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { matchesSearch } from '../utils/search';
+import { getCreatureArt } from '../utils/creatureArt';
 
 type CreatureRoleFilter = 'all' | 'eligible_wildshape' | CreatureTag;
 type CrFilter = 'all' | '0' | '1/8' | '1/4' | '1/2' | '1' | '4';
@@ -255,25 +256,41 @@ export function CreaturesBrowser({ character }: CreaturesBrowserProps) {
               {filtered.map((c) => {
                 const active = activeCreature?.id === c.id;
                 const eligible = wildShape ? isWildShapeEligible(c, wildShape) : false;
+                const art = getCreatureArt(c.id);
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => setSelectedId(c.id)}
-                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs cursor-pointer transition-colors ${
+                    className={`w-full px-3 py-2 text-left flex items-center gap-2.5 text-xs cursor-pointer transition-colors ${
                       active
                         ? 'bg-[#F9F0F0] dark:bg-[#2A191B] text-[#7F1D1D] dark:text-[#FCA5A5] font-semibold'
                         : 'text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1C212C]'
                     }`}
                   >
-                    <div className="min-w-0">
+                    <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#F2EFE9] dark:bg-[#1F2533] border border-[#E5E2DA] dark:border-[#2B3342] flex items-center justify-center">
+                      {art ? (
+                        <img
+                          src={art}
+                          alt={c.name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <span className="font-display text-sm font-bold text-[#78716C] dark:text-[#64748B] select-none">
+                          {c.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <span className="block truncate">{c.name}</span>
                       <span className="block text-[10px] font-normal text-[#78716C] dark:text-[#94A3B8] truncate">
                         {c.creatureType} {c.size}
                         {eligible ? ' · Elegível' : ''}
                       </span>
                     </div>
-                    <span className="font-mono text-[11px] shrink-0 text-[#57534E] dark:text-[#94A3B8]">
+                    <span className="font-mono tabular-nums text-[11px] shrink-0 text-[#57534E] dark:text-[#94A3B8]">
                       ND {c.cr}
                     </span>
                   </button>
@@ -298,72 +315,147 @@ export function CreaturesBrowser({ character }: CreaturesBrowserProps) {
 }
 
 function CreatureStatBlockCard({ creature }: { creature: CreatureStatBlock }) {
+  const art = getCreatureArt(creature.id);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+    setZoomOpen(false);
+  }, [creature.id]);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setZoomOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomOpen]);
+
+  const showArt = Boolean(art && !imgFailed);
+
   return (
     <article className="space-y-5">
-      <header className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-3.5 space-y-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-            {creature.name}
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs italic text-[#57534E] dark:text-[#CBD5E1]">
-            {creature.creatureType} {creature.size}, {creature.alignment}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {creature.tags.map((tag) => (
-              <span
-                key={tag}
-                className="text-[10px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171] border border-[#7F1D1D]/25 dark:border-[#DC4C46]/35 px-2 py-0.5 rounded"
-              >
-                {ROLE_LABELS[tag]}
+      <div className={`grid gap-5 items-stretch ${showArt ? 'grid-cols-1 md:grid-cols-12' : 'grid-cols-1'}`}>
+        <div className={`flex flex-col justify-between gap-4 ${showArt ? 'md:col-span-7' : ''}`}>
+          <header className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-3.5 space-y-1.5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC] text-balance">
+                {creature.name}
+              </h2>
+            </div>
+            <p className="text-xs italic text-[#57534E] dark:text-[#CBD5E1]">
+              {creature.creatureType} {creature.size}, {creature.alignment}
+            </p>
+            {creature.tags.length > 0 && (
+              <p className="text-[11px] font-medium text-[#7F1D1D] dark:text-[#F87171]">
+                {creature.tags.map((tag) => ROLE_LABELS[tag]).join(' · ')}
+              </p>
+            )}
+          </header>
+
+          {/* Linha de combate principal */}
+          <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+            <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+              <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                Classe de Armadura
               </span>
-            ))}
+              <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
+                {creature.ac}
+              </strong>
+            </div>
+            <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+              <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                Pontos de Vida
+              </span>
+              <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
+                {creature.hp}
+              </strong>{' '}
+              <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                ({creature.hpFormula})
+              </span>
+            </div>
+            <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+              <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                Iniciativa
+              </span>
+              <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
+                {fmtSigned(creature.initiativeMod)}
+              </strong>{' '}
+              <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                ({creature.initiativeScore})
+              </span>
+            </div>
+            <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+              <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                Deslocamento
+              </span>
+              <strong className="text-xs text-[#1C1917] dark:text-white leading-snug block mt-0.5">
+                {creature.speed}
+              </strong>
+            </div>
           </div>
         </div>
-      </header>
 
-      {/* Linha de combate principal */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-        <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-          <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-            Classe de Armadura
-          </span>
-          <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
-            {creature.ac}
-          </strong>
-        </div>
-        <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-          <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-            Pontos de Vida
-          </span>
-          <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
-            {creature.hp}
-          </strong>{' '}
-          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-            ({creature.hpFormula})
-          </span>
-        </div>
-        <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-          <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-            Iniciativa
-          </span>
-          <strong className="font-mono text-lg text-[#1C1917] dark:text-white">
-            {fmtSigned(creature.initiativeMod)}
-          </strong>{' '}
-          <span className="font-mono text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-            ({creature.initiativeScore})
-          </span>
-        </div>
-        <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-          <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-            Deslocamento
-          </span>
-          <strong className="text-xs text-[#1C1917] dark:text-white leading-snug block mt-0.5">
-            {creature.speed}
-          </strong>
-        </div>
+        {showArt && (
+          <div className="md:col-span-5">
+            <button
+              type="button"
+              onClick={() => setZoomOpen(true)}
+              aria-label={`Ampliar ilustração de ${creature.name}`}
+              className="group relative w-full h-full min-h-[220px] aspect-[4/3] md:aspect-auto rounded-xl overflow-hidden border border-[#E5E2DA] dark:border-[#262D3B] bg-[#1C1917] cursor-zoom-in block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9B2C2C]"
+            >
+              <img
+                src={art}
+                alt={`Ilustração de ${creature.name}`}
+                referrerPolicy="no-referrer"
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+              <span className="pointer-events-none absolute right-2.5 bottom-2.5 w-8 h-8 rounded-lg bg-black/55 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Expand className="w-4 h-4" />
+              </span>
+            </button>
+          </div>
+        )}
       </div>
+
+      {zoomOpen && showArt && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Ilustração ampliada de ${creature.name}`}
+          onClick={() => setZoomOpen(false)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs p-4 sm:p-8 flex items-center justify-center"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-3xl w-full rounded-xl overflow-hidden bg-[#12161D] border border-white/15 shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setZoomOpen(false)}
+              aria-label="Fechar visualização ampliada"
+              className="absolute top-3 right-3 z-10 w-9 h-9 rounded-lg bg-black/65 hover:bg-black/85 text-white flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <img
+              src={art}
+              alt={`Ilustração ampliada de ${creature.name}`}
+              referrerPolicy="no-referrer"
+              className="w-full h-auto max-h-[82vh] object-contain bg-[#0E1117]"
+            />
+            <div className="px-4 py-3 border-t border-white/10 flex items-baseline justify-between gap-2 text-white">
+              <span className="font-display text-lg font-bold">{creature.name}</span>
+              <span className="text-xs text-white/70">
+                {creature.creatureType} {creature.size} · ND {creature.cr}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Grade de 6 Atributos (Valor / Mod / SG) */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 tabular-nums">
