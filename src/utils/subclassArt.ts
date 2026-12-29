@@ -94,10 +94,32 @@ import xgeMestreBebado from '../assets/subclasses/xge-mestre-bebado.webp';
 import xgeKensei from '../assets/subclasses/xge-kensei.webp';
 import xgeAlmaSolar from '../assets/subclasses/xge-alma-solar.webp';
 import xgeJuramentoConquista from '../assets/subclasses/xge-juramento-conquista.webp';
+import tceEuAstral from '../assets/subclasses/tce-eu-astral.webp';
+import scagJuramentoCoroa from '../assets/subclasses/scag-juramento-coroa.webp';
+import xgeJuramentoRedencao from '../assets/subclasses/xge-juramento-redencao.webp';
+import tceJuramentoSentinelas from '../assets/subclasses/tce-juramento-sentinelas.webp';
+import xgeAndarilhoHorizonte from '../assets/subclasses/xge-andarilho-horizonte.webp';
+import xgeMatadorMonstros from '../assets/subclasses/xge-matador-monstros.webp';
+import tceGuardiaoEnxame from '../assets/subclasses/tce-guardiao-enxame.webp';
+import xgeInquisitivo from '../assets/subclasses/xge-inquisitivo.webp';
+import xgeMentor from '../assets/subclasses/xge-mentor.webp';
+import xgeBatedor from '../assets/subclasses/xge-batedor.webp';
+import xgeEspadachim from '../assets/subclasses/xge-espadachim.webp';
+import tceFantasma from '../assets/subclasses/tce-fantasma.webp';
+import xgeAlmaDivina from '../assets/subclasses/xge-alma-divina.webp';
+import xgeMagiaSombras from '../assets/subclasses/xge-magia-sombras.webp';
+import xgeFeiticariaTempestade from '../assets/subclasses/xge-feiticaria-tempestade.webp';
+import scagImortal from '../assets/subclasses/scag-imortal.webp';
+import xgeLaminaAmaldicoada from '../assets/subclasses/xge-lamina-amaldicoada.webp';
+import tceInsondavel from '../assets/subclasses/tce-insondavel.webp';
+import tceGenio from '../assets/subclasses/tce-genio.webp';
+import xgeMagiaGuerra from '../assets/subclasses/xge-magia-guerra.webp';
+import tceCantarLaminas from '../assets/subclasses/tce-cantar-laminas.webp';
+import tceOrdemEscribas from '../assets/subclasses/tce-ordem-escribas.webp';
 
 /**
  * Retratos editoriais das subclasses (WebP otimizado, 600×800, 3:4).
- * Oficiais 2024/2025/2026: 69/69 (100%!) | Legadas (SCAG/XGE/TCE): 27/49.
+ * Oficiais 2024/2025/2026: 69/69 (100%!) | Legadas (SCAG/XGE/TCE): 49/49 (100%!).
  */
 export const SUBCLASS_ART: Record<string, string | undefined> = {
   'efa-alquimista': efaAlquimista,
@@ -196,6 +218,28 @@ export const SUBCLASS_ART: Record<string, string | undefined> = {
   'xge-kensei': xgeKensei,
   'xge-alma-solar': xgeAlmaSolar,
   'xge-juramento-conquista': xgeJuramentoConquista,
+  'tce-eu-astral': tceEuAstral,
+  'scag-juramento-coroa': scagJuramentoCoroa,
+  'xge-juramento-redencao': xgeJuramentoRedencao,
+  'tce-juramento-sentinelas': tceJuramentoSentinelas,
+  'xge-andarilho-horizonte': xgeAndarilhoHorizonte,
+  'xge-matador-monstros': xgeMatadorMonstros,
+  'tce-guardiao-enxame': tceGuardiaoEnxame,
+  'xge-inquisitivo': xgeInquisitivo,
+  'xge-mentor': xgeMentor,
+  'xge-batedor': xgeBatedor,
+  'xge-espadachim': xgeEspadachim,
+  'tce-fantasma': tceFantasma,
+  'xge-alma-divina': xgeAlmaDivina,
+  'xge-magia-sombras': xgeMagiaSombras,
+  'xge-feiticaria-tempestade': xgeFeiticariaTempestade,
+  'scag-imortal': scagImortal,
+  'xge-lamina-amaldicoada': xgeLaminaAmaldicoada,
+  'tce-insondavel': tceInsondavel,
+  'tce-genio': tceGenio,
+  'xge-magia-guerra': xgeMagiaGuerra,
+  'tce-cantar-laminas': tceCantarLaminas,
+  'tce-ordem-escribas': tceOrdemEscribas,
 };
 
 export function getSubclassArt(subclassId: string | undefined): string | undefined {
