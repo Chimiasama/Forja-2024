@@ -121,6 +121,85 @@ export function SheetCombatTab({
         </div>
       )}
 
+      {/* Magias e efeitos temporários ativos na CA (D&D 2024) */}
+      <div className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+            Efeitos mágicos ativos na CA
+          </span>
+          <span className="font-mono text-[#57534E] dark:text-[#94A3B8]">
+            {computed.armorClassFormula}
+          </span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              {
+                key: 'ca-armadura-arcana',
+                label: 'Armadura Arcana (13+DES)',
+                title: 'Apenas sem armadura. Substitui a fórmula base (não acumula com outra base).',
+                disabled: Boolean(character.equippedArmorId),
+              },
+              {
+                key: 'ca-escudo-da-fe',
+                label: 'Escudo da Fé (+2)',
+                title: 'Bônus cumulativo de +2 na CA (Concentração).',
+                disabled: false,
+              },
+              {
+                key: 'ca-escudo-arcano',
+                label: 'Escudo Arcano (+5)',
+                title: 'Reação: +5 na CA até o início do próximo turno.',
+                disabled: false,
+              },
+              {
+                key: 'ca-pele-de-arvore',
+                label: 'Pele de Árvore (mín. 17)',
+                title: 'D&D 2024: sua CA não pode ser menor que 17, mesmo com armadura.',
+                disabled: false,
+              },
+              {
+                key: 'ca-velocidade',
+                label: 'Velocidade (+2)',
+                title: 'Bônus cumulativo de +2 na CA (Concentração).',
+                disabled: false,
+              },
+            ] as const
+          ).map((eff) => {
+            const active = Boolean(character.activeToggles?.[eff.key]);
+            return (
+              <button
+                key={eff.key}
+                type="button"
+                disabled={eff.disabled && !active}
+                title={
+                  eff.disabled && !active
+                    ? 'Exige estar sem armadura vestida.'
+                    : eff.title
+                }
+                aria-pressed={active}
+                onClick={() =>
+                  onUpdateCharacter((p) => ({
+                    ...p,
+                    activeToggles: {
+                      ...(p.activeToggles ?? {}),
+                      [eff.key]: !active,
+                    },
+                  }))
+                }
+                className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
+                  active
+                    ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-[#7F1D1D] dark:border-[#B8322E] text-white cursor-pointer'
+                    : 'border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-[#44403C] dark:text-[#CBD5E1] hover:border-[#7F1D1D]/50 cursor-pointer'
+                }`}
+              >
+                {eff.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Ajuste rápido de PV + Exaustão + Morte */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="p-4 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3">

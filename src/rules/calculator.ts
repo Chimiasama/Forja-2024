@@ -588,6 +588,12 @@ export function computeCharacter(character: Character): ComputedCharacter {
         formula: `${nat.label}: ${nat.base} + DES (${formatModifier(abilityModifiers.dex)})`,
       });
     }
+    if (character.activeToggles?.['ca-armadura-arcana']) {
+      candidates.push({
+        ac: 13 + abilityModifiers.dex,
+        formula: `Armadura Arcana: 13 + DES (${formatModifier(abilityModifiers.dex)})`,
+      });
+    }
     const best = candidates.reduce((a, b) => (b.ac > a.ac ? b : a));
     armorClass = best.ac;
     armorClassFormula = best.formula;
@@ -616,10 +622,27 @@ export function computeCharacter(character: Character): ComputedCharacter {
       armorClassFormula += ` + ${b.label} (${formatModifier(b.value)})`;
     }
   }
+  // Efeitos mágicos de CA ativáveis pelo jogador (D&D 2024)
+  if (character.activeToggles?.['ca-escudo-da-fe']) {
+    armorClass += 2;
+    armorClassFormula += ' + Escudo da Fé (+2)';
+  }
+  if (character.activeToggles?.['ca-escudo-arcano']) {
+    armorClass += 5;
+    armorClassFormula += ' + Escudo Arcano (+5)';
+  }
+  if (character.activeToggles?.['ca-velocidade']) {
+    armorClass += 2;
+    armorClassFormula += ' + Velocidade (+2)';
+  }
   const manualCaAdj = sumManualAdjustments(character, 'ca');
   if (manualCaAdj.total !== 0) {
     armorClass += manualCaAdj.total;
     armorClassFormula += ` + Ajustes (${formatModifier(manualCaAdj.total)})`;
+  }
+  if (character.activeToggles?.['ca-pele-de-arvore'] && armorClass < 17) {
+    armorClass = 17;
+    armorClassFormula += ' → Pele de Árvore (mín. 17)';
   }
   const armorStrengthPenaltyFeet =
     armor?.minStrength && abilities.str < armor.minStrength && species?.id !== 'anao' ? 10 : 0;

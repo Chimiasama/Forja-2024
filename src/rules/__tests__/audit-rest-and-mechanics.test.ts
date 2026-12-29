@@ -65,4 +65,44 @@ describe('Auditoria — Descanso Curto/Longo, Multiclasse e Grimório', () => {
     expect(getWizardGrimoireCopyCost(3, false)).toEqual({ goldGp: 150, hours: 6 });
     expect(getWizardGrimoireCopyCost(3, true)).toEqual({ goldGp: 75, hours: 3 });
   });
+
+  it('aplica magias de CA (Armadura Arcana, Escudo da Fé, Escudo Arcano, Velocidade e Pele de Árvore)', () => {
+    const base = createBlankCharacter();
+    base.classId = 'mago';
+    base.level = 3;
+    base.multiclass = [{ classId: 'mago', level: 3 }];
+    base.levelClassOrder = ['mago', 'mago', 'mago'];
+    base.baseAbilities = { str: 8, dex: 16, con: 14, int: 16, wis: 10, cha: 10 };
+    base.backgroundAbilities = { mode: '2-1', plusTwo: 'int', plusOne: 'con' }; // DES 16 (+3)
+    base.equippedArmorId = undefined;
+    base.hasShield = false;
+
+    expect(computeCharacter(base).armorClass).toBe(13); // 10 + 3
+
+    // Armadura Arcana (sem armadura): 13 + DES = 16
+    const withMageArmor = {
+      ...base,
+      activeToggles: { 'ca-armadura-arcana': true },
+    };
+    expect(computeCharacter(withMageArmor).armorClass).toBe(16);
+
+    // Cumulativas: Escudo da Fé (+2) + Escudo Arcano (+5) + Velocidade (+2) = 16 + 9 = 25
+    const withStack = {
+      ...base,
+      activeToggles: {
+        'ca-armadura-arcana': true,
+        'ca-escudo-da-fe': true,
+        'ca-escudo-arcano': true,
+        'ca-velocidade': true,
+      },
+    };
+    expect(computeCharacter(withStack).armorClass).toBe(25);
+
+    // Pele de Árvore (D&D 2024): eleva CA < 17 para no mínimo 17
+    const withBarkskin = {
+      ...base,
+      activeToggles: { 'ca-pele-de-arvore': true },
+    };
+    expect(computeCharacter(withBarkskin).armorClass).toBe(17);
+  });
 });

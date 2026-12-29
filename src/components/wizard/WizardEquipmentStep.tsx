@@ -24,6 +24,7 @@ import {
   applyBackgroundStartingEquipment,
   applyClassStartingEquipment,
 } from '../../rules/startingEquipment';
+import { getOwnedArmorIds, hasOwnedShield } from '../../rules/economy';
 import { getBackgroundToolChoiceSpec } from '../../rules/backgroundChoices';
 import { TrinketPickerModal } from '../TrinketPickerModal';
 
@@ -215,65 +216,86 @@ export function WizardEquipmentStep({
         </div>
       )}
 
-      {/* Armadura & Escudo */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-        <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-            Armadura inicial
-          </span>
-          <select
-            value={character.equippedArmorId ?? ''}
-            onChange={(e) => {
-              const nextArmorId = e.target.value || undefined;
-              onUpdateCharacter((p) => ({
-                ...p,
-                equippedArmorId: nextArmorId,
-                inventoryItems: nextArmorId
-                  ? ensureArmorInInventory(p, nextArmorId)
-                  : p.inventoryItems,
-              }));
-            }}
-            className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
-          >
-            <option value="">Sem armadura (Defesa base / sem armadura)</option>
-            {COMPENDIUM.armors.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.category}, CA {a.baseAc}, {formatKg(a.weightKg)})
-              </option>
-            ))}
-          </select>
-        </label>
+      {/* Armadura & Escudo (somente itens presentes no inventário) */}
+      {(() => {
+        const ownedArmorIds = getOwnedArmorIds(character.inventoryItems);
+        const ownedArmors = COMPENDIUM.armors.filter((a) => ownedArmorIds.has(a.id));
+        const ownsShield = hasOwnedShield(character.inventoryItems);
+        const equippedArmorOwned = Boolean(
+          character.equippedArmorId && ownedArmorIds.has(character.equippedArmorId)
+        );
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Armadura equipada (do inventário)
+              </span>
+              <select
+                value={equippedArmorOwned ? (character.equippedArmorId ?? '') : ''}
+                onChange={(e) => {
+                  const nextArmorId = e.target.value || undefined;
+                  onUpdateCharacter((p) => ({
+                    ...p,
+                    equippedArmorId: nextArmorId,
+                    inventoryItems: nextArmorId
+                      ? ensureArmorInInventory(p, nextArmorId)
+                      : p.inventoryItems,
+                  }));
+                }}
+                className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-xs"
+              >
+                <option value="">Sem armadura (Defesa base / sem armadura)</option>
+                {ownedArmors.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.category}, CA {a.baseAc}, {formatKg(a.weightKg)})
+                  </option>
+                ))}
+              </select>
+              {ownedArmors.length === 0 && (
+                <span className="block text-[10px] text-[#78716C] dark:text-[#64748B]">
+                  O pacote atual não inclui armadura. Você pode comprar ou adicionar mais armaduras depois na aba Equipamento.
+                </span>
+              )}
+            </label>
 
-        <div className="space-y-1.5">
-          <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-            Escudo (+2 CA · 3 kg)
-          </span>
-          <button
-            type="button"
-            aria-pressed={character.hasShield}
-            onClick={() =>
-              onUpdateCharacter((p) => {
-                const nextShield = !p.hasShield;
-                return {
-                  ...p,
-                  hasShield: nextShield,
-                  inventoryItems: nextShield
-                    ? ensureShieldInInventory(p)
-                    : p.inventoryItems,
-                };
-              })
-            }
-            className={`w-full inline-flex items-center justify-center gap-2 p-2 rounded-lg border cursor-pointer text-xs font-semibold transition-colors ${
-              character.hasShield
-                ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-transparent text-white'
-                : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C]'
-            }`}
-          >
-            <Shield className="w-3.5 h-3.5" />
-            {character.hasShield ? 'Com escudo' : 'Sem escudo'}
-          </button>
-        </div>
-      </div>
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Escudo (+2 CA · 3 kg)
+              </span>
+              <button
+                type="button"
+                disabled={!ownsShield && !character.hasShield}
+                aria-pressed={character.hasShield}
+                onClick={() => {
+                  if (!ownsShield && !character.hasShield) return;
+                  onUpdateCharacter((p) => {
+                    const nextShield = !p.hasShield;
+                    return {
+                      ...p,
+                      hasShield: nextShield,
+                      inventoryItems: nextShield
+                        ? ensureShieldInInventory(p)
+                        : p.inventoryItems,
+                    };
+                  });
+                }}
+                className={`w-full inline-flex items-center justify-center gap-2 p-2 rounded-lg border text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+                  character.hasShield
+                    ? 'bg-[#7F1D1D] dark:bg-[#B8322E] border-transparent text-white cursor-pointer'
+                    : 'border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#E2E8F0] hover:border-[#9B2C2C] cursor-pointer'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                {character.hasShield
+                  ? 'Com escudo'
+                  : ownsShield
+                    ? 'Equipar escudo'
+                    : 'Sem escudo no inventário'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Armas iniciais */}
       <div className="space-y-3">
