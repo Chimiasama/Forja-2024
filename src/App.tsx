@@ -719,6 +719,7 @@ export default function App() {
 
               {view === 'planner' && activeCharacter && (
                 <PlannerWorkspace
+                  key={activeCharacter.id}
                   character={activeCharacter}
                   theme={theme}
                   initialIssueId={initialIssueId}

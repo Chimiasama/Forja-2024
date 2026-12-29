@@ -79,20 +79,6 @@ export function WizardAbilitiesStep({
         </div>
       </div>
 
-      {cls && COMPENDIUM.standardArrayByClass[cls.id] && (
-        <div className="text-xs px-4 py-2.5 rounded-lg bg-[#FAF5F5]/70 dark:bg-[#24181A] border border-[#E6CFCF] dark:border-[#4A2A2D] text-[#57534E] dark:text-[#CBD5E1] flex flex-wrap items-center justify-between gap-2">
-          <span>
-            <strong className="text-[#7F1D1D] dark:text-[#FCA5A5]">
-              Sugestão do livro para {cls.name} (aplicada automaticamente na Matriz Padrão):
-            </strong>{' '}
-            {ABILITY_ORDER.map((k) => `${ABILITY_LABELS[k].short} ${COMPENDIUM.standardArrayByClass[cls.id][k]}`).join(' · ')}
-          </span>
-          <span className="text-[11px] opacity-80">
-            Primário: {cls.primaryAbilities.map((a) => ABILITY_LABELS[a].full).join(' / ')}
-          </span>
-        </div>
-      )}
-
       {character.abilityMethod === 'standard_array' && (
         <p className="text-xs px-4 py-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[#57534E] dark:text-[#CBD5E1]">
           Matriz Padrão oficial (D&amp;D 2024): atribua exatamente <strong className="font-mono text-[#1C1917] dark:text-white">15, 14, 13, 12, 10 e 8</strong> aos seis atributos. Escolher um valor já em uso faz a troca automaticamente.

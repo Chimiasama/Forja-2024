@@ -61,8 +61,15 @@ describe('Assistente de Criação — Sem pré-seleções & Validação obrigat�
     );
   });
 
-  it('bloqueia Atributos na Compra de Pontos enquanto restarem pontos', () => {
-    const empty = createEmptyDraftCharacter(); // 8,8,8,8,8,8 -> 27 restantes
+  it('inicia rascunho em Matriz Padrão e bloqueia Compra de Pontos enquanto restarem pontos', () => {
+    const defaultDraft = createEmptyDraftCharacter();
+    expect(defaultDraft.abilityMethod).toBe('standard_array');
+
+    const empty = {
+      ...defaultDraft,
+      abilityMethod: 'point_buy' as const,
+      baseAbilities: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+    };
     expect(getWizardStepRequirement(empty, computeCharacter(empty), 'atributos').canProceed).toBe(
       false
     );
