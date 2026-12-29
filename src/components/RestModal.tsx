@@ -16,6 +16,8 @@ export interface RestModalProps {
   onConfirmShortRest: (options: {
     hitDiceToSpend: number;
     useSorcerousRestoration: boolean;
+    useArcaneRecovery?: boolean;
+    useNaturalRecovery?: boolean;
   }) => void;
   onConfirmLongRest: () => void;
 }
@@ -45,10 +47,29 @@ export function RestModal({
     canUseSorcerousRestoration
   );
 
+  const wizEntry = entries.find((e) => e.classId === 'mago');
+  const wizBudget = wizEntry ? Math.ceil(wizEntry.level / 2) : 0;
+  const spentRecoverableSlots = Object.entries(character.usedSpellSlots ?? {}).some(
+    ([c, cnt]) => Number(c) <= 5 && cnt > 0
+  );
+  const canUseArcaneRecovery =
+    Boolean(wizEntry) && !character.arcaneRecoveryUsed && spentRecoverableSlots;
+  const [useArcaneRecovery, setUseArcaneRecovery] = useState(false);
+
+  const landDruidEntry = entries.find(
+    (e) => e.classId === 'druida' && e.subclassId === 'circulo-da-terra' && e.level >= 6
+  );
+  const druidBudget = landDruidEntry ? Math.ceil(landDruidEntry.level / 2) : 0;
+  const canUseNaturalRecovery =
+    Boolean(landDruidEntry) && !character.naturalRecoveryUsed && spentRecoverableSlots;
+  const [useNaturalRecovery, setUseNaturalRecovery] = useState(false);
+
   useEffect(() => {
     if (open) {
       setHitDiceToSpend(remainingHitDice > 0 && character.currentHp < computed.maxHp ? 1 : 0);
       setUseSorcerousRestoration(canUseSorcerousRestoration);
+      setUseArcaneRecovery(false);
+      setUseNaturalRecovery(false);
     }
   }, [open, remainingHitDice, character.currentHp, computed.maxHp, canUseSorcerousRestoration]);
 
@@ -160,6 +181,44 @@ export function RestModal({
                 </label>
               )}
 
+              {canUseArcaneRecovery && (
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#1D4ED8]/35 bg-[#EFF6FF] dark:bg-[#172033] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useArcaneRecovery}
+                    onChange={(e) => setUseArcaneRecovery(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <p className="font-semibold text-[#1D4ED8] dark:text-[#93C5FD]">
+                      Recuperação Arcana (Mago · 1×/Descanso Longo)
+                    </p>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                      Recupera espaços gastos com soma de círculos até <strong>{wizBudget}</strong> (máx. 5º círculo).
+                    </p>
+                  </div>
+                </label>
+              )}
+
+              {canUseNaturalRecovery && (
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-[#15803D]/35 bg-[#ECFDF5] dark:bg-[#0F2A1E] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useNaturalRecovery}
+                    onChange={(e) => setUseNaturalRecovery(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <p className="font-semibold text-[#15803D] dark:text-[#4ADE80]">
+                      Recuperação Natural (Círculo da Terra · 1×/Descanso Longo)
+                    </p>
+                    <p className="text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                      Recupera espaços gastos com soma de círculos até <strong>{druidBudget}</strong> (máx. 5º círculo).
+                    </p>
+                  </div>
+                </label>
+              )}
+
               <div className="space-y-1.5">
                 <p className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                   O que será restaurado automaticamente:
@@ -192,19 +251,6 @@ export function RestModal({
                       Talento <strong>Músico</strong>: pode conceder Inspiração Heroica a até {computed.proficiencyBonus} aliados.
                     </li>
                   )}
-                  {entries.some((e) => e.classId === 'mago') && !character.arcaneRecoveryUsed && (
-                    <li>
-                      <strong>Recuperação Arcana (Mago, 1×/DL):</strong> pode recuperar espaços gastos com soma de círculos até{' '}
-                      <strong>{Math.ceil((entries.find((e) => e.classId === 'mago')?.level ?? 1) / 2)}</strong> (máx. 5º círculo).
-                    </li>
-                  )}
-                  {entries.some((e) => e.classId === 'druida' && e.subclassId === 'circulo-da-terra' && e.level >= 6) &&
-                    !character.naturalRecoveryUsed && (
-                      <li>
-                        <strong>Recuperação Natural (Círculo da Terra, 1×/DL):</strong> pode recuperar espaços gastos com soma até{' '}
-                        <strong>{Math.ceil((entries.find((e) => e.classId === 'druida')?.level ?? 1) / 2)}</strong>.
-                      </li>
-                    )}
                 </ul>
               </div>
             </>
@@ -263,7 +309,12 @@ export function RestModal({
             type="button"
             onClick={() => {
               if (mode === 'curto') {
-                onConfirmShortRest({ hitDiceToSpend, useSorcerousRestoration });
+                onConfirmShortRest({
+                  hitDiceToSpend,
+                  useSorcerousRestoration,
+                  useArcaneRecovery,
+                  useNaturalRecovery,
+                });
               } else {
                 onConfirmLongRest();
               }

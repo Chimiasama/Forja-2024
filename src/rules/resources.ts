@@ -2233,3 +2233,36 @@ export function applyRestToResources(
     summaryNotes,
   };
 }
+
+/**
+ * Recupera espaços de magia gastos (até o círculo máximo permitido, padrão 5º)
+ * usando um orçamento total de círculos (ex.: Recuperação Arcana / Natural = ⌈nível/2⌉).
+ * Prioriza os maiores círculos gastos que caibam no orçamento.
+ */
+export function recoverSpellSlotsByBudget(
+  usedSlots: Record<number, number>,
+  budget: number,
+  maxCircle = 5
+): { nextUsedSlots: Record<number, number>; recovered: { circle: number; count: number }[] } {
+  const nextUsedSlots: Record<number, number> = { ...usedSlots };
+  const recoveredMap = new Map<number, number>();
+  let remaining = Math.max(0, Math.floor(budget));
+
+  for (let circle = maxCircle; circle >= 1 && remaining > 0; circle--) {
+    const spent = nextUsedSlots[circle] ?? 0;
+    if (spent <= 0) continue;
+    const canRecover = Math.min(spent, Math.floor(remaining / circle));
+    if (canRecover > 0) {
+      nextUsedSlots[circle] = spent - canRecover;
+      if (nextUsedSlots[circle] === 0) delete nextUsedSlots[circle];
+      recoveredMap.set(circle, canRecover);
+      remaining -= canRecover * circle;
+    }
+  }
+
+  const recovered = Array.from(recoveredMap.entries())
+    .sort((a, b) => b[0] - a[0])
+    .map(([circle, count]) => ({ circle, count }));
+
+  return { nextUsedSlots, recovered };
+}

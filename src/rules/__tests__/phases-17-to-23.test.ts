@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeCharacter, createBlankCharacter } from '../calculator';
+import { recoverSpellSlotsByBudget } from '../resources';
 
 describe('Fases 17–23 — Itens Mágicos, Sintonização, Cobertura, Unarmed e WeaponTarget', () => {
   it('soma magicAcBonus de item sintonizado e conta attunedCount (máx. 3)', () => {
@@ -99,5 +100,25 @@ describe('Fases 17–23 — Itens Mágicos, Sintonização, Cobertura, Unarmed e
 
     expect(compMagic.attackBonus).toBe(compBase.attackBonus + 1);
     expect(compMagic.damageBonus).toBe(compBase.damageBonus + 1);
+  });
+
+  it('recoverSpellSlotsByBudget recupera até o orçamento priorizando círculos maiores e respeitando maxCircle = 5', () => {
+    // Orçamento 3 (ex.: Mago nv. 5): recupera 1 espaço de 3º círculo
+    const r1 = recoverSpellSlotsByBudget({ 1: 2, 2: 1, 3: 1 }, 3);
+    expect(r1.nextUsedSlots).toEqual({ 1: 2, 2: 1 });
+    expect(r1.recovered).toEqual([{ circle: 3, count: 1 }]);
+
+    // Orçamento 3 sem 3º círculo gasto: recupera 2º + 1º
+    const r2 = recoverSpellSlotsByBudget({ 1: 2, 2: 1, 6: 1 }, 3);
+    expect(r2.nextUsedSlots).toEqual({ 1: 1, 6: 1 });
+    expect(r2.recovered).toEqual([
+      { circle: 2, count: 1 },
+      { circle: 1, count: 1 },
+    ]);
+
+    // Ignora espaços acima do 5º círculo mesmo com orçamento alto
+    const r3 = recoverSpellSlotsByBudget({ 6: 1, 7: 1 }, 10);
+    expect(r3.nextUsedSlots).toEqual({ 6: 1, 7: 1 });
+    expect(r3.recovered).toEqual([]);
   });
 });

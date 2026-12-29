@@ -77,6 +77,7 @@ import {
   applyRestToResources,
   computeCharacterResources,
   getMartialArtsDieSides,
+  recoverSpellSlotsByBudget,
 } from '../rules/resources';
 import { getActionableChoiceIssues } from '../rules/levelUpQueue';
 import {
@@ -561,6 +562,8 @@ export function PlannerWorkspace({
   const handleShortRest = (options?: {
     hitDiceToSpend?: number;
     useSorcerousRestoration?: boolean;
+    useArcaneRecovery?: boolean;
+    useNaturalRecovery?: boolean;
   }) => {
     const restResult = applyRestToResources(character, computed, 'curto');
     const requestedHd = options?.hitDiceToSpend ?? (remainingHitDice > 0 ? 1 : 0);
@@ -581,7 +584,8 @@ export function PlannerWorkspace({
       }
     }
 
-    const sorcEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'feiticeiro');
+    const entries = getEffectiveClassEntries(character);
+    const sorcEntry = entries.find((e) => e.classId === 'feiticeiro');
     const sorcLvl = sorcEntry?.level ?? 0;
     const spentPF = character.spentSorceryPoints ?? 0;
     const restoreAmount = Math.floor(sorcLvl / 2);
@@ -592,11 +596,44 @@ export function PlannerWorkspace({
       spentPF > 0;
     const restoredPF = applySorcerous ? Math.min(spentPF, restoreAmount) : 0;
 
+    let nextUsedSlots = restResult.resetSpellSlots ? {} : { ...character.usedSpellSlots };
+    const recoveryNotes: string[] = [];
+    let appliedArcane = false;
+    let appliedNatural = false;
+
+    const wizEntry = entries.find((e) => e.classId === 'mago');
+    if (options?.useArcaneRecovery && wizEntry && !character.arcaneRecoveryUsed && !restResult.resetSpellSlots) {
+      const budget = Math.ceil(wizEntry.level / 2);
+      const res = recoverSpellSlotsByBudget(nextUsedSlots, budget, 5);
+      nextUsedSlots = res.nextUsedSlots;
+      appliedArcane = true;
+      if (res.recovered.length > 0) {
+        recoveryNotes.push(
+          `Recuperação Arcana (${res.recovered.map((r) => `${r.count}×${r.circle}º`).join(', ')})`
+        );
+      }
+    }
+
+    const druidEntry = entries.find(
+      (e) => e.classId === 'druida' && e.subclassId === 'circulo-da-terra' && e.level >= 6
+    );
+    if (options?.useNaturalRecovery && druidEntry && !character.naturalRecoveryUsed && !restResult.resetSpellSlots) {
+      const budget = Math.ceil(druidEntry.level / 2);
+      const res = recoverSpellSlotsByBudget(nextUsedSlots, budget, 5);
+      nextUsedSlots = res.nextUsedSlots;
+      appliedNatural = true;
+      if (res.recovered.length > 0) {
+        recoveryNotes.push(
+          `Recuperação Natural (${res.recovered.map((r) => `${r.count}×${r.circle}º`).join(', ')})`
+        );
+      }
+    }
+
     onUpdateCharacter((p) => ({
       ...p,
       spentHitDice: Math.min(p.level, p.spentHitDice + spendHd),
       currentHp: spendHd > 0 ? Math.min(computed.maxHp, p.currentHp + totalHealed) : p.currentHp,
-      usedSpellSlots: restResult.resetSpellSlots ? {} : p.usedSpellSlots,
+      usedSpellSlots: nextUsedSlots,
       usedPactSpellSlots: computed.classLevels.some((e) => e.classId === 'bruxo')
         ? {}
         : p.usedPactSpellSlots,
@@ -604,6 +641,8 @@ export function PlannerWorkspace({
         ? Math.max(0, (p.spentSorceryPoints ?? 0) - restoredPF)
         : p.spentSorceryPoints,
       sorcerousRestorationUsed: applySorcerous ? true : p.sorcerousRestorationUsed,
+      arcaneRecoveryUsed: appliedArcane ? true : p.arcaneRecoveryUsed,
+      naturalRecoveryUsed: appliedNatural ? true : p.naturalRecoveryUsed,
       resourceUses: restResult.resourceUses,
       activeToggles: restResult.activeToggles,
     }));
@@ -612,6 +651,7 @@ export function PlannerWorkspace({
     if (spendHd > 0) parts.push(`+${totalHealed} PV (${spendHd}d${computed.hitDie} gasto${spendHd > 1 ? 's' : ''})`);
     else parts.push(remainingHitDice > 0 ? 'Nenhum Dado de Vida gasto' : 'Sem Dados de Vida restantes');
     if (restoredPF > 0) parts.push(`Restauração Feiticeira (+${restoredPF} PF)`);
+    if (recoveryNotes.length > 0) parts.push(...recoveryNotes);
     if (restResult.summaryNotes.length > 0) parts.push(...restResult.summaryNotes);
     setRestNotice(`Descanso curto: ${parts.join(' · ')}.`);
   };
