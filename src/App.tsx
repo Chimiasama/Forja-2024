@@ -27,7 +27,6 @@ import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SOURCE_BOOK_LIST, SourceBookId } from './data/sources';
 import { exitAppNative, useBackFallback, useBackHandler } from './hooks/useBackButton';
-import heroWatermark from './assets/images/hero_grimoire_desk_1798228274371.jpg';
 
 const COMPENDIUM_SOURCES_KEY = 'forja2024_compendium_sources';
 const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
@@ -432,19 +431,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh w-full max-w-full overflow-x-clip relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
-      {/* Marca d'água sutil de fundo (antiga ilustração do banner inicial) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden no-print"
-      >
-        <img
-          src={heroWatermark}
-          alt=""
-          className="w-full h-full object-cover object-center opacity-[0.045] dark:opacity-[0.06] mix-blend-multiply dark:mix-blend-screen grayscale-[35%]"
-        />
-      </div>
-
-      {/* Conteúdo principal acima da marca d'água */}
+      {/* Conteúdo principal */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 w-full max-w-full">
         {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
         <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
