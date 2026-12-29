@@ -27,6 +27,11 @@ import { getFeatGrantProgress, getFeatGrantSpec } from './proficiencies';
 import { getLanguageRequirements } from './languages';
 import { getExpertiseRequirements } from './expertise';
 import {
+  getClassChoiceIssues,
+  getClassChoiceMechanicalEffects,
+} from './classChoices';
+import { getSpeciesMechanicalEffects } from './speciesEffects';
+import {
   MULTICLASS_PROFICIENCIES,
   checkMulticlassPrereq,
   getEffectiveClassEntries,
@@ -206,12 +211,15 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const levelClassOrder = getEffectiveLevelClassOrder(character);
 
   const pb = getProficiencyBonus(character.level);
+  const classEffects = getClassChoiceMechanicalEffects(character);
+  const speciesEffects = getSpeciesMechanicalEffects(character);
   const requiredFeatSlots = getRequiredFeatSlots(
     species,
     background,
     cls,
     primaryEntry?.level ?? character.level,
-    secondaryEntries.map((e) => ({ cls: e.cls, level: e.level }))
+    secondaryEntries.map((e) => ({ cls: e.cls, level: e.level, subclassId: e.subclass?.id })),
+    primaryEntry?.subclass?.id
   );
   const validSlotIds = new Set(requiredFeatSlots.map((s) => s.slotId));
 
@@ -284,8 +292,9 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const exhaustionPenalty = exhaustionLevel * 2;
   const exhaustionSpeedPenaltyFeet = exhaustionLevel * 5;
 
-  // Salvaguardas (inclui Resiliente no atributo escolhido)
+  // Salvaguardas (inclui Resiliente no atributo escolhido e bônus de subclasse)
   const saveProfs = new Set<AbilityKey>(cls?.savingThrowProficiencies ?? []);
+  classEffects.extraSavingThrows.forEach((k) => saveProfs.add(k));
   for (const sel of character.featSelections) {
     if (!validSlotIds.has(sel.slotId) || sel.isAsi) continue;
     if (sel.featId === 'resiliente' && sel.chosenAbility) {
@@ -321,6 +330,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
   if (species && species.extraSkillChoiceCount) {
     character.speciesSkillChoices.forEach((sk) => addSkillSource(sk, `Espécie (${species.name})`));
   }
+  classEffects.extraSkills.forEach(({ skill, source }) => addSkillSource(skill, source));
+  speciesEffects.extraSkills.forEach(({ skill, source }) => addSkillSource(skill, source));
 
   const toolMap = new Map<string, string[]>();
   const addToolSource = (toolName: string, source: string) => {
@@ -341,6 +352,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
   if (background?.toolProficiency) {
     addToolSource(background.toolProficiency, `Antecedente (${background.name})`);
   }
+  classEffects.extraTools.forEach(({ tool, source }) => addToolSource(tool, source));
+  speciesEffects.extraTools.forEach(({ tool, source }) => addToolSource(tool, source));
 
   const expertiseSet = new Set<SkillKey>();
   const expertiseSources: Partial<Record<SkillKey, string[]>> = {};
@@ -398,6 +411,11 @@ export function computeCharacter(character: Character): ComputedCharacter {
       addExpertiseSource(sk, `Classe (${cls?.name ?? 'Especialização'})`);
     }
   });
+  classEffects.extraExpertise.forEach(({ skill, source }) => {
+    if (skillProficiencies.has(skill)) {
+      addExpertiseSource(skill, source);
+    }
+  });
   for (const sel of character.featSelections) {
     if (!validSlotIds.has(sel.slotId) || sel.isAsi) continue;
     const feat = COMPENDIUM.feats.find((f) => f.id === sel.featId);
@@ -430,7 +448,11 @@ export function computeCharacter(character: Character): ComputedCharacter {
   for (const skDef of COMPENDIUM.skills) {
     const proficient = skillProficiencies.has(skDef.key);
     const expertise = proficient && expertiseSet.has(skDef.key);
-    const baseMod = abilityModifiers[skDef.ability] + (expertise ? pb * 2 : proficient ? pb : 0);
+    const extraSkillBonus = (classEffects.skillAbilityBonuses[skDef.key] ?? []).reduce(
+      (sum, entry) => sum + (entry.minOne ? Math.max(1, abilityModifiers[entry.ability]) : abilityModifiers[entry.ability]),
+      0
+    );
+    const baseMod = abilityModifiers[skDef.ability] + (expertise ? pb * 2 : proficient ? pb : 0) + extraSkillBonus;
     const modifier = baseMod - exhaustionPenalty;
     skills[skDef.key] = {
       proficient,
@@ -469,11 +491,13 @@ export function computeCharacter(character: Character): ComputedCharacter {
     baseHp + speciesHpBonus + featHpBonus + draconicHpBonus + epicFortitudeHpBonus + manualHpAdj
   );
 
-  // Treinamento com Armaduras e Escudo (Cap. 6 p. 219 / Apêndice C p. 376 + Multiclasse p. 45)
+  // Treinamento com Armaduras e Escudo (Cap. 6 p. 219 / Apêndice C p. 376 + Multiclasse p. 45 + Escolhas de Classe/Subclasse)
   const armorTrainingSet = new Set<string>(cls?.armorTraining ?? []);
   for (const sec of secondaryEntries) {
     MULTICLASS_PROFICIENCIES[sec.cls.id]?.armor.forEach((a) => armorTrainingSet.add(a));
   }
+  classEffects.extraArmorTraining.forEach((a) => armorTrainingSet.add(a));
+  speciesEffects.extraArmorTraining.forEach((a) => armorTrainingSet.add(a));
   const armor = COMPENDIUM.armors.find((a) => a.id === character.equippedArmorId && a.category !== 'Escudo');
   const hasArmorTraining = (cat: 'Leve' | 'Média' | 'Pesada' | 'Escudo'): boolean => {
     if (cat === 'Leve') {
@@ -538,6 +562,19 @@ export function computeCharacter(character: Character): ComputedCharacter {
         formula: `Defesa sem Armadura (Dança): 10 + DES (${formatModifier(abilityModifiers.dex)}) + CAR (${formatModifier(abilityModifiers.cha)})`,
       });
     }
+    if (classEffects.extraUnarmoredAcFormula) {
+      const ab = classEffects.extraUnarmoredAcFormula.ability;
+      candidates.push({
+        ac: 10 + abilityModifiers.dex + abilityModifiers[ab],
+        formula: `${classEffects.extraUnarmoredAcFormula.label}: 10 + DES (${formatModifier(abilityModifiers.dex)}) + ${ABILITY_LABELS[ab].short} (${formatModifier(abilityModifiers[ab])})`,
+      });
+    }
+    for (const nat of [...classEffects.extraNaturalAcFormulas, ...speciesEffects.extraNaturalAcFormulas]) {
+      candidates.push({
+        ac: nat.base + abilityModifiers.dex,
+        formula: `${nat.label}: ${nat.base} + DES (${formatModifier(abilityModifiers.dex)})`,
+      });
+    }
     const best = candidates.reduce((a, b) => (b.ac > a.ac ? b : a));
     armorClass = best.ac;
     armorClassFormula = best.formula;
@@ -550,6 +587,12 @@ export function computeCharacter(character: Character): ComputedCharacter {
   if (defenseBonus > 0 && armor) {
     armorClass += defenseBonus;
     armorClassFormula += ` + Defesa (+${defenseBonus})`;
+  }
+  for (const b of [...classEffects.extraAcBonuses, ...speciesEffects.extraAcBonuses]) {
+    if (b.value !== 0) {
+      armorClass += b.value;
+      armorClassFormula += ` + ${b.label} (${formatModifier(b.value)})`;
+    }
   }
   const manualCaAdj = sumManualAdjustments(character, 'ca');
   if (manualCaAdj.total !== 0) {
@@ -685,13 +728,28 @@ export function computeCharacter(character: Character): ComputedCharacter {
     attunedMax: 3,
   };
 
-  // Iniciativa (D&D 2024: Alerta soma Bônus de Proficiência!)
+  // Iniciativa (D&D 2024: Alerta soma BP; subclasses legadas: Espadachim +CAR, Magia de Guerra +INT, Sentinelas +BP)
   const hasAlert = activeFeats.some((f) => f.grantsInitiativeProficiency);
   const manualInitAdj = sumManualAdjustments(character, 'initiative').total;
-  const initiative = abilityModifiers.dex + (hasAlert ? pb : 0) - exhaustionPenalty + manualInitAdj;
+  let extraInitTotal = 0;
+  let extraInitText = '';
+  for (const b of classEffects.initiativeBonuses) {
+    const val = b.usePb
+      ? pb
+      : b.ability
+        ? b.minOne
+          ? Math.max(1, abilityModifiers[b.ability])
+          : abilityModifiers[b.ability]
+        : 0;
+    if (val !== 0) {
+      extraInitTotal += val;
+      extraInitText += ` + ${b.label} (${formatModifier(val)})`;
+    }
+  }
+  const initiative = abilityModifiers.dex + (hasAlert ? pb : 0) + extraInitTotal - exhaustionPenalty + manualInitAdj;
   const initiativeFormula = `DES (${formatModifier(abilityModifiers.dex)})${
     hasAlert ? ` + Alerta (+${pb})` : ''
-  }${exhaustionPenalty > 0 ? ` − Exaustão (${exhaustionPenalty})` : ''}${
+  }${extraInitText}${exhaustionPenalty > 0 ? ` − Exaustão (${exhaustionPenalty})` : ''}${
     manualInitAdj !== 0 ? ` + Ajustes (${formatModifier(manualInitAdj)})` : ''
   }`;
 
@@ -748,8 +806,12 @@ export function computeCharacter(character: Character): ComputedCharacter {
 
   // Deslocamento e Visão no Escuro (considera Linhagem + Bárbaro + Monge + Guardião + Condições)
   const lineage = species?.lineages?.find((l) => l.id === character.lineageId);
-  const darkvisionFeet = lineage?.overrideDarkvisionFeet ?? species?.darkvision ?? 0;
-  let classSpeedBonusFeet = 0;
+  const darkvisionFeet = Math.max(
+    lineage?.overrideDarkvisionFeet ?? species?.darkvision ?? 0,
+    classEffects.bonusDarkvisionFeet,
+    speciesEffects.bonusDarkvisionFeet
+  );
+  let classSpeedBonusFeet = classEffects.bonusSpeedFeet + speciesEffects.bonusSpeedFeet;
   const isHeavyArmor = armor?.category === 'Pesada';
   const barbLvl = classLevelOf('barbaro');
   const monkLvl = classLevelOf('monge');
@@ -879,6 +941,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
       return sum + (row?.cantripsKnown ?? 0);
     }, 0) +
     thirdCasterEntries.reduce((sum, e) => sum + e.third.cantrips, 0) +
+    classEffects.extraCantrips +
     magicInitiateCount * 2;
   const maxPreparedSpells =
     spellEntries.reduce((sum, e) => {
@@ -919,8 +982,12 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const clericLvl = classLevelOf('clerigo');
   const druidLvl = classLevelOf('druida');
   const isHuntersMarkActive = Boolean(toggles['marca-cacador']);
+  const preyChoice = character.featureChoices?.['guardiao_presa_cacador']?.[0];
   const isColossusActive =
-    rangerLvl >= 3 && subclassOf('guardiao') === 'cacador' && Boolean(toggles['assassino-colossos']);
+    rangerLvl >= 3 &&
+    subclassOf('guardiao') === 'cacador' &&
+    (!preyChoice || preyChoice === 'Assassino de Colossos') &&
+    Boolean(toggles['assassino-colossos']);
   const isDreadfulStrikesActive =
     rangerLvl >= 3 &&
     subclassOf('guardiao') === 'andarilho-feerico' &&
@@ -934,8 +1001,16 @@ export function computeCharacter(character: Character): ComputedCharacter {
     subclassOf('barbaro') === 'trilha-fanatico' &&
     Boolean(toggles['furia-divina']);
   const isBrutalStrikeActive = barbLvl >= 9 && Boolean(toggles['golpe-brutal']);
-  const isDivineStrikeActive = clericLvl >= 7 && Boolean(toggles['golpe-divino']);
-  const isPrimalStrikeActive = druidLvl >= 7 && Boolean(toggles['ataque-primal']);
+  const clericStrikeChoice = character.featureChoices?.['clerigo_golpes_abencoados']?.[0];
+  const isDivineStrikeActive =
+    clericLvl >= 7 &&
+    (!clericStrikeChoice || clericStrikeChoice === 'Golpe Divino') &&
+    Boolean(toggles['golpe-divino']);
+  const druidFuryChoice = character.featureChoices?.['druida_furia_elemental']?.[0];
+  const isPrimalStrikeActive =
+    druidLvl >= 7 &&
+    (!druidFuryChoice || druidFuryChoice === 'Ataque Primal') &&
+    Boolean(toggles['ataque-primal']);
   const hasRadiantStrikes = paladinLvl >= 11;
   const isAasimarRevealActive =
     character.speciesId === 'aasimar' &&
@@ -946,6 +1021,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const allWeaponProfLabels = [
     ...(cls?.weaponProficiencies ?? []),
     ...secondaryEntries.flatMap((sec) => MULTICLASS_PROFICIENCIES[sec.cls.id]?.weapons ?? []),
+    ...classEffects.extraWeaponProficiencies,
   ];
   const weaponAttacks: ComputedWeaponAttack[] = character.equippedWeaponIds
     .map((id) => COMPENDIUM.weapons.find((w) => w.id === id))
@@ -1082,7 +1158,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
               {
                 id: 'golpe-divino',
                 label: 'Golpe Divino',
-                diceExpr: '1d8',
+                diceExpr: clericLvl >= 14 ? '2d8' : '1d8',
                 damageType: 'Radiante/Necrótico',
               },
             ]
@@ -1369,6 +1445,9 @@ export function computeCharacter(character: Character): ComputedCharacter {
     }
   }
 
+  // Escolhas declarativas de classe e subclasse (Metamagia, Invocações, Manobras, Projetos, etc.)
+  issues.push(...getClassChoiceIssues(character));
+
   return {
     proficiencyBonus: pb,
     abilities,
@@ -1391,6 +1470,10 @@ export function computeCharacter(character: Character): ComputedCharacter {
     speedFeet,
     speedMeters: feetToMeters(speedFeet),
     darkvisionFeet,
+    resistances: (() => {
+      const merged = Array.from(new Set([...speciesEffects.resistances, ...classEffects.resistances]));
+      return merged.length > 0 ? merged : undefined;
+    })(),
     exhaustionPenalty,
     exhaustionSpeedPenaltyFeet,
     effectiveSpeedFeet,

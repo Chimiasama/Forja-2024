@@ -6,10 +6,11 @@ import {
   getSpellSlotsForClass,
 } from './calculator';
 import { getEffectiveClassEntries, getThirdCasterInfo } from './multiclass';
+import { hasClassChoice } from './classChoices';
 
 export interface ThirdCasterProgression {
-  classId: 'mago';
-  ability: 'int';
+  classId: 'mago' | 'feiticeiro';
+  ability: 'int' | 'wis';
   cantrips: number;
   prepared: number;
   slots: Record<number, number>;
@@ -102,11 +103,17 @@ export function canCharacterLearnSpell(
 
   let hasAnyClassCasting = false;
 
-  // 1) Classes conjuradoras (inclui multiclasse)
+  // 1) Classes conjuradoras (inclui multiclasse e Segredos Mágicos do Bardo Nv. 10+)
   for (const e of resolvedEntries) {
     if (!e.cls.spellcasting) continue;
     hasAnyClassCasting = true;
-    const isOnList = spell.classIds.includes(e.cls.id);
+    const isBardSecrets = e.cls.id === 'bardo' && e.level >= 10 && spell.level >= 1;
+    const isDivineSoul = e.cls.id === 'feiticeiro' && e.subclassId === 'xge-alma-divina' && e.level >= 3;
+    const isOnList = isBardSecrets
+      ? ['bardo', 'clerigo', 'druida', 'mago'].some((cid) => spell.classIds.includes(cid))
+      : isDivineSoul
+        ? spell.classIds.includes('feiticeiro') || spell.classIds.includes('clerigo')
+        : spell.classIds.includes(e.cls.id);
     if (!isOnList) continue;
 
     if (spell.level === 0) {
@@ -154,6 +161,24 @@ export function canCharacterLearnSpell(
         reasons.push(`${subLabel} Nv. ${e.level} prepara até ${maxThird}º círculo`);
       }
     }
+  }
+
+  // 2b) Estilos alternativos: Combatente Druídico (Guardião) e Combatente Abençoado (Paladino)
+  if (
+    spell.level === 0 &&
+    spell.classIds.includes('druida') &&
+    hasClassChoice(character, 'guardiao_estilo_alternativo', 'combatente_druidico') &&
+    resolvedEntries.some((e) => e.cls.id === 'guardiao' && e.level >= 2)
+  ) {
+    sources.push('Estilo: Combatente Druídico (Guardião)');
+  }
+  if (
+    spell.level === 0 &&
+    spell.classIds.includes('clerigo') &&
+    hasClassChoice(character, 'paladino_estilo_alternativo', 'combatente_abencoado') &&
+    resolvedEntries.some((e) => e.cls.id === 'paladino' && e.level >= 2)
+  ) {
+    sources.push('Estilo: Combatente Abençoado (Paladino)');
   }
 
   // 3) Talentos ativos que concedem magias
@@ -225,6 +250,22 @@ export function canCharacterLearnSpell(
     if (lineage.id === 'alto-elfo' && spell.level === 0 && spell.classIds.includes('mago')) {
       sources.push('Linhagem: Alto Elfo (truque de Mago)');
     }
+    // Elfo Luminoso (D&DU): escolhe truque de luz/radiante
+    if (lineage.id === 'dndu-elfo-luminoso' && spell.level === 0 && spell.classIds.includes('clerigo')) {
+      sources.push('Linhagem: Elfo Luminoso (truque)');
+    }
+    // Genasi do Lodo (D&DU): escolhe truque elemental/veneno/ácido
+    if (lineage.id === 'dndu-genasi-lodo' && spell.level === 0 && (spell.classIds.includes('druida') || spell.classIds.includes('mago'))) {
+      sources.push('Linhagem: Genasi do Lodo (truque)');
+    }
+  }
+  // Khoravar (EFA): Dádiva Feérica — qualquer truque de Clérigo, Druida ou Mago
+  if (
+    species?.id === 'efa-khoravar' &&
+    spell.level === 0 &&
+    ['clerigo', 'druida', 'mago'].some((cid) => spell.classIds.includes(cid))
+  ) {
+    sources.push('Espécie: Khoravar (Dádiva Feérica)');
   }
 
   if (sources.length > 0) {

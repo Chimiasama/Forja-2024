@@ -11,6 +11,7 @@ import {
   Subclass,
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
+import { SourceBookId, isSourceEnabled } from '../../data/sources';
 import {
   ABILITY_LABELS,
   formatModifier,
@@ -25,6 +26,10 @@ import {
   getSpellSourceQuotas,
   resolveSpellSourceSelections,
 } from '../../rules/spellSources';
+import {
+  getInvocationsMaxCount,
+  getMetamagicMaxCount,
+} from '../../rules/classChoices';
 
 export interface SheetSpellsTabProps {
   character: Character;
@@ -50,6 +55,8 @@ export interface SheetSpellsTabProps {
   onOpenCantrips: (sourceId?: string) => void;
   onOpenPreparedSpells: (sourceId?: string) => void;
   onOpenFutureSpells: () => void;
+  onOpenClassChoice?: (choiceKey: string) => void;
+  enabledSources?: SourceBookId[];
 }
 
 export function SheetSpellsTab({
@@ -67,10 +74,14 @@ export function SheetSpellsTab({
   onOpenCantrips,
   onOpenPreparedSpells,
   onOpenFutureSpells,
+  onOpenClassChoice,
+  enabledSources,
 }: SheetSpellsTabProps) {
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
   const [showSurgeTable, setShowSurgeTable] = useState(false);
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
+  const [showAllMetamagic, setShowAllMetamagic] = useState(false);
+  const [showAllInvocations, setShowAllInvocations] = useState(false);
   const [expandedSpellIds, setExpandedSpellIds] = useState<Record<string, boolean>>({});
   const toggleSpellExpanded = (key: string) =>
     setExpandedSpellIds((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -775,7 +786,13 @@ export function SheetSpellsTab({
       {/* Escolha diária (Descanso Longo): Druida — Círculo da Terra */}
       {subclass?.id === 'circulo-da-terra' && character.level >= 3 && (() => {
         const currentTerrain = character.landTerrain ?? 'arido';
-        const activeMeta = LAND_TERRAINS.find((t) => t.id === currentTerrain) ?? LAND_TERRAINS[0];
+        const visibleTerrains = LAND_TERRAINS.filter(
+          (t) =>
+            !t.source ||
+            isSourceEnabled(t.source, enabledSources ?? character.enabledSources) ||
+            t.id === currentTerrain
+        );
+        const activeMeta = visibleTerrains.find((t) => t.id === currentTerrain) ?? visibleTerrains[0];
         return (
           <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -787,7 +804,7 @@ export function SheetSpellsTab({
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {LAND_TERRAINS.map((t) => {
+              {visibleTerrains.map((t) => {
                 const isActive = t.id === currentTerrain;
                 return (
                   <button
@@ -1153,22 +1170,110 @@ export function SheetSpellsTab({
             )}
 
             {/* Metamagia */}
-            <div className="space-y-2">
-              <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                Opções de Metamagia ({COMPENDIUM.sorcerer.metamagia.length})
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                {COMPENDIUM.sorcerer.metamagia.map((mm) => (
-                  <div key={mm.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-                    <div className="flex justify-between font-semibold">
-                      <span>{mm.name}</span>
-                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
+            {(() => {
+              const sorcEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'feiticeiro');
+              const sorcLevel = sorcEntry?.level ?? (cls?.id === 'feiticeiro' ? character.level : 0);
+              const maxMm = getMetamagicMaxCount(sorcLevel);
+              const chosenIds = character.featureChoices?.['feiticeiro_metamagia'] ?? [];
+              const chosenItems = COMPENDIUM.sorcerer.metamagia.filter((mm) => chosenIds.includes(mm.id));
+              const otherItems = COMPENDIUM.sorcerer.metamagia.filter((mm) => !chosenIds.includes(mm.id));
+              const pendingMm = maxMm > 0 && chosenIds.length < maxMm;
+              const isDraconic6 =
+                sorcLevel >= 6 &&
+                (sorcEntry?.subclassId ?? (cls?.id === 'feiticeiro' ? subclass?.id : undefined)) ===
+                  'feiticaria-draconica';
+              const draconicEl = character.featureChoices?.['feiticeiro_afinidade_draconica']?.[0];
+
+              return (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                        Metamagia {maxMm > 0 ? `(${chosenIds.length}/${maxMm})` : '(desbloqueia no Nv. 2)'}
+                      </h3>
+                      {pendingMm && (
+                        <span className="text-[10px] font-semibold text-[#9A3412] dark:text-[#FBBF24]">
+                          Pendente: faltam {maxMm - chosenIds.length}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5 whitespace-pre-line">{mm.description}</p>
+                    <div className="flex items-center gap-2">
+                      {maxMm > 0 && onOpenClassChoice && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenClassChoice('feiticeiro_metamagia')}
+                          className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium hover:bg-[#651717] cursor-pointer"
+                        >
+                          {chosenIds.length === 0 ? 'Escolher Metamagias' : 'Editar escolhas'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMetamagic((v) => !v)}
+                        className="px-2 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[11px] text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      >
+                        {showAllMetamagic ? 'Ocultar catálogo' : `Ver todas (${COMPENDIUM.sorcerer.metamagia.length})`}
+                      </button>
+                    </div>
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  {isDraconic6 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[11px]">
+                      <span>
+                        <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Afinidade Elemental Dracônica:</strong>{' '}
+                        <span className={draconicEl ? 'text-[#7F1D1D] dark:text-[#FCA5A5] font-semibold' : 'text-[#9A3412] dark:text-[#FBBF24]'}>
+                          {draconicEl ? `${draconicEl} (resistência + +CAR no dano)` : 'Não escolhida'}
+                        </span>
+                      </span>
+                      {onOpenClassChoice && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenClassChoice('feiticeiro_afinidade_draconica')}
+                          className="text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:underline cursor-pointer"
+                        >
+                          {draconicEl ? 'Alterar' : 'Escolher'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {chosenItems.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                      {chosenItems.map((mm) => (
+                        <div
+                          key={mm.id}
+                          className="p-2.5 rounded-lg bg-[#FBF3F3] dark:bg-[#24181A] border border-[#D4A4A4] dark:border-[#7F1D1D]"
+                        >
+                          <div className="flex justify-between font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                            <span>{mm.name}</span>
+                            <span className="font-mono text-[#7F1D1D] dark:text-[#FCA5A5]">{mm.cost} PF</span>
+                          </div>
+                          <p className="text-[#44403C] dark:text-[#CBD5E1] mt-0.5 whitespace-pre-line">{mm.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : maxMm > 0 ? (
+                    <p className="text-[11px] text-[#78716C] dark:text-[#94A3B8] italic">
+                      Nenhuma metamagia selecionada ainda. Clique em &ldquo;Escolher Metamagias&rdquo; para definir suas {maxMm} opções ativas.
+                    </p>
+                  ) : null}
+
+                  {(showAllMetamagic || maxMm === 0) && otherItems.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
+                      {otherItems.map((mm) => (
+                        <div key={mm.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] opacity-80">
+                          <div className="flex justify-between font-semibold">
+                            <span>{mm.name}</span>
+                            <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">{mm.cost} PF</span>
+                          </div>
+                          <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5 whitespace-pre-line">{mm.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Manifestações da Ordem (Feitiçaria Mecânica) */}
             {subclass?.id === 'feiticaria-mecanica' && (
@@ -1283,23 +1388,131 @@ export function SheetSpellsTab({
         );
       })()}
 
-      {/* Referência Bruxo: Invocações Místicas */}
-      {cls?.id === 'bruxo' && (
-        <div className="space-y-2 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
-          <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-            Invocações Místicas (Bruxo · {COMPENDIUM.invocacoes.length})
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] max-h-80 overflow-y-auto slim-scroll pr-1">
-            {COMPENDIUM.invocacoes.map((inv) => (
-              <div key={inv.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
-                <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
-                {inv.req && <span className="text-[10px] text-[#7F1D1D] dark:text-[#F87171] ml-1">({inv.req})</span>}
-                <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{inv.summary}</p>
+      {/* Referência Bruxo: Invocações Místicas e escolhas de patrono */}
+      {(() => {
+        const warlockEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'bruxo');
+        if (!warlockEntry && cls?.id !== 'bruxo') return null;
+        const warlockLevel = warlockEntry?.level ?? character.level;
+        const warlockSub = warlockEntry?.subclassId ?? (cls?.id === 'bruxo' ? subclass?.id : undefined);
+        const maxInv = getInvocationsMaxCount(warlockLevel);
+        const chosenIds = character.featureChoices?.['bruxo_invocacoes'] ?? [];
+        const chosenInvs = COMPENDIUM.invocacoes.filter((inv) => chosenIds.includes(inv.id));
+        const otherInvs = COMPENDIUM.invocacoes.filter((inv) => !chosenIds.includes(inv.id));
+        const pendingInv = maxInv > 0 && chosenIds.length < maxInv;
+        const hasPactBlade = chosenIds.includes('pacto-lamina');
+        const pactBladeDmg = character.featureChoices?.['bruxo_pacto_lamina_dano']?.[0];
+        const fiendRes = character.featureChoices?.['bruxo_resistencia_infera']?.[0];
+        const vestigeComp = character.featureChoices?.['bruxo_companheiro_vestigio']?.[0];
+        const vestigeDom = character.featureChoices?.['bruxo_dominio_vestigio']?.[0];
+
+        return (
+          <div className="space-y-2.5 pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Invocações Místicas ({chosenIds.length}/{maxInv})
+                </h3>
+                {pendingInv && (
+                  <span className="text-[10px] font-semibold text-[#9A3412] dark:text-[#FBBF24]">
+                    Pendente: faltam {maxInv - chosenIds.length}
+                  </span>
+                )}
               </div>
-            ))}
+              <div className="flex items-center gap-2">
+                {maxInv > 0 && onOpenClassChoice && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenClassChoice('bruxo_invocacoes')}
+                    className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium hover:bg-[#651717] cursor-pointer"
+                  >
+                    {chosenIds.length === 0 ? 'Escolher Invocações' : 'Editar escolhas'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAllInvocations((v) => !v)}
+                  className="px-2 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[11px] text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                >
+                  {showAllInvocations ? 'Ocultar catálogo' : `Ver todas (${COMPENDIUM.invocacoes.length})`}
+                </button>
+              </div>
+            </div>
+
+            {/* Sub-escolhas de Bruxo */}
+            {(hasPactBlade || (warlockSub === 'patrono-infero' && warlockLevel >= 10) || (warlockSub === 'au-patrono-vestigio' && warlockLevel >= 3)) && (
+              <div className="flex flex-wrap gap-2 text-[11px]">
+                {hasPactBlade && onOpenClassChoice && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenClassChoice('bruxo_pacto_lamina_dano')}
+                    className="px-2.5 py-1 rounded border border-[#D4A4A4] dark:border-[#7F1D1D] bg-[#FBF3F3] dark:bg-[#24181A] text-[#1C1917] dark:text-[#F1F5F9] hover:border-[#7F1D1D] cursor-pointer"
+                  >
+                    Pacto da Lâmina: <strong>{pactBladeDmg ?? 'Escolher dano'}</strong>
+                  </button>
+                )}
+                {warlockSub === 'patrono-infero' && warlockLevel >= 10 && onOpenClassChoice && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenClassChoice('bruxo_resistencia_infera')}
+                    className="px-2.5 py-1 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#F1F5F9] hover:border-[#7F1D1D] cursor-pointer"
+                  >
+                    Resistência Ínfera: <strong>{fiendRes ?? 'Escolher'}</strong>
+                  </button>
+                )}
+                {warlockSub === 'au-patrono-vestigio' && warlockLevel >= 3 && onOpenClassChoice && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenClassChoice('bruxo_companheiro_vestigio')}
+                      className="px-2.5 py-1 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#F1F5F9] hover:border-[#7F1D1D] cursor-pointer"
+                    >
+                      Companheiro Vestígio: <strong>{vestigeComp ?? 'Escolher'}</strong>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenClassChoice('bruxo_dominio_vestigio')}
+                      className="px-2.5 py-1 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] text-[#1C1917] dark:text-[#F1F5F9] hover:border-[#7F1D1D] cursor-pointer"
+                    >
+                      Domínio Vestígio: <strong>{vestigeDom ?? 'Escolher'}</strong>
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {chosenInvs.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                {chosenInvs.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="p-2.5 rounded-lg bg-[#FBF3F3] dark:bg-[#24181A] border border-[#D4A4A4] dark:border-[#7F1D1D]"
+                  >
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
+                    {inv.req && <span className="text-[10px] text-[#7F1D1D] dark:text-[#FCA5A5] ml-1">({inv.req})</span>}
+                    <p className="text-[#44403C] dark:text-[#CBD5E1] mt-0.5">{inv.summary}</p>
+                  </div>
+                ))}
+              </div>
+            ) : maxInv > 0 ? (
+              <p className="text-[11px] text-[#78716C] dark:text-[#94A3B8] italic">
+                Nenhuma invocação selecionada ainda. Clique em &ldquo;Escolher Invocações&rdquo; para definir suas {maxInv} opções.
+              </p>
+            ) : null}
+
+            {showAllInvocations && otherInvs.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] max-h-80 overflow-y-auto slim-scroll pr-1 pt-1">
+                {otherInvs.map((inv) => (
+                  <div key={inv.id} className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] opacity-80">
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{inv.name}</strong>
+                    {inv.req && <span className="text-[10px] text-[#7F1D1D] dark:text-[#F87171] ml-1">({inv.req})</span>}
+                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{inv.summary}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

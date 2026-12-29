@@ -1,7 +1,8 @@
 import { Species, SpeciesLineage } from '../../types/dnd2024';
 
 /**
- * 4 Conjuntos de Sub-raças (12 linhagens) de D&D Unleashed: The Elements and Beyond (D&DU — conteúdo 2024).
+ * 3 conjuntos de sub-raças extras (8 linhagens injetadas em Anão, Elfo e Pequenino)
+ * + espécie Genasi com 4 linhagens (12 linhagens D&DU no total) de D&D Unleashed: The Elements and Beyond.
  * Tradução integral para PT-BR, com medidas em metros.
  */
 export const DNDU_EXTRA_LINEAGES: Record<string, SpeciesLineage[]> = {

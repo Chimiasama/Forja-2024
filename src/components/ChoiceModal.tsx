@@ -40,6 +40,11 @@ interface ChoiceModalProps {
   renderExpandedContent?: (item: ChoiceOptionItem, isSelected: boolean) => ReactNode;
   /** Validação extra antes de liberar o botão Confirmar (ex.: exigir que os pontos de ASI estejam válidos). */
   canConfirm?: (selectedIds: string[]) => boolean;
+  /** Permite recalcular elegibilidade dinamicamente a partir do rascunho atual (ex.: cadeias de Invocações). */
+  resolveEligibility?: (
+    item: ChoiceOptionItem,
+    draftIds: string[]
+  ) => { eligible: boolean; ineligibleReason?: string };
   onClose: () => void;
   onConfirm: (selectedIds: string[]) => void;
 }
@@ -58,6 +63,7 @@ export function ChoiceModal({
   readOnlyMessage,
   renderExpandedContent,
   canConfirm,
+  resolveEligibility,
   onClose,
   onConfirm,
 }: ChoiceModalProps) {
@@ -168,11 +174,18 @@ export function ChoiceModal({
 
   if (!open) return null;
 
-  const isItemEligible = (item: ChoiceOptionItem) => item.eligible !== false;
+  const getItemState = (item: ChoiceOptionItem, ids: string[] = draftIds) => {
+    if (resolveEligibility) return resolveEligibility(item, ids);
+    return { eligible: item.eligible !== false, ineligibleReason: item.ineligibleReason };
+  };
+
+  const isItemEligible = (item: ChoiceOptionItem, ids: string[] = draftIds) =>
+    getItemState(item, ids).eligible;
 
   const safeDraftIds = draftIds.filter((id) => {
     const it = items.find((x) => x.id === id);
-    return it ? isItemEligible(it) : false;
+    if (!it) return false;
+    return resolveEligibility ? it.eligible !== false : isItemEligible(it);
   });
 
   const isClearingSaved =
@@ -217,13 +230,15 @@ export function ChoiceModal({
   };
 
   const handleToggleSelect = (item: ChoiceOptionItem) => {
-    if (readOnly || !isItemEligible(item)) return;
+    if (readOnly) return;
     if (!multiSelect) {
+      if (!isItemEligible(item)) return;
       setDraftIds([item.id]);
       return;
     }
     setDraftIds((prev) => {
       if (prev.includes(item.id)) return prev.filter((x) => x !== item.id);
+      if (!isItemEligible(item, prev)) return prev;
       if (maxSelect !== undefined && prev.length >= maxSelect) return prev;
       return [...prev, item.id];
     });
@@ -236,8 +251,10 @@ export function ChoiceModal({
   };
 
   const renderItemRow = (item: ChoiceOptionItem) => {
-    const eligible = isItemEligible(item);
-    const isSelected = eligible && safeDraftIds.includes(item.id);
+    const itemState = getItemState(item, draftIds);
+    const eligible = itemState.eligible;
+    const displayReason = itemState.ineligibleReason ?? item.ineligibleReason;
+    const isSelected = safeDraftIds.includes(item.id);
     const isExpanded = expandedId === item.id;
     const atMax = multiSelect && maxSelect !== undefined && safeDraftIds.length >= maxSelect && !isSelected;
 
@@ -256,11 +273,11 @@ export function ChoiceModal({
           {multiSelect && !readOnly && (
             <button
               type="button"
-              disabled={!eligible || atMax}
+              disabled={(!eligible && !isSelected) || atMax}
               onClick={() => handleToggleSelect(item)}
               aria-label={isSelected ? `Remover ${item.title}` : `Selecionar ${item.title}`}
               className={`pl-4 pr-2 flex items-center shrink-0 ${
-                !eligible || atMax ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
+                (!eligible && !isSelected) || atMax ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
               }`}
             >
               <span
@@ -333,7 +350,7 @@ export function ChoiceModal({
                   : 'text-[#57534E] dark:text-[#94A3B8]'
               }`}
             >
-              {!eligible && item.ineligibleReason ? item.ineligibleReason : item.metaRight ?? ''}
+              {!eligible && displayReason ? displayReason : item.metaRight ?? ''}
             </span>
           </button>
         </div>
@@ -346,7 +363,7 @@ export function ChoiceModal({
                 <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
                   Apenas visualização — você ainda não atende ao pré-requisito
-                  {item.ineligibleReason ? `: ${item.ineligibleReason}.` : '.'}
+                  {displayReason ? `: ${displayReason}.` : '.'}
                 </span>
               </div>
             )}

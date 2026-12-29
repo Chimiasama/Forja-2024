@@ -745,6 +745,7 @@ export default function App() {
                   onDiceTrayOpenChange={setDiceTrayOpen}
                   onExportJson={() => handleExportSingleJson(activeCharacter.id)}
                   onOpenEditWizard={() => setView('wizard')}
+                  enabledSources={compendiumSources}
                 />
               )}
 

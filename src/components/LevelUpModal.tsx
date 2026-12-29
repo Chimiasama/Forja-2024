@@ -22,6 +22,7 @@ import {
 import { getClassExpertiseGainAtLevel } from '../rules/expertise';
 import { syncAutoLanguages } from '../rules/languages';
 import { getActionableChoiceIssues } from '../rules/levelUpQueue';
+import { getClassChoiceLevelUpHints } from '../rules/classChoices';
 
 interface LevelUpModalProps {
   open: boolean;
@@ -125,6 +126,9 @@ export function LevelUpModal({
   if (selectedClassId === 'guardiao' && nextClassLevel === 2) unlockedItems.push('+2 novos idiomas (Explorador Hábil)');
   if (selectedClassId === 'ladino' && nextClassLevel === 1 && isNewMulticlass) unlockedItems.push('Gíria dos Ladrões + 1 idioma');
   if (selectedClassId === 'druida' && nextClassLevel === 1 && isNewMulticlass) unlockedItems.push('Idioma Druídico');
+  unlockedItems.push(
+    ...getClassChoiceLevelUpHints(selectedClassId, existingEntry?.subclassId, nextClassLevel, character)
+  );
   if (progRow?.features && progRow.features.length > 0 && progRow.features[0] !== '—') {
     unlockedItems.push(...progRow.features);
   }

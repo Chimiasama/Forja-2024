@@ -1,3 +1,5 @@
+import type { SourceBookId } from '../data/sources';
+
 export type AbilityKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 
 export type SkillKey =
@@ -113,6 +115,10 @@ export interface Species extends CompendiumMeta {
   extraSkillOptions?: SkillKey[];
   traits: FeatureEntry[];
   lineages?: SpeciesLineage[];
+  /** Se verdadeiro, a seleção de linhagem não bloqueia validação (ex.: Aasimar Revelação Celestial, escolhida por uso). */
+  lineageOptional?: boolean;
+  /** Rótulo customizado para o seletor de linhagem da espécie. */
+  lineageSectionLabel?: string;
 }
 
 export interface Background extends CompendiumMeta {
@@ -453,6 +459,7 @@ export interface Character {
   startingEquipmentOptionId?: string;
   backgroundEquipmentOption?: 'A' | 'B';
   featureChoices: Record<string, string[]>;
+  enabledSources?: SourceBookId[];
 
   abilityMethod: AbilityGenerationMethod;
   baseAbilities: Record<AbilityKey, number>;
@@ -496,7 +503,7 @@ export interface Character {
   innateSorceryUsesUsed?: number;
   spentSorceryPoints?: number;
   sorcerousRestorationUsed?: boolean;
-  landTerrain?: 'arido' | 'polar' | 'temperado' | 'tropical'; // Círculo da Terra (padrão: 'arido')
+  landTerrain?: 'arido' | 'polar' | 'temperado' | 'tropical' | 'selva' | 'ceu' | 'subaquatico' | 'vulcanico'; // Círculo da Terra (padrão: 'arido')
   activeStarForm?: 'arqueiro' | 'calice' | 'dragao'; // Círculo das Estrelas (padrão: 'arqueiro')
   resourceUses?: Record<string, number>; // id do recurso -> quantidade gasta
   activeToggles?: Record<string, boolean>; // ex.: furia, marca-cacador, revelacao-celestial, forma-grande
@@ -626,6 +633,7 @@ export interface ComputedCharacter {
   speedFeet: number;
   speedMeters: number;
   darkvisionFeet: number;
+  resistances?: string[];
   exhaustionPenalty: number;
   exhaustionSpeedPenaltyFeet: number;
   effectiveSpeedFeet: number;

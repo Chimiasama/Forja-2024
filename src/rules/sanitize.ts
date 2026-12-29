@@ -87,7 +87,7 @@ export function sanitizeCharacterAfterChange(
   const nextEntries = getEffectiveClassEntries(next)
     .map((e) => {
       const c = COMPENDIUM.classes.find((x) => x.id === e.classId);
-      return c ? { cls: c, level: e.level } : null;
+      return c ? { cls: c, level: e.level, subclassId: e.subclassId } : null;
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
   const nextPrimary = nextEntries[0];
@@ -98,7 +98,8 @@ export function sanitizeCharacterAfterChange(
     nextBg,
     nextCls,
     nextPrimary?.level ?? next.level,
-    nextEntries.slice(1)
+    nextEntries.slice(1),
+    nextPrimary?.subclassId
   );
   const validSlotIds = new Set(validSlots.map((s) => s.slotId));
 

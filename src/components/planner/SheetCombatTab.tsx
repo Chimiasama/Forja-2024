@@ -19,6 +19,18 @@ import {
 import { getEffectiveClassEntries } from '../../rules/multiclass';
 import { CharacterResource, getMartialArtsDieSides } from '../../rules/resources';
 import { applyEquipmentLoadout, unequipWeaponId } from '../../rules/economy';
+import {
+  getArcaneArcherShotsMaxCount,
+  getArtificerActiveItemsMaxCount,
+  getArtificerBlueprintsMaxCount,
+  getBattleMasterManeuversMaxCount,
+} from '../../rules/classChoices';
+import {
+  ARQUEIRO_ARCANO_DISPAROS,
+  ARTIFICE_PROJETOS_ITEM_MAGICO,
+  GOLPE_ASTUTO_OPCOES,
+  GOLPE_BRUTAL_OPCOES,
+} from '../../data/classChoices';
 
 export interface SheetCombatTabProps {
   character: Character;
@@ -51,6 +63,7 @@ export interface SheetCombatTabProps {
   toggleCondition: (condId: string) => void;
   setRestNotice: (msg: string | null) => void;
   onOpenEquipWeapons: () => void;
+  onOpenClassChoice?: (choiceKey: string) => void;
 }
 
 export function SheetCombatTab({
@@ -75,10 +88,12 @@ export function SheetCombatTab({
   toggleCondition,
   setRestNotice,
   onOpenEquipWeapons,
+  onOpenClassChoice,
 }: SheetCombatTabProps) {
   const [hpDelta, setHpDelta] = useState<string>('1');
   const [concDamage, setConcDamage] = useState<string>('10');
   const [showCombatConditionPicker, setShowCombatConditionPicker] = useState(false);
+  const [showAllManeuvers, setShowAllManeuvers] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -282,6 +297,16 @@ export function SheetCombatTab({
           </div>
         </div>
       </div>
+
+      {/* Resistências ativas derivadas de escolhas de classe/subclasse */}
+      {computed.resistances && computed.resistances.length > 0 && (
+        <div className="px-3 py-2 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">Resistências:</span>
+          <span className="text-[#57534E] dark:text-[#CBD5E1]">
+            {computed.resistances.join(' · ')}
+          </span>
+        </div>
+      )}
 
       {/* Recursos da Classe, Espécie e Talentos (Todas as 12 Classes + 10 Espécies) */}
       {liveResources.length > 0 && (
@@ -937,25 +962,281 @@ export function SheetCombatTab({
         })()}
       </div>
 
-      {/* Referência de Manobras — Mestre de Batalha */}
-      {cls?.id === 'guerreiro' && subclass?.id === 'mestre-de-batalha' && (
-        <div className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
-          <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-            Manobras de Mestre de Batalha ({COMPENDIUM.manobras.length})
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-            {COMPENDIUM.manobras.map((m) => (
-              <div
-                key={m.id}
-                className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]"
-              >
-                <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
-                <span className="text-[#57534E] dark:text-[#94A3B8]">{m.summary}</span>
+      {/* Manobras — Mestre de Batalha (interativo + suporte a multiclasse) */}
+      {(() => {
+        const fighterEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'guerreiro');
+        const fighterLvl = fighterEntry?.level ?? (cls?.id === 'guerreiro' ? character.level : 0);
+        const fighterSub = fighterEntry?.subclassId ?? (cls?.id === 'guerreiro' ? subclass?.id : undefined);
+        const sections = [];
+
+        if (fighterSub === 'mestre-de-batalha' && fighterLvl >= 3) {
+          const maxMan = getBattleMasterManeuversMaxCount(fighterLvl);
+          const chosenIds = character.featureChoices?.['guerreiro_manobras'] ?? [];
+          const chosen = COMPENDIUM.manobras.filter((m) => chosenIds.includes(m.id));
+          const others = COMPENDIUM.manobras.filter((m) => !chosenIds.includes(m.id));
+          sections.push(
+            <div key="bm-maneuvers" className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Manobras de Mestre de Batalha ({chosenIds.length}/{maxMan})
+                  </h3>
+                  {chosenIds.length < maxMan && (
+                    <span className="text-[10px] font-semibold text-[#9A3412] dark:text-[#FBBF24]">
+                      Pendente: faltam {maxMan - chosenIds.length}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {onOpenClassChoice && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenClassChoice('guerreiro_manobras')}
+                      className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium hover:bg-[#651717] cursor-pointer"
+                    >
+                      {chosenIds.length === 0 ? 'Escolher Manobras' : 'Editar'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowAllManeuvers((v) => !v)}
+                    className="px-2 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[11px] text-[#57534E] dark:text-[#CBD5E1] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                  >
+                    {showAllManeuvers ? 'Ocultar catálogo' : `Ver todas (${COMPENDIUM.manobras.length})`}
+                  </button>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+              {chosen.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  {chosen.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-2.5 rounded-lg bg-[#FBF3F3] dark:bg-[#24181A] border border-[#D4A4A4] dark:border-[#7F1D1D]"
+                    >
+                      <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
+                      <span className="text-[#44403C] dark:text-[#CBD5E1]">{m.summary}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#78716C] dark:text-[#94A3B8] italic">
+                  Nenhuma manobra escolhida ainda. Selecione suas {maxMan} manobras conhecidas.
+                </p>
+              )}
+              {showAllManeuvers && others.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
+                  {others.map((m) => (
+                    <div
+                      key={m.id}
+                      className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] opacity-80"
+                    >
+                      <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{m.name}:</strong>{' '}
+                      <span className="text-[#57534E] dark:text-[#94A3B8]">{m.summary}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        if (fighterSub === 'au-arqueiro-arcano' && fighterLvl >= 3) {
+          const maxShots = getArcaneArcherShotsMaxCount(fighterLvl);
+          const chosenIds = character.featureChoices?.['guerreiro_disparo_arcano'] ?? [];
+          const chosen = ARQUEIRO_ARCANO_DISPAROS.filter((s) => chosenIds.includes(s.id));
+          sections.push(
+            <div key="aa-shots" className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    Disparos Arcanos ({chosenIds.length}/{maxShots})
+                  </h3>
+                  {chosenIds.length < maxShots && (
+                    <span className="text-[10px] font-semibold text-[#9A3412] dark:text-[#FBBF24]">
+                      Pendente: faltam {maxShots - chosenIds.length}
+                    </span>
+                  )}
+                </div>
+                {onOpenClassChoice && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenClassChoice('guerreiro_disparo_arcano')}
+                    className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium hover:bg-[#651717] cursor-pointer"
+                  >
+                    {chosenIds.length === 0 ? 'Escolher Disparos' : 'Editar'}
+                  </button>
+                )}
+              </div>
+              {chosen.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  {chosen.map((s) => (
+                    <div
+                      key={s.id}
+                      className="p-2.5 rounded-lg bg-[#FBF3F3] dark:bg-[#24181A] border border-[#D4A4A4] dark:border-[#7F1D1D]"
+                    >
+                      <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{s.name}:</strong>{' '}
+                      <span className="text-[#44403C] dark:text-[#CBD5E1]">{s.summary}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#78716C] dark:text-[#94A3B8] italic">
+                  Nenhum Disparo Arcano escolhido ainda.
+                </p>
+              )}
+            </div>
+          );
+        }
+
+        const artEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'artifice');
+        if (artEntry && artEntry.level >= 2) {
+          const maxBp = getArtificerBlueprintsMaxCount(artEntry.level);
+          const maxAct = getArtificerActiveItemsMaxCount(artEntry.level);
+          const bpIds = character.featureChoices?.['artifice_projetos'] ?? [];
+          const actIds = character.featureChoices?.['artifice_itens_ativos'] ?? [];
+          const armorModel = character.featureChoices?.['artifice_modelo_armadura']?.[0];
+          const armorerBonus = artEntry.subclassId === 'efa-armeiro' && artEntry.level >= 9;
+          const resolveArtItem = (id: string) =>
+            ARTIFICE_PROJETOS_ITEM_MAGICO.find((p) => p.id === id);
+
+          sections.push(
+            <div key="artificer-replicate" className="space-y-2.5 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Artífice · Replicar Item Mágico
+                </h3>
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {onOpenClassChoice && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onOpenClassChoice('artifice_projetos')}
+                        className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-medium hover:bg-[#651717] cursor-pointer"
+                      >
+                        Projetos ({bpIds.length}/{maxBp})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenClassChoice('artifice_itens_ativos')}
+                        className="px-2.5 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[#1C1917] dark:text-[#F1F5F9] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      >
+                        Ativos ({actIds.length}/{maxAct})
+                      </button>
+                      {armorerBonus && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenClassChoice('artifice_armeiro_armadura')}
+                          className="px-2.5 py-1 rounded border border-[#D6D3CD] dark:border-[#333C4D] text-[#1C1917] dark:text-[#F1F5F9] hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                        >
+                          Armadura Extra (Nv. 9)
+                        </button>
+                      )}
+                      {artEntry.subclassId === 'efa-armeiro' && artEntry.level >= 3 && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenClassChoice('artifice_modelo_armadura')}
+                          className="px-2.5 py-1 rounded border border-[#D4A4A4] dark:border-[#7F1D1D] bg-[#FBF3F3] dark:bg-[#24181A] text-[#1C1917] dark:text-[#F1F5F9] cursor-pointer"
+                        >
+                          Modelo: <strong>{armorModel ?? 'Escolher'}</strong>
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+              {bpIds.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                  {bpIds.map((id) => {
+                    const item = resolveArtItem(id);
+                    const isActive = actIds.includes(id);
+                    return (
+                      <div
+                        key={id}
+                        className={`p-2 rounded-lg border ${
+                          isActive
+                            ? 'bg-[#FBF3F3] dark:bg-[#24181A] border-[#D4A4A4] dark:border-[#7F1D1D]'
+                            : 'bg-[#FAF9F6] dark:bg-[#12161D] border-[#E5E2DA] dark:border-[#262D3B]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
+                            {item?.name ?? id}
+                          </strong>
+                          {isActive && (
+                            <span className="text-[10px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5]">
+                              ativo
+                            </span>
+                          )}
+                        </div>
+                        {item && (
+                          <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{item.summary}</p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const rogueEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'ladino');
+        if (rogueEntry && rogueEntry.level >= 5) {
+          const unlocked = GOLPE_ASTUTO_OPCOES.filter(
+            (o) =>
+              o.minLevel <= rogueEntry.level &&
+              (!o.subclassId || o.subclassId === rogueEntry.subclassId)
+          );
+          sections.push(
+            <div key="rogue-cunning-strike" className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Golpe Astuto (Custo em dados de Ataque Furtivo)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                {unlocked.map((o) => (
+                  <div
+                    key={o.id}
+                    className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]"
+                  >
+                    <div className="flex justify-between font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                      <span>{o.name}</span>
+                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
+                        −{o.costDice}d6
+                      </span>
+                    </div>
+                    <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{o.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        const barbEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'barbaro');
+        if (barbEntry && barbEntry.level >= 9) {
+          const unlocked = GOLPE_BRUTAL_OPCOES.filter((o) => o.minLevel <= barbEntry.level);
+          sections.push(
+            <div key="barb-brutal-strike" className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Golpe Brutal (+1d10{barbEntry.level >= 17 ? ' → +2d10' : ''}, sem Vantagem)
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                {unlocked.map((o) => (
+                  <div
+                    key={o.id}
+                    className="p-2 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]"
+                  >
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{o.name}:</strong>{' '}
+                    <span className="text-[#57534E] dark:text-[#94A3B8]">{o.summary}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        }
+
+        return sections;
+      })()}
     </div>
   );
 }

@@ -8,12 +8,21 @@ export interface AutoSpellGrant {
   sourceLabel: string;
 }
 
-export type LandTerrainId = 'arido' | 'polar' | 'temperado' | 'tropical';
+export type LandTerrainId =
+  | 'arido'
+  | 'polar'
+  | 'temperado'
+  | 'tropical'
+  | 'selva'
+  | 'ceu'
+  | 'subaquatico'
+  | 'vulcanico';
 
 export const LAND_TERRAINS: {
   id: LandTerrainId;
   label: string;
   resistance: string;
+  source?: string;
   byLevel: { level: number; spells: string[] }[];
 }[] = [
   {
@@ -58,6 +67,55 @@ export const LAND_TERRAINS: {
       { level: 5, spells: ['Nuvem Fétida'] },
       { level: 7, spells: ['Polimorfia'] },
       { level: 9, spells: ['Praga de Insetos'] },
+    ],
+  },
+  // ── Terrenos opcionais de D&D Unleashed (D&DU) ──
+  {
+    id: 'selva',
+    label: 'Selva (D&DU)',
+    resistance: 'Venenoso',
+    source: 'dndu-eab',
+    byLevel: [
+      { level: 3, spells: ['Restauração Menor', 'Teia'] },
+      { level: 5, spells: ['Indetectável', 'Nuvem Fétida'] },
+      { level: 7, spells: ['Arma Envenenada', 'Inseto Gigante'] },
+      { level: 9, spells: ['Contágio', 'Praga de Insetos'] },
+    ],
+  },
+  {
+    id: 'ceu',
+    label: 'Céu (D&DU)',
+    resistance: 'Elétrico',
+    source: 'dndu-eab',
+    byLevel: [
+      { level: 3, spells: ['Lufada de Vento', 'Levitação'] },
+      { level: 5, spells: ['Voo', 'Muralha de Vento'] },
+      { level: 7, spells: ['Ciclone', 'Funil de Vento'] },
+      { level: 9, spells: ['Controlar Ventos', 'Planear'] },
+    ],
+  },
+  {
+    id: 'subaquatico',
+    label: 'Subaquático (D&DU)',
+    resistance: 'Gélido',
+    source: 'dndu-eab',
+    byLevel: [
+      { level: 3, spells: ['Escuridão', 'Afogar'] },
+      { level: 5, spells: ['Onda de Maré', 'Respirar na Água'] },
+      { level: 7, spells: ['Controlar Água', 'Tentáculos Negros de Evard'] },
+      { level: 9, spells: ['Paralisar Monstro', 'Voragem'] },
+    ],
+  },
+  {
+    id: 'vulcanico',
+    label: 'Vulcânico (D&DU)',
+    resistance: 'Ígneo',
+    source: 'dndu-eab',
+    byLevel: [
+      { level: 3, spells: ['Esquentar Metal', 'Pirotecnia'] },
+      { level: 5, spells: ['Terra em Erupção', 'Nuvem Fétida'] },
+      { level: 7, spells: ['Escudo Ardente', 'Muralha de Fogo'] },
+      { level: 9, spells: ['Imolação', 'Convulsão Fundida'] },
     ],
   },
 ];
@@ -333,7 +391,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'xge-dominio-sepultura': {
     sourceLabel: 'Domínio da Sepultura (XGE)',
     byLevel: [
-      { level: 3, spells: ['Perdição', 'Vitalidade Vazia', 'Repouso Tranquilo', 'Raio do Enfraquecimento'] },
+      { level: 3, spells: ['Acudir os Moribundos', 'Perdição', 'Vitalidade Vazia', 'Repouso Tranquilo', 'Raio do Enfraquecimento'] },
       { level: 5, spells: ['Revivificar', 'Toque Vampírico'] },
       { level: 7, spells: ['Malogro', 'Proteção Contra a Morte'] },
       { level: 9, spells: ['Cúpula Antivida', 'Reviver os Mortos'] },
@@ -482,6 +540,118 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 10, spells: ['Tentáculos Negros de Evard'] },
     ],
   },
+  'xge-lamina-amaldicoada': {
+    sourceLabel: 'Lâmina Amaldiçoada (XGE)',
+    byLevel: [
+      { level: 3, spells: ['Escudo Arcano', 'Destruição Colérica', 'Turvar', 'Destruição Radiante'] },
+      { level: 5, spells: ['Piscar', 'Arma Elemental'] },
+      { level: 7, spells: ['Assassino Fantasmagórico', 'Destruição Atordoante'] },
+      { level: 9, spells: ['Destruição Banidora', 'Cone de Frio'] },
+    ],
+  },
+
+  // === D&D Unleashed: Elementos e Além (D&DU) ===
+  'dndu-dominio-montanha': {
+    sourceLabel: 'Domínio da Montanha (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Tremor de Terra', 'Escudo da Fé', 'Prender à Terra', 'Escalada de Aranha'] },
+      { level: 5, spells: ['Mesclar-se às Rochas', 'Caminhar no Tremor'] },
+      { level: 7, spells: ['Moldar Rochas', 'Pele-Rocha'] },
+      { level: 9, spells: ['Criar Passagem', 'Muralha de Pedra'] },
+    ],
+  },
+  'dndu-dominio-mar': {
+    sourceLabel: 'Domínio do Mar (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Moldar Água', 'Jato d’Água', 'Criar ou Destruir Água', 'Névoa Obscurecente', 'Mergulhar', 'Afogar'] },
+      { level: 5, spells: ['Onda de Maré', 'Respirar na Água'] },
+      { level: 7, spells: ['Controlar Água', 'Esfera Aquosa'] },
+      { level: 9, spells: ['Voragem', 'Água em Ácido'] },
+    ],
+  },
+  'dndu-dominio-viagem': {
+    sourceLabel: 'Domínio da Viagem (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Mensagem', 'Compreender Idiomas', 'Passos Largos', 'Localizar Objeto', 'Passo Nebuloso'] },
+      { level: 5, spells: ['Voo', 'Celeridade'] },
+      { level: 7, spells: ['Movimentação Livre', 'Localizar Criatura'] },
+      { level: 9, spells: ['Passo Distante', 'Planar'] },
+    ],
+  },
+  'dndu-dominio-inverno': {
+    sourceLabel: 'Domínio do Inverno (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Armadura de Agathys', 'Faca de Gelo', 'Paralisar Pessoa', 'Escultura de Gelo'] },
+      { level: 5, spells: ['Frente Fria', 'Nevasca'] },
+      { level: 7, spells: ['Armadura de Geada', 'Tempestade Glacial'] },
+      { level: 9, spells: ['Cone de Frio', 'Paralisar Monstro'] },
+    ],
+  },
+  'dndu-circulo-sementes': {
+    sourceLabel: 'Círculo das Sementes (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Chicote de Espinhos', 'Pele-Casca', 'Crescer Espinhos'] },
+      { level: 5, spells: ['Crescimento de Plantas', 'Revivificar'] },
+      { level: 7, spells: ['Aura de Vida', 'Brotos de Paliçada'] },
+      { level: 9, spells: ['Girassol Solar', 'Passo Arbóreo'] },
+    ],
+  },
+  'dndu-circulo-tempestades': {
+    sourceLabel: 'Círculo das Tempestades (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Toque Chocante', 'Lufada de Vento', 'Descarga de Dor'] },
+      { level: 5, spells: ['Voo', 'Relâmpago'] },
+      { level: 7, spells: ['Ciclone', 'Esfera de Tempestade'] },
+      { level: 9, spells: ['Dedos de Relâmpago', 'Planar'] },
+    ],
+  },
+  'dndu-juramento-dinamismo': {
+    sourceLabel: 'Juramento do Dinamismo (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Faísca Súbita de Radic', 'Onda Trovejante'] },
+      { level: 5, spells: ['Destruição Radiante', 'Descarga de Dor'] },
+      { level: 9, spells: ['Flecha Relâmpago', 'Relâmpago'] },
+      { level: 13, spells: ['Clarão Sagrado', 'Radiação Nauseante'] },
+      { level: 17, spells: ['Onda Destrutiva', 'Dedos de Relâmpago'] },
+    ],
+  },
+  'dndu-juramento-purificacao': {
+    sourceLabel: 'Juramento da Purificação (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Mãos Flamejantes', 'Destruição Cauterizante'] },
+      { level: 5, spells: ['Chama Contínua', 'Esquentar Metal'] },
+      { level: 9, spells: ['Luz do Dia', 'Meteoros Diminutos de Melf'] },
+      { level: 13, spells: ['Escudo Ardente', 'Muralha de Fogo'] },
+      { level: 17, spells: ['Coluna de Chamas', 'Restauração Maior'] },
+    ],
+  },
+  'dndu-afinidade-cosmica': {
+    sourceLabel: 'Afinidade Cósmica (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Luz', 'Raio Guia', 'Raio Lunar'] },
+      { level: 5, spells: ['Luz do Dia'] },
+      { level: 7, spells: ['Clarão Sagrado'] },
+      { level: 9, spells: ['Aurora'] },
+    ],
+  },
+  'dndu-dedo-verde': {
+    sourceLabel: 'Dedo Verde (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Emaranhar', 'Escudo de Folhas', 'Pele-Casca', 'Crescer Espinhos'] },
+      { level: 5, spells: ['Crescimento de Plantas', 'Falar com Plantas'] },
+      { level: 7, spells: ['Vinha Agarradora', 'Brotos de Paliçada'] },
+      { level: 9, spells: ['Despertar', 'Passo Arbóreo'] },
+    ],
+  },
+  'dndu-o-dragao': {
+    sourceLabel: 'O Dragão (D&DU)',
+    byLevel: [
+      { level: 3, spells: ['Orbe Cromático', 'Sopro de Dragão'] },
+      { level: 5, spells: ['Proteção Contra Energia'] },
+      { level: 7, spells: ['Pele-Rocha'] },
+      { level: 9, spells: ['Mão de Bigby'] },
+    ],
+  },
 
   // === Forgotten Realms: Heroes of Faerûn (FR 25) ===
   'fr25-colegio-lua': {
@@ -557,6 +727,24 @@ export function getAutoGrantedClassAndSubclassSpells(
       sourceLabel: 'Aasimar · Portador da Luz',
     });
   }
+  if (character.speciesId === 'vgtm-firbolg') {
+    grants.push(
+      { level: 1, name: 'Detectar Magia', sourceLabel: 'Firbolg · Magia Firbolg' },
+      { level: 1, name: 'Disfarçar-se', sourceLabel: 'Firbolg · Magia Firbolg' }
+    );
+  }
+  if (character.speciesId === 'vgtm-tritao') {
+    grants.push({ level: 1, name: 'Névoa Obscurecente', sourceLabel: 'Tritão · Controlar Ar e Água' });
+    if (character.level >= 3) {
+      grants.push({ level: 3, name: 'Lufada de Vento', sourceLabel: 'Tritão · Controlar Ar e Água' });
+    }
+    if (character.level >= 5) {
+      grants.push({ level: 5, name: 'Muralha de Água', sourceLabel: 'Tritão · Controlar Ar e Água' });
+    }
+  }
+  if (character.speciesId === 'dndu-genasi') {
+    grants.push({ level: 1, name: 'Detectar Magia', sourceLabel: 'Genasi · Sintonia Elemental' });
+  }
 
   for (const entry of entries) {
     // Guardião: Inimigo Favorito (Nv. 1+)
@@ -592,6 +780,142 @@ export function getAutoGrantedClassAndSubclassSpells(
           }
         }
       }
+    }
+
+    // Dinâmicas por escolha de subclasse (Alma Divina, Gênio, Magia Elemental, Inverno, Guardião do Fogo, Marinheiro)
+    if (entry.subclassId === 'xge-alma-divina' && entry.level >= 3) {
+      const aff = character.featureChoices?.['feiticeiro_alma_divina_afinidade']?.[0];
+      const mapAff: Record<string, string> = {
+        bem: 'Curar Ferimentos',
+        mal: 'Infligir Ferimentos',
+        ordem: 'Bênção',
+        caos: 'Perdição',
+        neutralidade: 'Proteção Contra o Bem e o Mal',
+      };
+      if (aff && mapAff[aff]) {
+        grants.push({ level: 3, name: mapAff[aff], sourceLabel: `Alma Divina · ${aff}` });
+      }
+    }
+    if (entry.subclassId === 'tce-genio' && entry.level >= 3) {
+      const genie = character.featureChoices?.['bruxo_genio_patrono']?.[0];
+      const genieTables: Record<string, { level: number; spells: string[] }[]> = {
+        dao: [
+          { level: 3, spells: ['Santuário', 'Crescer Espinhos'] },
+          { level: 5, spells: ['Mesclar-se às Rochas'] },
+          { level: 7, spells: ['Moldar Rochas'] },
+          { level: 9, spells: ['Muralha de Pedra'] },
+        ],
+        djinni: [
+          { level: 3, spells: ['Onda Trovejante', 'Lufada de Vento'] },
+          { level: 5, spells: ['Muralha de Vento'] },
+          { level: 7, spells: ['Invisibilidade Maior'] },
+          { level: 9, spells: ['Aparência'] },
+        ],
+        efreeti: [
+          { level: 3, spells: ['Mãos Flamejantes', 'Raio Ardente'] },
+          { level: 5, spells: ['Bola de Fogo'] },
+          { level: 7, spells: ['Escudo Ardente'] },
+          { level: 9, spells: ['Coluna de Chamas'] },
+        ],
+        marid: [
+          { level: 3, spells: ['Névoa Obscurecente', 'Turvar'] },
+          { level: 5, spells: ['Nevasca'] },
+          { level: 7, spells: ['Controlar Água'] },
+          { level: 9, spells: ['Cone de Frio'] },
+        ],
+      };
+      grants.push({ level: 3, name: 'Detectar o Bem e o Mal', sourceLabel: 'O Gênio (TCE)' });
+      if (entry.level >= 5) grants.push({ level: 5, name: 'Força Espectral', sourceLabel: 'O Gênio (TCE)' });
+      if (entry.level >= 7) grants.push({ level: 7, name: 'Criação', sourceLabel: 'O Gênio (TCE)' });
+      if (entry.level >= 9) grants.push({ level: 9, name: 'Desejo', sourceLabel: 'O Gênio (TCE)' });
+      if (genie && genieTables[genie]) {
+        for (const row of genieTables[genie]) {
+          if (entry.level >= row.level) {
+            for (const spName of row.spells) {
+              grants.push({ level: row.level, name: spName, sourceLabel: `O Gênio · ${genie}` });
+            }
+          }
+        }
+      }
+    }
+    if (entry.subclassId === 'dndu-dominio-inverno' && entry.level >= 3) {
+      const cantrip = character.featureChoices?.['clerigo_inverno_truque']?.[0];
+      if (cantrip) grants.push({ level: 3, name: cantrip, sourceLabel: 'Domínio do Inverno' });
+    }
+    if (entry.subclassId === 'dndu-magia-elemental' && entry.level >= 3) {
+      const spec = character.featureChoices?.['feiticeiro_elemental_especialidade']?.[0];
+      const elemTables: Record<string, { level: number; spells: string[] }[]> = {
+        ar: [
+          { level: 3, spells: ['Onda Trovejante', 'Lufada de Vento'] },
+          { level: 5, spells: ['Voo'] },
+          { level: 7, spells: ['Ciclone'] },
+          { level: 9, spells: ['Controlar Ventos'] },
+        ],
+        terra: [
+          { level: 3, spells: ['Escudo da Fé', 'Espigão de Terra'] },
+          { level: 5, spells: ['Petrificar'] },
+          { level: 7, spells: ['Moldar Rochas'] },
+          { level: 9, spells: ['Muralha de Pedra'] },
+        ],
+        fogo: [
+          { level: 3, spells: ['Repreensão Diabólica', 'Esquentar Metal'] },
+          { level: 5, spells: ['Bola de Fogo'] },
+          { level: 7, spells: ['Muralha de Fogo'] },
+          { level: 9, spells: ['Imolação'] },
+        ],
+        agua: [
+          { level: 3, spells: ['Criar ou Destruir Água', 'Afogar'] },
+          { level: 5, spells: ['Onda de Maré'] },
+          { level: 7, spells: ['Controlar Água'] },
+          { level: 9, spells: ['Voragem'] },
+        ],
+      };
+      if (spec && elemTables[spec]) {
+        for (const row of elemTables[spec]) {
+          if (entry.level >= row.level) {
+            for (const spName of row.spells) {
+              grants.push({ level: row.level, name: spName, sourceLabel: `Magia Elemental · ${spec}` });
+            }
+          }
+        }
+      }
+      const cantripMap: Record<string, string> = {
+        'controlar-chamas': 'Controlar Chamas',
+        lufada: 'Lufada',
+        'moldar-terra': 'Moldar Terra',
+        'moldar-agua': 'Moldar Água',
+      };
+      for (const cid of character.featureChoices?.['feiticeiro_elemental_maestria'] ?? []) {
+        if (cantripMap[cid]) {
+          grants.push({ level: 6, name: cantripMap[cid], sourceLabel: 'Maestria Elemental' });
+        }
+      }
+      if (entry.level >= 14) {
+        grants.push(
+          { level: 14, name: 'Invocar Elementais Menores', sourceLabel: 'Emissário Primordial' },
+          { level: 14, name: 'Invocar Elemental', sourceLabel: 'Emissário Primordial' }
+        );
+      }
+    }
+    if (entry.subclassId === 'dndu-guardiao-fogo') {
+      const s3 = character.featureChoices?.['guardiao_fogo_magia_3']?.[0];
+      if (entry.level >= 3 && s3) grants.push({ level: 3, name: s3, sourceLabel: 'Guardião do Fogo' });
+      if (entry.level >= 5) grants.push({ level: 5, name: 'Pirotecnia', sourceLabel: 'Guardião do Fogo' });
+      const s9 = character.featureChoices?.['guardiao_fogo_magia_9']?.[0];
+      if (entry.level >= 9 && s9) grants.push({ level: 9, name: s9, sourceLabel: 'Guardião do Fogo' });
+      if (entry.level >= 13) grants.push({ level: 13, name: 'Escudo Ardente', sourceLabel: 'Guardião do Fogo' });
+      const s17 = character.featureChoices?.['guardiao_fogo_magia_17']?.[0];
+      if (entry.level >= 17 && s17) grants.push({ level: 17, name: s17, sourceLabel: 'Guardião do Fogo' });
+    }
+    if (entry.subclassId === 'dndu-marinheiro') {
+      const s3 = character.featureChoices?.['guardiao_marinheiro_magia_3']?.[0];
+      if (entry.level >= 3 && s3) grants.push({ level: 3, name: s3, sourceLabel: 'Marinheiro' });
+      if (entry.level >= 5) grants.push({ level: 5, name: 'Afogar', sourceLabel: 'Marinheiro' });
+      const s9 = character.featureChoices?.['guardiao_marinheiro_magia_9']?.[0];
+      if (entry.level >= 9 && s9) grants.push({ level: 9, name: s9, sourceLabel: 'Marinheiro' });
+      if (entry.level >= 13) grants.push({ level: 13, name: 'Controlar Água', sourceLabel: 'Marinheiro' });
+      const s17 = character.featureChoices?.['guardiao_marinheiro_magia_17']?.[0];
+      if (entry.level >= 17 && s17) grants.push({ level: 17, name: s17, sourceLabel: 'Marinheiro' });
     }
 
     // Subclasses com tabela de magias sempre preparadas

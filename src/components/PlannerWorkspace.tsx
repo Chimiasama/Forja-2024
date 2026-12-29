@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import type { SourceBookId } from '../data/sources';
 import {
   AlertTriangle,
   Backpack,
@@ -78,6 +79,11 @@ import {
   getMartialArtsDieSides,
 } from '../rules/resources';
 import { getActionableChoiceIssues } from '../rules/levelUpQueue';
+import {
+  getActiveClassChoices,
+  getClassChoiceOptionTitle,
+  validateClassChoiceSelection,
+} from '../rules/classChoices';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { SpellSlotPickerModal } from './SpellSlotPickerModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
@@ -134,8 +140,13 @@ type ActivePicker =
   | {
       kind: 'feature_choice';
       choiceKey: string;
+      defKey?: string;
       label: string;
+      subtitle?: string;
       options: string[];
+      multiSelect?: boolean;
+      maxSelect?: number;
+      allowClear?: boolean;
       readOnly?: boolean;
       lockLevel?: number;
     };
@@ -154,6 +165,7 @@ interface PlannerWorkspaceProps {
   onDiceTrayOpenChange?: (open: boolean) => void;
   onExportJson?: () => void;
   onOpenEditWizard?: () => void;
+  enabledSources?: SourceBookId[];
 }
 
 const SHEET_TABS: { id: SheetTab; label: string }[] = [
@@ -179,6 +191,7 @@ export function PlannerWorkspace({
   onDiceTrayOpenChange,
   onExportJson,
   onOpenEditWizard,
+  enabledSources,
 }: PlannerWorkspaceProps) {
   const [tab, setTab] = useState<SheetTab>('atributos');
   const [showAllLevels, setShowAllLevels] = useState(true);
@@ -341,6 +354,14 @@ export function PlannerWorkspace({
   );
   const langReq = useMemo(() => getLanguageRequirements(character), [character]);
   const expReq = useMemo(() => getExpertiseRequirements(character), [character]);
+  const characterWithSources = useMemo(
+    () => (enabledSources ? { ...character, enabledSources } : character),
+    [character, enabledSources]
+  );
+  const activeClassChoices = useMemo(
+    () => getActiveClassChoices(characterWithSources),
+    [characterWithSources]
+  );
 
   const openIssueTarget = (
     issueId: string,
@@ -401,6 +422,22 @@ export function PlannerWorkspace({
     } else if (issueId.startsWith('feat-grant-')) {
       const slotId = issueId.replace('feat-grant-', '');
       setPicker({ kind: 'feat_grants', slotId });
+    } else if (issueId.startsWith('feature-choice-')) {
+      const choiceKey = issueId.replace('feature-choice-', '');
+      const active = activeClassChoices.find((item) => item.def.key === choiceKey);
+      if (active) {
+        setPicker({
+          kind: 'feature_choice',
+          choiceKey: active.def.key,
+          defKey: active.def.key,
+          label: active.def.label,
+          subtitle: active.def.swapNote,
+          options: [],
+          multiSelect: active.maxCount > 1,
+          maxSelect: active.maxCount,
+          allowClear: Boolean(active.isOptional),
+        });
+      }
     } else if (issueId.startsWith('feat-')) {
       const slotId = issueId.replace(/^feat-(?:prereq-)?/, '');
       const slot = featSlots.find((s) => s.slotId === slotId);
@@ -935,6 +972,10 @@ export function PlannerWorkspace({
     readOnlyMessage?: string;
     renderExpandedContent?: (item: ChoiceOptionItem, isSelected: boolean) => ReactNode;
     canConfirm?: (ids: string[]) => boolean;
+    resolveEligibility?: (
+      item: ChoiceOptionItem,
+      draftIds: string[]
+    ) => { eligible: boolean; ineligibleReason?: string };
     onConfirm: (ids: string[]) => void;
   } | null>(() => {
     if (!picker) return null;
@@ -980,7 +1021,7 @@ export function PlannerWorkspace({
               return {
                 ...p,
                 speciesId: sp.id,
-                lineageId: sp.lineages?.[0]?.id,
+                lineageId: sp.lineageOptional ? undefined : sp.lineages?.[0]?.id,
                 chosenSize: sp.sizes.includes(p.chosenSize) ? p.chosenSize : sp.sizes[0],
                 speciesSkillChoices: sp.extraSkillChoiceCount
                   ? p.speciesSkillChoices.slice(0, sp.extraSkillChoiceCount)
@@ -993,7 +1034,9 @@ export function PlannerWorkspace({
 
       case 'lineage':
         return {
-          title: `Escolher Linhagem (${species?.name ?? ''})`,
+          title: species?.lineageSectionLabel
+            ? `${species.name} — ${species.lineageSectionLabel}`
+            : `Escolher Linhagem (${species?.name ?? ''})`,
           selectedIds: character.lineageId ? [character.lineageId] : [],
           items: (species?.lineages ?? []).map((lin) => ({
             id: lin.id,
@@ -1719,10 +1762,74 @@ export function PlannerWorkspace({
           onConfirm: () => {},
         };
 
-      case 'feature_choice':
+      case 'feature_choice': {
+        const active = picker.defKey
+          ? activeClassChoices.find((item) => item.def.key === picker.defKey)
+          : undefined;
+        if (active) {
+          const allOpts = active.def.options(active.classLevel, character);
+          const staticItems: ChoiceOptionItem[] = allOpts.map((opt) => {
+            const meetsLevel = !opt.minLevel || active.classLevel >= opt.minLevel;
+            return {
+              id: opt.id,
+              title: opt.title,
+              subtitle: opt.subtitle,
+              description: opt.description,
+              group: opt.group,
+              metaRight: opt.metaRight,
+              eligible: meetsLevel,
+              ineligibleReason: !meetsLevel ? `Requer Nv. ${opt.minLevel}+` : undefined,
+            };
+          });
+          const hasDynamicReqs = allOpts.some((o) => o.requiresIds && o.requiresIds.length > 0);
+          return {
+            title: active.def.label,
+            subtitle: active.def.swapNote,
+            selectedIds: active.selectedIds,
+            multiSelect: active.maxCount > 1,
+            maxSelect: active.maxCount,
+            showEligibilityFilter: staticItems.some((i) => i.eligible === false),
+            allowClear: Boolean(active.isOptional),
+            items: staticItems,
+            resolveEligibility: hasDynamicReqs
+              ? (item, draftIds) => {
+                  const baseOpt = allOpts.find((o) => o.id === item.id);
+                  if (!baseOpt) return { eligible: true };
+                  if (baseOpt.minLevel && active.classLevel < baseOpt.minLevel) {
+                    return { eligible: false, ineligibleReason: `Requer Nv. ${baseOpt.minLevel}+` };
+                  }
+                  if (baseOpt.requiresIds && baseOpt.requiresIds.length > 0) {
+                    const missing = baseOpt.requiresIds.filter((req) => !draftIds.includes(req));
+                    if (missing.length > 0) {
+                      const names = missing
+                        .map((id) => allOpts.find((x) => x.id === id)?.title ?? id)
+                        .join(', ');
+                      return { eligible: false, ineligibleReason: `Requer: ${names}` };
+                    }
+                  }
+                  return { eligible: true };
+                }
+              : undefined,
+            canConfirm: (ids) =>
+              validateClassChoiceSelection(active.def, active.classLevel, character, ids).length === 0,
+            onConfirm: (ids) =>
+              onUpdateCharacter((p) => {
+                const nextChoices = { ...p.featureChoices, [active.def.key]: ids };
+                // Se remover Pacto da Lâmina, limpa sub-escolha de tipo de dano
+                if (active.def.key === 'bruxo_invocacoes' && !ids.includes('pacto-lamina')) {
+                  delete nextChoices['bruxo_pacto_lamina_dano'];
+                }
+                return { ...p, featureChoices: nextChoices };
+              }),
+          };
+        }
         return {
           title: picker.label,
+          subtitle: picker.subtitle,
           selectedIds: character.featureChoices[picker.choiceKey] ?? [],
+          multiSelect: picker.multiSelect,
+          maxSelect: picker.maxSelect,
+          allowClear: picker.allowClear,
           items: picker.options.map((opt) => ({
             id: opt,
             title: opt,
@@ -1735,6 +1842,7 @@ export function PlannerWorkspace({
               featureChoices: { ...p.featureChoices, [picker.choiceKey]: ids },
             })),
         };
+      }
     }
   }, [
     picker,
@@ -1747,6 +1855,7 @@ export function PlannerWorkspace({
     draftAsiIncreases,
     draftFeatAbilities,
     allResolvedClassEntries,
+    activeClassChoices,
   ]);
 
   const getFeatSlotLabel = (slotId: string) => {
@@ -2057,6 +2166,55 @@ export function PlannerWorkspace({
                           </div>
                         );
                       })}
+                      {entry.classId === 'guerreiro' && entry.subclassId === 'campeao' && entry.level >= 7 && (
+                        <SlotRow
+                          label={`Estilo de Luta Extra (${mcCls.name} 7)`}
+                          value={getFeatSlotLabel(`mc-${entry.classId}-fs-7`)}
+                          pending={!getFeatSlotLabel(`mc-${entry.classId}-fs-7`)}
+                          onClick={() =>
+                            setPicker({
+                              kind: 'feat_slot',
+                              slotId: `mc-${entry.classId}-fs-7`,
+                              sourceLabel: `Estilo de Luta Extra — Campeão (${mcCls.name} 7)`,
+                              levelAcquired: character.level,
+                              allowedCategories: ['Estilo de Luta'],
+                            })
+                          }
+                        />
+                      )}
+                      {activeClassChoices
+                        .filter((item) => item.def.classId === entry.classId)
+                        .map((item) => {
+                          const summary =
+                            item.selectedIds.length > 0
+                              ? item.selectedIds
+                                  .map((id) =>
+                                    getClassChoiceOptionTitle(item.def, item.classLevel, character, id)
+                                  )
+                                  .join(', ')
+                              : null;
+                          return (
+                            <SlotRow
+                              key={item.def.key}
+                              label={`${item.def.shortLabel} (${item.selectedIds.length}/${item.maxCount})`}
+                              value={summary}
+                              pending={!item.isOptional && item.selectedIds.length < item.maxCount}
+                              onClick={() =>
+                                setPicker({
+                                  kind: 'feature_choice',
+                                  choiceKey: item.def.key,
+                                  defKey: item.def.key,
+                                  label: item.def.label,
+                                  subtitle: item.def.swapNote,
+                                  options: [],
+                                  multiSelect: item.maxCount > 1,
+                                  maxSelect: item.maxCount,
+                                  allowClear: Boolean(item.isOptional),
+                                })
+                              }
+                            />
+                          );
+                        })}
                     </div>
                   );
                 })}
@@ -2066,9 +2224,17 @@ export function PlannerWorkspace({
               const isFuture = lvl > character.level;
               const isCurrent = lvl === character.level;
               const progRow = cls?.progression.find((r) => r.level === lvl);
-              const featureChoicesAtLvl =
+              const classChoicesAtLvl = activeClassChoices.filter(
+                (item) => item.def.classId === cls?.id && item.def.unlockLevel === lvl
+              );
+              const declarativeKeys = new Set(activeClassChoices.map((i) => i.def.key));
+              const legacyFeatureChoicesAtLvl =
                 cls?.features.filter(
-                  (f) => (f.level ?? 1) === lvl && f.choiceKey && f.choiceOptions
+                  (f) =>
+                    (f.level ?? 1) === lvl &&
+                    f.choiceKey &&
+                    f.choiceOptions &&
+                    !declarativeKeys.has(f.choiceKey)
                 ) ?? [];
 
               return (
@@ -2298,8 +2464,48 @@ export function PlannerWorkspace({
                       />
                     )}
 
-                    {/* Escolhas de características de classe do nível */}
-                    {featureChoicesAtLvl.map((feat) => (
+                    {/* Escolhas declarativas de classe e subclasse do nível (2024) */}
+                    {classChoicesAtLvl.map((item) => {
+                      const summary =
+                        item.selectedIds.length > 0
+                          ? item.selectedIds
+                              .map((id) =>
+                                getClassChoiceOptionTitle(item.def, item.classLevel, character, id)
+                              )
+                              .join(', ')
+                          : null;
+                      return (
+                        <SlotRow
+                          key={item.def.key}
+                          label={`${item.def.shortLabel} (${item.selectedIds.length}/${item.maxCount})`}
+                          value={isFuture ? null : summary}
+                          pending={
+                            !isFuture &&
+                            !item.isOptional &&
+                            item.selectedIds.length < item.maxCount
+                          }
+                          locked={isFuture}
+                          onClick={() =>
+                            setPicker({
+                              kind: 'feature_choice',
+                              choiceKey: item.def.key,
+                              defKey: item.def.key,
+                              label: item.def.label,
+                              subtitle: item.def.swapNote,
+                              options: [],
+                              multiSelect: item.maxCount > 1,
+                              maxSelect: item.maxCount,
+                              allowClear: Boolean(item.isOptional),
+                              readOnly: isFuture,
+                              lockLevel: lvl,
+                            })
+                          }
+                        />
+                      );
+                    })}
+
+                    {/* Escolhas legadas (caso alguma classe não declarativa tenha choiceKey) */}
+                    {legacyFeatureChoicesAtLvl.map((feat) => (
                       <SlotRow
                         key={feat.id}
                         label={feat.choiceLabel ?? feat.name}
@@ -2319,9 +2525,14 @@ export function PlannerWorkspace({
                       />
                     ))}
 
-                    {progRow?.fightingStyleChoice && (
+                    {(progRow?.fightingStyleChoice ||
+                      (cls?.id === 'guerreiro' && subclass?.id === 'campeao' && lvl === 7)) && (
                       <SlotRow
-                        label="Estilo de Luta"
+                        label={
+                          cls?.id === 'guerreiro' && subclass?.id === 'campeao' && lvl === 7
+                            ? 'Estilo de Luta (Campeão)'
+                            : 'Estilo de Luta'
+                        }
                         value={isFuture ? null : getFeatSlotLabel(`class-fs-${lvl}`)}
                         pending={!isFuture && !getFeatSlotLabel(`class-fs-${lvl}`)}
                         locked={isFuture}
@@ -2329,7 +2540,10 @@ export function PlannerWorkspace({
                           setPicker({
                             kind: 'feat_slot',
                             slotId: `class-fs-${lvl}`,
-                            sourceLabel: `Estilo de Luta (Nível ${lvl})`,
+                            sourceLabel:
+                              cls?.id === 'guerreiro' && subclass?.id === 'campeao' && lvl === 7
+                                ? 'Estilo de Luta Extra (Campeão · Nível 7)'
+                                : `Estilo de Luta (Nível ${lvl})`,
                             levelAcquired: lvl,
                             allowedCategories: ['Estilo de Luta'],
                             readOnly: isFuture,
@@ -2516,6 +2730,9 @@ export function PlannerWorkspace({
                 toggleCondition={toggleCondition}
                 setRestNotice={setRestNotice}
                 onOpenEquipWeapons={() => setPicker({ kind: 'equip_weapons' })}
+                onOpenClassChoice={(choiceKey) =>
+                  openIssueTarget(`feature-choice-${choiceKey}`, { preserveTab: true })
+                }
               />
             )}
 
@@ -2536,6 +2753,10 @@ export function PlannerWorkspace({
                 onOpenCantrips={(sourceId) => setPicker({ kind: 'cantrips', sourceId })}
                 onOpenPreparedSpells={(sourceId) => setPicker({ kind: 'prepared_spells', sourceId })}
                 onOpenFutureSpells={() => setPicker({ kind: 'future_spells', readOnly: true })}
+                onOpenClassChoice={(choiceKey) =>
+                  openIssueTarget(`feature-choice-${choiceKey}`, { preserveTab: true })
+                }
+                enabledSources={enabledSources}
               />
             )}
 
@@ -2593,6 +2814,7 @@ export function PlannerWorkspace({
           }
           renderExpandedContent={modalConfig.renderExpandedContent}
           canConfirm={modalConfig.canConfirm}
+          resolveEligibility={modalConfig.resolveEligibility}
           onClose={() => {
             if (!queueJustConfirmedRef.current && levelUpQueueActive) {
               setLevelUpQueueActive(false);

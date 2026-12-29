@@ -53,6 +53,8 @@ export const SPECIES: Species[] = [
         "description": "Ação Bônus (1×/Descanso Longo, 1 min; escolha a opção cada vez que se transformar): Asas Celestiais (Voo = deslocamento, +BP Radiante 1×/turno), Manto Necrótico (criaturas não aliadas a até 3 m fazem SG CAR ou ficam Amedrontadas até o fim do seu próximo turno, +BP Necrótico 1×/turno) ou Transfiguração Radiante (Luz Plena 3 m/Meia-luz +3 m, causa BP Radiante em 3 m no fim do turno e +BP Radiante 1×/turno)."
       }
     ],
+    "lineageOptional": true,
+    "lineageSectionLabel": "Revelação Celestial padrão (opcional — na regra 2024 você escolhe a cada transformação no Nv. 3)",
     "lineages": [
       {
         "id": "aasimar-luz-celestial",
@@ -660,7 +662,7 @@ export const SPECIES: Species[] = [
       {
         "id": "tif-presenca",
         "name": "Presença Sobrenatural",
-        "description": "Você conhece o truque Taumaturgia. Ao conjurar com este traço, a magia usa o mesmo atributo de conjuração que você usa para sua Característica Legado Ínfero. Legados Ínferos Legado Nível 1 Nível 3 Nível 5 Abissal Você tem Resistência a dano Venenoso. Você também Raio Nauseante Paralisar Pessoa Vitalidade Vazia Raio do Enfraquecimento Repreensão Diabólica Escuridão conhece o truque Rajada de Veneno. Ctônico Você tem Resistência a dano Necrótico. Você também conhece o truque Toque Necrótico. Infernal Você tem Resistência a dano Ígneo. Você também conhece o truque Raio de Fogo. As Gêmeas Weathermay-Foxgrove, Gennifer e Laurie, junto com os detetives Alanik Ray e Arthur Sedgwick, As gêmeas Gennifer juntamente lutam paraWeathermay-Foxgrove, escapar dos horrores do Casteloe Laurie, Ravenloft. com os investigadores Alanik Ray e Arthur Sedgwick, lutam para escapar dos horrores do Castelo Ravenloft."
+        "description": "Você conhece o truque Taumaturgia. Ao conjurar com este traço, a magia usa o mesmo atributo de conjuração que você usa para sua característica Legado Ínfero."
       }
     ],
     "lineages": [

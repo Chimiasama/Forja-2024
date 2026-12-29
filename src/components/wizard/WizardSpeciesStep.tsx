@@ -191,7 +191,7 @@ export function WizardSpeciesStep({
                       {species.lineages && species.lineages.length > 0 && (
                         <label className="block space-y-1.5 min-w-0">
                           <span className="text-xs font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
-                            Linhagem de {species.name}
+                            {species.lineageSectionLabel ?? `Linhagem de ${species.name}`}
                           </span>
                           <select
                             value={
@@ -208,7 +208,9 @@ export function WizardSpeciesStep({
                             className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
                           >
                             {species.lineages.length > 1 && (
-                              <option value="">— Escolha uma linhagem —</option>
+                              <option value="">
+                                {species.lineageOptional ? '— Escolher por uso / opcional —' : '— Escolha uma linhagem —'}
+                              </option>
                             )}
                             {species.lineages.map((l) => (
                               <option key={l.id} value={l.id}>

@@ -113,7 +113,7 @@ export function getWizardStepRequirement(
       missing.push('Escolha uma espécie.');
     } else {
       const lineages = species.lineages ?? [];
-      if (lineages.length > 1) {
+      if (lineages.length > 1 && !species.lineageOptional) {
         const validLineage = lineages.find((l) => l.id === character.lineageId);
         if (!validLineage) {
           missing.push(`Escolha uma linhagem de ${species.name}.`);

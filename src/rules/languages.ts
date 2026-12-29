@@ -1,6 +1,8 @@
 import { COMPENDIUM } from '../data';
 import { Character } from '../types/dnd2024';
 import { getEffectiveClassEntries } from './multiclass';
+import { getSpeciesMechanicalEffects } from './speciesEffects';
+import { getClassChoiceMechanicalEffects } from './classChoices';
 
 export interface LanguageRequirements {
   /** Idiomas concedidos automaticamente (ex.: Comum, Druídico, Gíria dos Ladrões). */
@@ -47,6 +49,14 @@ export function getLanguageRequirements(character: Character): LanguageRequireme
   }
   if (hasRangerLv2) {
     classBonusNotes.push('Guardião nv. 2+ (Explorador Hábil): +2 idiomas extras');
+  }
+
+  const spEffects = getSpeciesMechanicalEffects(character);
+  const clsEffects = getClassChoiceMechanicalEffects(character);
+  for (const lang of [...spEffects.extraLanguages, ...clsEffects.extraLanguages]) {
+    if (lang && !autoGranted.includes(lang)) {
+      autoGranted.push(lang);
+    }
   }
 
   const autoSet = new Set(autoGranted);

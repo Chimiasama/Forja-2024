@@ -18,6 +18,7 @@ const EXACT_CHOICE_ISSUE_IDS = new Set([
 export function isLevelUpChoiceIssue(issueId: string): boolean {
   if (EXACT_CHOICE_ISSUE_IDS.has(issueId)) return true;
   if (issueId.startsWith('subclass-')) return true;
+  if (issueId.startsWith('feature-choice-')) return true;
   if (issueId.startsWith('feat-') && !issueId.startsWith('feat-prereq-')) return true;
   return false;
 }

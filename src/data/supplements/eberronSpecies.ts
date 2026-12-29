@@ -55,6 +55,8 @@ export const EFA_SPECIES: Species[] = [
       'Kalashtar aparentam ser humanos com traços simétricos e levemente angulares, e seus olhos frequentemente brilham quando se concentram ou expressam emoções intensas.',
       'Eles não conversam diretamente com seus espíritos quori, mas sentem sua presença como instinto, inspiração e memórias durante o sono, o que concede habilidades psiônicas sutis e defesa contra ataques mentais.',
     ],
+    extraSkillChoiceCount: 1,
+    extraSkillChoiceLabel: 'Separado dos Sonhos (1 perícia, trocável após Descanso Longo)',
     traits: [
       {
         id: 'efa-kal-mente-dual',

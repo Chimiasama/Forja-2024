@@ -184,11 +184,26 @@ const THIRD_CASTER_PREPARED: Record<number, number> = {
 export function getThirdCasterInfo(
   subclassId: string | undefined,
   classLevel: number
-): { classId: 'mago'; ability: 'int'; cantrips: number; prepared: number; effectiveLevel: number } | null {
+): { classId: 'mago' | 'feiticeiro'; ability: 'int' | 'wis'; cantrips: number; prepared: number; effectiveLevel: number } | null {
   if (classLevel < 3) return null;
-  if (subclassId !== 'cavaleiro-mistico' && subclassId !== 'trapaceiro-arcano') return null;
+  if (
+    subclassId !== 'cavaleiro-mistico' &&
+    subclassId !== 'trapaceiro-arcano' &&
+    subclassId !== 'au-guerreiro-artes-misticas'
+  ) {
+    return null;
+  }
   const safeLevel = Math.min(20, Math.floor(classLevel));
   const baseCantrips = safeLevel >= 10 ? 3 : 2;
+  if (subclassId === 'au-guerreiro-artes-misticas') {
+    return {
+      classId: 'feiticeiro',
+      ability: 'wis',
+      cantrips: baseCantrips,
+      prepared: THIRD_CASTER_PREPARED[safeLevel] ?? 3,
+      effectiveLevel: Math.ceil(safeLevel / 3),
+    };
+  }
   return {
     classId: 'mago',
     ability: 'int',

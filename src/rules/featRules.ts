@@ -15,7 +15,8 @@ export function getRequiredFeatSlots(
   background: Background | undefined,
   cls: CharacterClass | undefined,
   level: number,
-  extraClassEntries?: { cls: CharacterClass; level: number }[]
+  extraClassEntries?: { cls: CharacterClass; level: number; subclassId?: string }[],
+  primarySubclassId?: string
 ): Omit<CharacterFeatSelection, 'featId' | 'isAsi' | 'asiIncreases' | 'chosenAbility' | 'chosenSkills' | 'chosenTools' | 'chosenExpertiseSkills'>[] {
   const slots: Omit<
     CharacterFeatSelection,
@@ -42,7 +43,7 @@ export function getRequiredFeatSlots(
     }
   }
 
-  const pushClassSlots = (c: CharacterClass, cLvl: number, isPrimary: boolean) => {
+  const pushClassSlots = (c: CharacterClass, cLvl: number, isPrimary: boolean, subclassId?: string) => {
     const prefix = isPrimary ? 'class' : `mc-${c.id}`;
     const suffix = isPrimary && !(extraClassEntries && extraClassEntries.length > 0) ? '' : ` · ${c.name}`;
     for (const row of c.progression) {
@@ -52,6 +53,22 @@ export function getRequiredFeatSlots(
           slotId: `${prefix}-fs-${row.level}`,
           sourceLabel: `Estilo de Luta (${isPrimary ? '' : `${c.name} `}Nv. ${row.level})`,
           levelAcquired: row.level,
+          allowedCategories: ['Estilo de Luta'],
+        });
+      }
+      if (c.id === 'guerreiro' && subclassId === 'campeao' && row.level === 7) {
+        slots.push({
+          slotId: `${prefix}-fs-7`,
+          sourceLabel: `Estilo de Luta Adicional (Campeão ${isPrimary ? '' : `${c.name} `}Nv. 7)`,
+          levelAcquired: 7,
+          allowedCategories: ['Estilo de Luta'],
+        });
+      }
+      if (c.id === 'bardo' && subclassId === 'xge-colegio-espadas' && row.level === 3) {
+        slots.push({
+          slotId: `${prefix}-fs-espadas-3`,
+          sourceLabel: `Estilo de Luta (Colégio das Espadas ${isPrimary ? '' : `${c.name} `}Nv. 3)`,
+          levelAcquired: 3,
           allowedCategories: ['Estilo de Luta'],
         });
       }
@@ -75,11 +92,11 @@ export function getRequiredFeatSlots(
   };
 
   if (cls) {
-    pushClassSlots(cls, level, true);
+    pushClassSlots(cls, level, true, primarySubclassId);
   }
   if (extraClassEntries) {
     for (const extra of extraClassEntries) {
-      pushClassSlots(extra.cls, extra.level, false);
+      pushClassSlots(extra.cls, extra.level, false, extra.subclassId);
     }
   }
 

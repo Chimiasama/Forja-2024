@@ -2,6 +2,7 @@ import { COMPENDIUM } from '../data';
 import { Character, ComputedCharacter, Spell } from '../types/dnd2024';
 import { FULL_CASTER_SLOTS, getSpellSlotsForClass } from './calculator';
 import { getEffectiveClassEntries, getThirdCasterInfo } from './multiclass';
+import { hasClassChoice } from './classChoices';
 
 export type SpellSourceKind = 'class' | 'subclass' | 'feat';
 
@@ -64,10 +65,16 @@ export function getSpellSourceQuotas(
       const row = cls.progression
         .filter((r) => r.level <= entry.level)
         .sort((a, b) => b.level - a.level)[0];
-      const maxCantrips = row?.cantripsKnown ?? 0;
+      const extraOrderCantrip =
+        (cls.id === 'clerigo' && hasClassChoice(character, 'clerigo_ordem_divina', 'Taumaturgo')) ||
+        (cls.id === 'druida' && hasClassChoice(character, 'druida_ordem_primal', 'Xamã'))
+          ? 1
+          : 0;
+      const maxCantrips = (row?.cantripsKnown ?? 0) + extraOrderCantrip;
       const maxSpells = row?.preparedSpells ?? 0;
       const classSlots = getSpellSlotsForClass(cls, entry.level);
       const maxSpellCircle = getMaxSlotLevel(classSlots);
+      const isBardSecrets = cls.id === 'bardo' && entry.level >= 10;
 
       if (maxCantrips > 0 || maxSpells > 0) {
         quotas.push({
@@ -75,33 +82,71 @@ export function getSpellSourceQuotas(
           kind: 'class',
           label: cls.name,
           shortLabel: cls.name,
-          classIds: [cls.id],
+          classIds: isBardSecrets ? ['bardo', 'clerigo', 'druida', 'mago'] : [cls.id],
           maxCantrips,
           maxSpells,
           maxSpellCircle,
-          ruleNote:
-            entry.level >= 1
+          ruleNote: isBardSecrets
+            ? 'Segredos Mágicos (Nv. 10+): listas de Bardo, Clérigo, Druida e Mago'
+            : entry.level >= 1
               ? `Apenas da lista de ${cls.name}`
               : undefined,
         });
       }
     }
 
+    if (
+      entry.classId === 'guardiao' &&
+      entry.level >= 2 &&
+      hasClassChoice(character, 'guardiao_estilo_alternativo', 'combatente_druidico')
+    ) {
+      quotas.push({
+        id: 'class:guardiao:combatente-druidico',
+        kind: 'class',
+        label: 'Combatente Druídico (Guardião)',
+        shortLabel: 'Comb. Druídico',
+        classIds: ['druida'],
+        maxCantrips: 2,
+        maxSpells: 0,
+        maxSpellCircle: 0,
+        ruleNote: '2 truques de Druida (conjurados com SAB; troca 1 por nível de Guardião)',
+      });
+    }
+
+    if (
+      entry.classId === 'paladino' &&
+      entry.level >= 2 &&
+      hasClassChoice(character, 'paladino_estilo_alternativo', 'combatente_abencoado')
+    ) {
+      quotas.push({
+        id: 'class:paladino:combatente-abencoado',
+        kind: 'class',
+        label: 'Combatente Abençoado (Paladino)',
+        shortLabel: 'Comb. Abençoado',
+        classIds: ['clerigo'],
+        maxCantrips: 2,
+        maxSpells: 0,
+        maxSpellCircle: 0,
+        ruleNote: '2 truques de Clérigo (conjurados com CAR; troca 1 por nível de Paladino)',
+      });
+    }
+
     const third = getThirdCasterInfo(entry.subclassId, entry.level);
     if (third) {
       const subclass = cls.subclasses.find((sc) => sc.id === entry.subclassId);
       const subLabel = subclass?.name ?? entry.subclassId ?? 'Subclasse Conjuradora';
+      const listLabel = third.classId === 'feiticeiro' ? 'Feiticeiro' : 'Mago';
       const maxSpellCircle = getMaxSlotLevel(FULL_CASTER_SLOTS[third.effectiveLevel]);
       quotas.push({
         id: `subclass:${entry.subclassId}`,
         kind: 'subclass',
-        label: `${subLabel} (lista de Mago)`,
+        label: `${subLabel} (lista de ${listLabel})`,
         shortLabel: subLabel,
         classIds: [third.classId],
         maxCantrips: third.cantrips,
         maxSpells: third.prepared,
         maxSpellCircle: Math.max(1, maxSpellCircle),
-        ruleNote: 'Apenas da lista de Mago',
+        ruleNote: `Apenas da lista de ${listLabel}`,
       });
     }
   }

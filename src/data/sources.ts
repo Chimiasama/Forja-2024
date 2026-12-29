@@ -124,10 +124,11 @@ export const DEFAULT_ENABLED_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.filte
 
 export function isSourceEnabled(
   source: string | undefined,
-  enabledSources: readonly SourceBookId[]
+  enabledSources?: readonly SourceBookId[]
 ): boolean {
   const id = resolveSourceBookId(source);
   if (id === 'phb-2024') return true;
+  if (!Array.isArray(enabledSources)) return false;
   return enabledSources.includes(id);
 }
 
