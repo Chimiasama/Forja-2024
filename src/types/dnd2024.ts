@@ -557,6 +557,10 @@ export interface Character {
   wizardStep?: number;
   wizardSizeChosen?: boolean;
   wizardAbilitiesConfirmed?: boolean;
+  /** Meta de nível opcional definida no assistente (ex.: 10) para subida guiada com pausa/retomada. */
+  targetLevel?: number;
+  /** Marca se o ouro extra oficial do patamar inicial (PHB 2024) já foi aplicado. */
+  startingTierGoldApplied?: boolean;
 }
 
 export type ManualAdjustmentStat =

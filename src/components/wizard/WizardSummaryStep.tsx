@@ -13,6 +13,11 @@ import {
   formatModifier,
 } from '../../rules/calculator';
 import { NameGeneratorButton } from '../NameGeneratorButton';
+import {
+  formatMagicItemsSummary,
+  getStartingTierGuidance,
+  rollStartingTierGold,
+} from '../../rules/higherLevelStart';
 
 interface WizardSummaryStepProps {
   character: Character;
@@ -22,6 +27,7 @@ interface WizardSummaryStepProps {
   background?: Background;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
   onJumpToSkills: () => void;
+  showTargetLevel?: boolean;
 }
 
 export function WizardSummaryStep({
@@ -32,6 +38,7 @@ export function WizardSummaryStep({
   background,
   onUpdateCharacter,
   onJumpToSkills,
+  showTargetLevel = false,
 }: WizardSummaryStepProps) {
   const hasPendingSkills = computed.issues.some(
     (i) =>
@@ -108,11 +115,16 @@ export function WizardSummaryStep({
               {character.name.trim() || 'Novo Herói'}
             </h2>
             <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-              {species?.name ?? '—'} · {cls?.name ?? '—'} · {background?.name ?? '—'} · Nível 1
+              {species?.name ?? '—'} · {cls?.name ?? '—'} · {background?.name ?? '—'} ·{' '}
+              {showTargetLevel && (character.targetLevel ?? 1) > 1
+                ? `Nível 1 → Meta: Nível ${character.targetLevel}`
+                : `Nível ${character.level}`}
             </p>
           </div>
           <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171]">
-            Pronto para começar no Nível 1
+            {showTargetLevel && (character.targetLevel ?? 1) > 1
+              ? `Subida guiada até Nv. ${character.targetLevel}`
+              : 'Pronto para começar no Nível 1'}
           </span>
         </div>
 
@@ -178,6 +190,109 @@ export function WizardSummaryStep({
           </div>
         )}
       </div>
+
+      {showTargetLevel && (() => {
+        const target = Math.max(1, Math.min(20, character.targetLevel ?? 1));
+        const guidance = getStartingTierGuidance(target);
+        const canApplyGold = guidance.averageExtraGold > 0 && !character.startingTierGoldApplied;
+        return (
+          <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="block font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Meta de nível inicial (opcional)
+                </span>
+                <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  Você conclui o Nível 1 agora e segue nível a nível até o alvo — podendo pausar em qualquer nível e retomar depois.
+                </span>
+              </div>
+              <select
+                aria-label="Ajustar meta de nível inicial"
+                value={target}
+                onChange={(e) => {
+                  const next = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                  onUpdateCharacter((p) => ({
+                    ...p,
+                    targetLevel: next > 1 ? next : undefined,
+                  }));
+                }}
+                className="px-3 py-1.5 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]"
+              >
+                {Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    Nível {lvl}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {target > 1 && (
+              <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                <div className="space-y-0.5">
+                  <p>
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
+                      Riqueza sugerida ({guidance.source} · {guidance.levelRangeLabel}):
+                    </strong>{' '}
+                    {guidance.goldFormulaLabel}
+                  </p>
+                  <p>
+                    <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
+                      Itens mágicos sugeridos:
+                    </strong>{' '}
+                    {formatMagicItemsSummary(guidance.magicItems)} (adicione livremente em Equipamento se o Mestre permitir).
+                  </p>
+                </div>
+                {guidance.averageExtraGold > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {character.startingTierGoldApplied ? (
+                      <span className="font-mono text-[10px] font-semibold text-[#15803D] dark:text-[#4ADE80]">
+                        Ouro do patamar já aplicado
+                      </span>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          disabled={!canApplyGold}
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              coins: {
+                                ...p.coins,
+                                gp: p.coins.gp + guidance.averageExtraGold,
+                              },
+                              startingTierGoldApplied: true,
+                            }))
+                          }
+                          className="px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[11px] font-semibold hover:border-[#7F1D1D] cursor-pointer"
+                        >
+                          +{guidance.averageExtraGold.toLocaleString('pt-BR')} PO (média)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!canApplyGold}
+                          onClick={() => {
+                            const { totalGp } = rollStartingTierGold(target);
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              coins: {
+                                ...p.coins,
+                                gp: p.coins.gp + totalGp,
+                              },
+                              startingTierGoldApplied: true,
+                            }));
+                          }}
+                          className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-semibold hover:bg-[#651717] cursor-pointer"
+                        >
+                          Rolar 1d10 PO
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

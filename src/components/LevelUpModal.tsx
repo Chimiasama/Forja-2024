@@ -23,6 +23,7 @@ import { getClassExpertiseGainAtLevel } from '../rules/expertise';
 import { syncAutoLanguages } from '../rules/languages';
 import { getActionableChoiceIssues } from '../rules/levelUpQueue';
 import { getClassChoiceLevelUpHints } from '../rules/classChoices';
+import { getTargetLevelProgress } from '../rules/higherLevelStart';
 
 interface LevelUpModalProps {
   open: boolean;
@@ -30,6 +31,7 @@ interface LevelUpModalProps {
   computed: ComputedCharacter;
   onConfirm: (nextCharacter: Character, summaryMessage: string) => void;
   onClose: () => void;
+  onClearTargetLevel?: () => void;
 }
 
 export function LevelUpModal({
@@ -38,8 +40,10 @@ export function LevelUpModal({
   computed,
   onConfirm,
   onClose,
+  onClearTargetLevel,
 }: LevelUpModalProps) {
   const nextTotalLevel = Math.min(20, character.level + 1);
+  const targetProgress = useMemo(() => getTargetLevelProgress(character), [character]);
   const currentEntries = useMemo(() => getEffectiveClassEntries(character), [character]);
   const [selectedClassId, setSelectedClassId] = useState<string>(character.classId);
   const [hpChoice, setHpChoice] = useState<'average' | 'roll'>('average');
@@ -295,6 +299,32 @@ export function LevelUpModal({
           </button>
         </div>
 
+        {/* Barra de progresso quando em criação guiada até meta de nível */}
+        {targetProgress.active && (
+          <div className="px-5 py-2 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#F9F0F0] dark:bg-[#24181A] flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="font-bold text-[#7F1D1D] dark:text-[#FCA5A5] shrink-0">
+                Meta: Nv. {nextTotalLevel} de {targetProgress.target}
+              </span>
+              <div className="flex-1 max-w-[160px] h-1.5 rounded-full bg-[#E5E2DA] dark:bg-[#333C4D] overflow-hidden">
+                <div
+                  className="h-full bg-[#7F1D1D] dark:bg-[#DC4C46] transition-all"
+                  style={{ width: `${Math.min(100, Math.round(((nextTotalLevel - 1) / Math.max(1, targetProgress.target - 1)) * 100))}%` }}
+                />
+              </div>
+            </div>
+            {onClearTargetLevel && (
+              <button
+                type="button"
+                onClick={onClearTargetLevel}
+                className="text-[10px] font-semibold text-[#57534E] dark:text-[#CBD5E1] hover:text-[#7F1D1D] dark:hover:text-[#FCA5A5] underline cursor-pointer shrink-0"
+              >
+                Encerrar meta
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Corpo */}
         <div className="p-5 overflow-y-auto slim-scroll space-y-5 flex-1">
           {/* Passo 1: Classe do novo nível */}
@@ -544,7 +574,7 @@ export function LevelUpModal({
               onClick={onClose}
               className="px-3.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
             >
-              Cancelar
+              {targetProgress.active ? `Pausar no Nv. ${character.level}` : 'Cancelar'}
             </button>
             <button
               type="button"

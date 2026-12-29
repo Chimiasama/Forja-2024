@@ -87,6 +87,13 @@ import {
 } from '../rules/classChoices';
 import { getBackgroundToolChoiceSpec } from '../rules/backgroundChoices';
 import { getActiveFeatChoiceDefs } from '../rules/featEffects';
+import {
+  formatMagicItemsSummary,
+  getStartingTierGuidance,
+  getTargetLevelProgress,
+  rollStartingTierGold,
+  shouldContinueTargetLevelQueue,
+} from '../rules/higherLevelStart';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { SpellSlotPickerModal } from './SpellSlotPickerModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
@@ -222,6 +229,7 @@ export function PlannerWorkspace({
   const [showSwapsPanel, setShowSwapsPanel] = useState(false);
   const queueJustConfirmedRef = useRef(false);
   const visitedIssueIdsRef = useRef<Set<string>>(new Set());
+  const autoTargetStartedRef = useRef(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
   // Navegação móvel: botão Voltar fecha painéis/modais ou retorna para a aba principal
@@ -486,7 +494,14 @@ export function PlannerWorkspace({
       } else {
         setLevelUpQueueActive(false);
         if (actionablePendingIssues.length === 0) {
-          setRestNotice(`Nível ${character.level} completo! Todas as escolhas foram aplicadas.`);
+          if (shouldContinueTargetLevelQueue(character)) {
+            setRestNotice(
+              `Nível ${character.level} completo! Seguindo para o próximo nível rumo ao Nível ${character.targetLevel}.`
+            );
+            setLevelUpModalOpen(true);
+          } else {
+            setRestNotice(`Nível ${character.level} completo! Todas as escolhas foram aplicadas.`);
+          }
         } else {
           setRestNotice(
             `Restam ${actionablePendingIssues.length} ${
@@ -498,7 +513,23 @@ export function PlannerWorkspace({
     }, 60);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levelUpQueueActive, picker, actionablePendingIssues, character.level]);
+  }, [levelUpQueueActive, picker, actionablePendingIssues, character.level, character.targetLevel]);
+
+  // Ao chegar do assistente no Nível 1 com meta de nível > 1, inicia a subida guiada automaticamente
+  useEffect(() => {
+    if (autoTargetStartedRef.current) return;
+    if (
+      character.level === 1 &&
+      shouldContinueTargetLevelQueue(character) &&
+      pendingIssues.length === 0
+    ) {
+      autoTargetStartedRef.current = true;
+      const t = window.setTimeout(() => {
+        setLevelUpModalOpen(true);
+      }, 120);
+      return () => window.clearTimeout(t);
+    }
+  }, [character, pendingIssues.length]);
 
   const prereqWarnings = useMemo(
     () =>
@@ -2079,6 +2110,101 @@ export function PlannerWorkspace({
         onConfirmLongRest={handleLongRest}
       />
 
+      {/* Banner de criação guiada até meta de nível (pausa / retomada / ouro opcional PHB 2024) */}
+      {(() => {
+        const progress = getTargetLevelProgress(character);
+        if (!progress.active) return null;
+        const guidance = getStartingTierGuidance(progress.target);
+        return (
+          <div className="no-print px-3.5 py-2.5 rounded-xl border border-[#7F1D1D]/35 dark:border-[#DC4C46]/40 bg-[#F9F0F0] dark:bg-[#24181A] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]">
+                  Subida guiada — Nível {progress.current} de {progress.target} ({progress.remaining}{' '}
+                  {progress.remaining === 1 ? 'nível restante' : 'níveis restantes'})
+                </p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 max-w-[200px] h-1.5 rounded-full bg-[#E5E2DA] dark:bg-[#333C4D] overflow-hidden">
+                    <div
+                      className="h-full bg-[#7F1D1D] dark:bg-[#DC4C46] transition-all"
+                      style={{ width: `${progress.percent}%` }}
+                    />
+                  </div>
+                  <span className="font-mono text-[10px] text-[#57534E] dark:text-[#CBD5E1]">
+                    {progress.percent}%
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (actionablePendingIssues.length > 0) {
+                      startPendingChoiceQueue();
+                    } else {
+                      setLevelUpModalOpen(true);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] cursor-pointer"
+                >
+                  <TrendingUp className="w-3.5 h-3.5" />
+                  {actionablePendingIssues.length > 0
+                    ? `Resolver Nv. ${progress.current}`
+                    : `Continuar até Nv. ${progress.target}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateCharacter((p) => ({ ...p, targetLevel: undefined }))
+                  }
+                  className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[11px] font-medium text-[#57534E] dark:text-[#CBD5E1] hover:text-[#7F1D1D] cursor-pointer"
+                >
+                  Encerrar meta
+                </button>
+              </div>
+            </div>
+            {guidance.averageExtraGold > 0 && !character.startingTierGoldApplied && (
+              <div className="pt-2 border-t border-[#7F1D1D]/15 dark:border-[#DC4C46]/25 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                <span>
+                  Opcional ({guidance.source} · {guidance.levelRangeLabel}):{' '}
+                  <strong>{guidance.goldFormulaLabel}</strong> · Itens:{' '}
+                  <strong>{formatMagicItemsSummary(guidance.magicItems)}</strong>
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        coins: { ...p.coins, gp: p.coins.gp + guidance.averageExtraGold },
+                        startingTierGoldApplied: true,
+                      }))
+                    }
+                    className="px-2 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[10px] font-semibold cursor-pointer"
+                  >
+                    +{guidance.averageExtraGold.toLocaleString('pt-BR')} PO
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const { totalGp } = rollStartingTierGold(progress.target);
+                      onUpdateCharacter((p) => ({
+                        ...p,
+                        coins: { ...p.coins, gp: p.coins.gp + totalGp },
+                        startingTierGoldApplied: true,
+                      }));
+                    }}
+                    className="px-2 py-0.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[10px] font-semibold cursor-pointer"
+                  >
+                    Rolar 1d10 PO
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Aviso compacto no topo da ficha quando há escolhas pendentes (evita caçar aba no mobile) */}
       {pendingIssues.length > 0 && (
         <div className="no-print px-3.5 py-2.5 rounded-xl border border-[#B45309]/35 bg-[#FEF3C7]/60 dark:bg-[#2E2514]/65 flex flex-wrap items-center justify-between gap-2.5">
@@ -3227,6 +3353,10 @@ export function PlannerWorkspace({
         character={character}
         computed={computed}
         onClose={() => setLevelUpModalOpen(false)}
+        onClearTargetLevel={() => {
+          onUpdateCharacter((p) => ({ ...p, targetLevel: undefined }));
+          setLevelUpModalOpen(false);
+        }}
         onConfirm={(nextChar, summaryMessage) => {
           const { levelUpHistory: prevHist = [], ...snapshotBase } = character;
           const entry: LevelUpSnapshot = {
@@ -3236,16 +3366,24 @@ export function PlannerWorkspace({
             summary: summaryMessage,
             snapshot: snapshotBase,
           };
+          const reachedTarget = Boolean(
+            nextChar.targetLevel && nextChar.level >= nextChar.targetLevel
+          );
           const updatedChar: Character = {
             ...nextChar,
+            targetLevel: reachedTarget ? undefined : nextChar.targetLevel,
             levelUpHistory: [entry, ...prevHist].slice(0, 5),
           };
           const nextComp = computeCharacter(updatedChar);
           const nextPendingChoices = getActionableChoiceIssues(nextComp.issues);
           applySanitizedUpdate(() => updatedChar);
-          setRestNotice(summaryMessage);
-          setLevelUpModalOpen(false);
+          setRestNotice(
+            reachedTarget
+              ? `${summaryMessage} Criação guiada concluída no Nível ${updatedChar.level}!`
+              : summaryMessage
+          );
           if (nextPendingChoices.length > 0) {
+            setLevelUpModalOpen(false);
             const first = nextPendingChoices[0];
             visitedIssueIdsRef.current = new Set([first.id]);
             queueJustConfirmedRef.current = false;
@@ -3257,6 +3395,11 @@ export function PlannerWorkspace({
             });
           } else {
             setLevelUpQueueActive(false);
+            if (shouldContinueTargetLevelQueue(updatedChar)) {
+              setLevelUpModalOpen(true);
+            } else {
+              setLevelUpModalOpen(false);
+            }
           }
         }}
       />

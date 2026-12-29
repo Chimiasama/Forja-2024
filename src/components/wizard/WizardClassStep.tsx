@@ -8,6 +8,10 @@ import { ImageLightbox } from '../ImageLightbox';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
 import { SourceBadge } from '../SourceBadge';
 import { SourceLegend } from '../SourceLegend';
+import {
+  formatMagicItemsSummary,
+  getStartingTierGuidance,
+} from '../../rules/higherLevelStart';
 
 interface WizardClassStepProps {
   character: Character;
@@ -18,6 +22,7 @@ interface WizardClassStepProps {
   onOpenClassDetail: () => void;
   onOpenSubclassPreview: () => void;
   onUpdateCharacter: (updater: (c: Character) => Character) => void;
+  showTargetLevel?: boolean;
 }
 
 export function WizardClassStep({
@@ -29,6 +34,7 @@ export function WizardClassStep({
   onOpenClassDetail,
   onOpenSubclassPreview,
   onUpdateCharacter,
+  showTargetLevel = false,
 }: WizardClassStepProps) {
   const [lightboxClass, setLightboxClass] = useState<{ src: string; name: string; summary: string } | null>(null);
   const selectedPanelRef = useRef<HTMLDivElement | null>(null);
@@ -48,6 +54,88 @@ export function WizardClassStep({
       <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">
         Escolha sua classe base. Ao tocar em uma classe, as escolhas e benefícios de nível 1 abrem logo junto dela.
       </p>
+
+      {showTargetLevel && (() => {
+        const target = Math.max(1, Math.min(20, character.targetLevel ?? 1));
+        const guidance = getStartingTierGuidance(target);
+        return (
+          <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <span className="block font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Nível inicial desejado
+                </span>
+                <span className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                  {target === 1
+                    ? 'Começar no Nível 1 (padrão).'
+                    : `Monta o Nível 1 e conduz você nível a nível até o Nível ${target}, podendo pausar e retomar quando quiser.`}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  disabled={target <= 1}
+                  aria-label="Diminuir nível inicial"
+                  onClick={() =>
+                    onUpdateCharacter((p) => {
+                      const next = Math.max(1, (p.targetLevel ?? 1) - 1);
+                      return { ...p, targetLevel: next > 1 ? next : undefined };
+                    })
+                  }
+                  className="w-7 h-7 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm font-bold disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                <select
+                  aria-label="Nível inicial desejado"
+                  value={target}
+                  onChange={(e) => {
+                    const next = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      targetLevel: next > 1 ? next : undefined,
+                    }));
+                  }}
+                  className="px-2.5 py-1 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]"
+                >
+                  {Array.from({ length: 20 }, (_, i) => i + 1).map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      Nível {lvl}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={target >= 20}
+                  aria-label="Aumentar nível inicial"
+                  onClick={() =>
+                    onUpdateCharacter((p) => {
+                      const next = Math.min(20, (p.targetLevel ?? 1) + 1);
+                      return { ...p, targetLevel: next > 1 ? next : undefined };
+                    })
+                  }
+                  className="w-7 h-7 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm font-bold disabled:opacity-40 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            {target > 1 && (
+              <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
+                <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Guia opcional ({guidance.source} · {guidance.levelRangeLabel}):
+                </span>
+                <span>
+                  Ouro extra: <strong className="font-mono">{guidance.goldFormulaLabel}</strong>
+                </span>
+                <span>
+                  Itens mágicos: <strong>{formatMagicItemsSummary(guidance.magicItems)}</strong>
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Atalho superior para a classe selecionada */}
       {cls && (

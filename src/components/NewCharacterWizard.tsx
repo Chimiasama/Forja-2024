@@ -950,6 +950,7 @@ export function NewCharacterWizard({
             onOpenClassDetail={() => setClassDetailOpen(true)}
             onOpenSubclassPreview={() => setSubclassPreviewOpen(true)}
             onUpdateCharacter={onUpdateCharacter}
+            showTargetLevel={!isEditMode}
           />
         )}
 
@@ -1050,6 +1051,7 @@ export function NewCharacterWizard({
             onJumpToSkills={() =>
               setStepIdx(WIZARD_STEPS.findIndex((s) => s.id === 'pericias'))
             }
+            showTargetLevel={!isEditMode}
           />
         )}
       </section>
@@ -1125,7 +1127,9 @@ export function NewCharacterWizard({
             <Check className="w-4 h-4" />
             {isEditMode
               ? 'Salvar e voltar à ficha'
-              : 'Concluir e abrir ficha (Nível 1)'}
+              : (character.targetLevel ?? 1) > 1
+                ? `Concluir Nível 1 e subir até Nível ${character.targetLevel}`
+                : 'Concluir e abrir ficha (Nível 1)'}
           </button>
         )}
       </div>
