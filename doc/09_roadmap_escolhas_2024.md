@@ -244,3 +244,50 @@ Em vez de criar telas e regras isoladas para cada classe, toda escolha de classe
   5. Testar multiclasse *Bárbaro/Monge* sem armadura → conferir faixa de CA vencedora × descartadas e painel **"Trocas por Descanso / Nível & Talentos"**.
   6. Testar *Guerreiro* com *Espada Longa* + *Arco Longo* + *Flechas* → alternar `1M/2M` e testar `−1 / +1` na munição.
 
+---
+
+### 5. Próximas Fases Planejadas (Backlog — Pós-Auditoria)
+
+#### Já concluído na auditoria (`e52760c` e `dda1c4b`)
+- **Modal transparente de Descanso Curto e Longo** (`src/components/RestModal.tsx`): prévia exata do que será restaurado, escolha de quantos Dados de Vida gastar (`0` até disponíveis) e **Restauração Feiticeira** opcional (Feiticeiro Nv. 5+).
+- **Correções de multiclasse:** Bruxo + conjurador padrão no Descanso Curto (`resources.ts`) e uso de `sorcererLevel` real em PF / Restauração Feiticeira (`SheetSpellsTab.tsx`).
+- **Desconto de 50% por escola no Grimório do Mago:** `getWizardSpecialtySchool` conectado em `SheetSpellsTab.tsx`.
+- **Armadura/Escudo restritos ao inventário no Wizard + Magias ativáveis na CA:** `WizardEquipmentStep.tsx` agora filtra apenas itens possuídos; `calculator.ts` e `SheetCombatTab.tsx` adicionam toggles para *Armadura Arcana (13+DES)*, *Escudo da Fé (+2)*, *Escudo Arcano (+5)*, *Pele de Árvore (mín. 17)* e *Velocidade (+2)*.
+- **Testes:** `17/17` arquivos, `125/125` testes Vitest + `4/4` Playwright E2E (Desktop & Mobile).
+
+#### Fase 17 — Combate Sequencial, Duas Armas (`Vex` + `Nick`) e Variáveis de Classe
+- **Ordem de ataques com Duas Armas (ex.: Guardião com *Espada Curta* + *Cimitarra*):**
+  - Ataque principal (*Espada Curta*, `Vex` / Afligir): soma `DES` no acerto e no dano; ao acertar, ativa estado temporário **`Vantagem (Vex)`** para o próximo ataque contra o mesmo alvo.
+  - Ataque extra de arma leve com **`Nick` (Ágil)** (*Cimitarra*): executado **dentro da mesma Ação de Ataque** (não consome a Ação Bônus em D&D 2024!), consome automaticamente a vantagem de `Vex` e **não soma modificador de atributo no dano** — exceto quando o personagem possui o estilo **Combate com Duas Armas**.
+- **Integração de Maestrias no turno:** gatilhos e lembretes visuais para *Vex* (Vantagem no próximo), *Nick* (ataque extra na mesma Ação), *Topple* (CD salvaguarda de CON para Derrubar), *Push* (empurrar 3 m), *Sap* (desvantagem no próximo ataque do alvo), *Slow* (−3 m), *Graze* (dano de mod. ao errar) e *Cleave* (ataque secundário em alvo adjacente).
+- **Variáveis de combate combináveis:**
+  - Bárbaro: **Fúria** (+dano de fúria, resistência a dano físico, sem armadura pesada) + **Ataque Desvairado** (Vantagem em ataques de FOR, concede vantagem contra si).
+  - Guardião: **Marca do Predador** (+1d6 Energético por acerto, escalonando por nível) + presas da subclasse (*Assassino de Colossos*, etc.).
+  - Estilos de Luta (*Duelismo*, *Arquearia*, *Combate com Duas Armas*, *Combate com Armas Grandes*).
+
+#### Fase 18 — Itens Mágicos Gerais & Sintonização (`X / 3`)
+- Suporte a itens mágicos obtidos em aventura **fora** do *Replicar Item Mágico* do Artífice (ex.: *Espada +1/+2/+3*, *Armadura/Escudo +1/+2/+3*, *Braçadeiras de Defesa*, *Manto de Proteção*, *Anel de Proteção*).
+- Contador e validação de **Sintonização (`X / 3`)** conforme D&D 2024.
+
+#### Fase 19 — `unarmedBonus` & `weaponBonus` por Arma Específica
+- Aplicar `artEffects.unarmedBonus` (*Faixas de Poder Desarmado +1/+2*) em ataques desarmados (**Monge**, **Colégio da Dança** e demais personagens).
+- Permitir vincular `artEffects.weaponBonus` (*Arma +1/+2*, *Tiro Repetido*, *Arma Retornável*, *Arma Deslumbrante*) a uma **arma específica** equipada em vez de somar globalmente em todas as armas.
+
+#### Fase 20 — Combate ao Vivo: Cobertura, Concentração e Metade do Dano
+- Toggles rápidos de **Cobertura Parcial (`+2 CA`)** e **Cobertura 3/4 (`+5 CA`)** no painel de CA.
+- Alerta automático de **conflito de Concentração** ao ativar uma segunda magia de Concentração (ex.: *Escudo da Fé* + *Velocidade*).
+- Botão rápido **"Aplicar metade do dano"** no controle de PV (útil para resistências e salvaguardas bem-sucedidas).
+
+#### Fase 21 — Magias em Uso: Upcasting & Rituais
+- Escalonamento automático de dados de dano/cura/alvos ao conjurar uma magia em **espaço de círculo superior**.
+- Botão direto **"Conjurar como Ritual"** (sem gastar espaço de magia) nas magias com a tag `Ritual`.
+
+#### Fase 22 — Descanso Curto Estendido
+- Incluir no `RestModal.tsx` (no mesmo padrão da *Restauração Feiticeira*):
+  - **Recuperação Arcana** do **Mago** (1×/DL, soma de círculos até `⌈nível_mago/2⌉`).
+  - **Recuperação Natural** do **Druida (Círculo da Terra)**.
+
+#### Fase 23 — Exibição de Kit/PO nas Classes, Componentes Nomeados & Auditoria Multiclasse
+- **Classes (`CompendiumLibrary.tsx` / `WizardClassStep.tsx`):** melhorar ou simplificar o resumo de **PO** ligado aos kits iniciais para deixar claro o que vem de cada opção (ex.: `Opção A: itens + X PO · Opção B: Y PO`), ou ocultar fora da etapa de escolha de equipamento.
+- **Componentes materiais nomeados no inventário:** permitir deduzir itens específicos (ex.: *diamante de 50 PO*, *incenso*) em vez de descontar apenas de `coins.gp`.
+- **Auditoria contínua de multiclasse:** garantir que todo efeito/recurso/escalonamento utilize sempre o **nível da classe específica** e não `character.level`.
