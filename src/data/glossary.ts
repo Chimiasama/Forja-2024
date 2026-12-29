@@ -33,7 +33,7 @@ export const GLOSSARY_ABBREVIATIONS: { abbr: string; meaning: string }[] = [
   { abbr: 'M / S / V', meaning: 'Componente Material / Somático / Verbal' },
   { abbr: 'ND', meaning: 'Nível de Desafio' },
   { abbr: 'OB / ON / OM / N / NB / NM / CB / CN / CM', meaning: 'Alinhamentos (Ordeiro, Neutro, Caótico / Bom, Neutro, Mau)' },
-  { abbr: 'PC / PP / PE / PO / PL', meaning: 'Peça de Cobre / Prata / Electro / Ouro / Platina' },
+  { abbr: 'PC / PP / PE / PO / PL', meaning: 'Peça de Cobre / Prata / Elektro / Ouro / Platina' },
   { abbr: 'PNJ', meaning: 'Personagem Não Jogador' },
   { abbr: 'PV', meaning: 'Pontos de Vida' },
   { abbr: 'R', meaning: 'Ritual' },

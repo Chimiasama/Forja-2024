@@ -897,7 +897,7 @@ describe('Refinamento — Interação de CA (Defesa sem Armadura, Escudo, Armadu
     const withoutInv = computeCharacter(ch);
 
     ch.inventoryItems = [
-      { id: 'arm-1', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha' },
+      { id: 'arm-1', name: 'Cota de Malha', category: 'Armadura', quantity: 1, weightKg: 27.5, valueGp: 75, containerId: 'cintura', catalogRefId: 'cota-de-malha' },
       { id: 'shd-1', name: 'Escudo', category: 'Escudo', quantity: 1, weightKg: 3, valueGp: 10, containerId: 'cintura', catalogRefId: 'escudo' },
     ];
     const withInv = computeCharacter(ch);

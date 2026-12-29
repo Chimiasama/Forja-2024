@@ -224,7 +224,7 @@ export const MARTIAL_CLASSES: CharacterClass[] = [
       { id: 'guer-5-at', level: 5, name: 'Ajuste Tático', description: "Sempre que executar uma Ação Bônus para seu Recuperar Fôlego, você pode mover-se até metade do seu Deslocamento sem provocar Ataques de Oportunidade." },
       { id: 'guer-5-ea', level: 5, name: 'Ataque Extra', description: "Você pode atacar duas vezes, em vez de uma, sempre que executar a ação Atacar no seu turno." },
       { id: 'guer-9-ind', level: 9, name: 'Indomável', description: "Ao falhar em uma salvaguarda, você pode jogá-la novamente adicionando um bônus igual ao seu nível de Guerreiro. Você deve usar o novo resultado e não pode usar essa característica novamente até completar um Descanso Longo. A partir do nível 13, você pode usar essa característica duas vezes antes de um Descanso Longo e três vezes antes de um Descanso Longo ao atingir o nível 17." },
-      { id: 'guer-9-mtat', level: 9, name: 'Mestre Tático', description: "Ao atacar com uma arma cuja propriedade de maestria você pode usar, você pode substituir essa propriedade pela propriedade Empurrar, Drenar ou Lentidão para esse ataque." },
+      { id: 'guer-9-mtat', level: 9, name: 'Mestre Tático', description: "Ao atacar com uma arma cuja propriedade de maestria você pode usar, você pode substituir essa propriedade pela propriedade Empurrar, Minar ou Desacelerar para esse ataque." },
       { id: 'guer-13-ae', level: 13, name: 'Ataques Estudados', description: "Você estuda seus oponentes e aprende com cada ataque que realiza. Se você realizar uma jogada de ataque contra uma criatura e errar, você tem Vantagem em sua próxima jogada de ataque contra essa criatura antes do final do seu próximo turno." },
     ],
     progression: [

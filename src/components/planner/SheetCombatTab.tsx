@@ -963,9 +963,9 @@ export function SheetCombatTab({
                           : 'Acertou (Vex → Vantagem)'}
                       </button>
                     )}
-                    {atk.weapon.mastery === 'Ágil' && (
+                    {atk.weapon.mastery === 'Entalhar' && (
                       <span className="px-2 py-0.5 rounded-full bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#93C5FD] text-[10px] font-semibold">
-                        Ágil: ataque extra na mesma Ação (não gasta Ação Bônus)
+                        Entalhar: ataque extra na mesma Ação (não gasta Ação Bônus)
                       </span>
                     )}
                   </div>

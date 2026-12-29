@@ -48,13 +48,13 @@ export type SpellSchool =
 
 export type WeaponMasteryProperty =
   | 'Afligir'
-  | 'Ágil'
   | 'Derrubar'
-  | 'Drenar'
+  | 'Desacelerar'
   | 'Empurrar'
-  | 'Garantido'
-  | 'Lentidão'
-  | 'Trespassar';
+  | 'Entalhar'
+  | 'Esfolar'
+  | 'Fender'
+  | 'Minar';
 
 export type CasterType = 'none' | 'full' | 'half' | 'third' | 'pact';
 

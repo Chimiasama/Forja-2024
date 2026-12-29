@@ -38,14 +38,14 @@ export function calculatePointBuySpent(abilities: Record<AbilityKey, number>): n
 }
 
 export const WEAPON_MASTERY_DESCRIPTIONS: Record<WeaponMasteryProperty, string> = {
-  Afligir: 'Se atingir uma criatura e causar dano, você tem Vantagem na próxima jogada de ataque contra essa criatura antes do final do seu próximo turno.',
-  Ágil: 'Ao realizar o ataque adicional da propriedade Leve, você pode fazê-lo como parte da ação Atacar em vez de uma Ação Bônus (1x por turno).',
-  Derrubar: 'Ao atingir, pode forçar salvaguarda de Constituição (CD 8 + modif. de ataque + BP). Se falhar, a criatura fica Caída.',
-  Drenar: 'Se atingir uma criatura, ela tem Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
-  Empurrar: 'Se atingir uma criatura Grande ou menor, pode empurrá-la até 3 m (10 pés) para longe de você.',
-  Garantido: 'Se sua jogada de ataque errar, você ainda pode causar dano igual ao modificador de atributo usado no ataque (mesmo tipo da arma).',
-  Lentidão: 'Se atingir e causar dano, reduz o Deslocamento da criatura em 3 m (10 pés) até o início do seu próximo turno (não acumula).',
-  Trespassar: 'Ao atingir corpo a corpo, pode fazer 1 ataque extra com a mesma arma contra outra criatura a até 1,5 m da primeira (sem somar modif. no dano, 1x por turno).',
+  Afligir: 'Se você acertar uma criatura com essa arma e causar dano a ela, terá Vantagem na sua próxima jogada de ataque contra essa criatura antes do fim do seu próximo turno.',
+  Derrubar: 'Se você acertar uma criatura com essa arma, poderá forçá-la a fazer uma salvaguarda de Constituição (CD 8 + modificador de atributo usado no ataque + BP). Se falhar, a criatura fica sob a condição Caído.',
+  Desacelerar: 'Se você acertar uma criatura com essa arma e causar dano a ela, poderá reduzir seu Deslocamento em 3 metros até o início do seu próximo turno (não acumula).',
+  Empurrar: 'Se você acertar uma criatura com essa arma, poderá empurrá-la até 3 metros de distância de si mesmo se ela for Grande ou menor.',
+  Entalhar: 'Ao executar o ataque extra da propriedade Leve, você poderá fazê-lo como parte da ação Atacar em vez de uma Ação Bônus (apenas 1x por turno).',
+  Esfolar: 'Se sua jogada de ataque com essa arma errar uma criatura, você pode causar dano a ela igual ao modificador de atributo usado para fazer a jogada de ataque (mesmo tipo da arma).',
+  Fender: 'Se você acertar uma criatura corpo a corpo com essa arma, poderá fazer outra jogada de ataque corpo a corpo contra uma segunda criatura a até 1,5 m da primeira e dentro do alcance (sem somar modificador de atributo no dano, 1x por turno).',
+  Minar: 'Se você acertar uma criatura com essa arma, ela terá Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
 };
 
 // Tabela padrão de Conjuração Completa (D&D 2024)
