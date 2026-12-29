@@ -7,6 +7,8 @@ import {
   SAFE_BOTTOM,
   drawCard,
   drawSectionHeader,
+  fitSingleLine,
+  fitWrappedText,
   paintPageBackground,
   pdfSafe,
 } from '../palette';
@@ -93,12 +95,17 @@ export function renderOfficial2024Sheet(
         doc.setFontSize(5.9);
         doc.setTextColor(...p.accentText);
         doc.text(sp.level === 0 ? 'Trq.' : `${sp.level}º`, MARGIN + 2, y2 + 3.2);
+
+        const nmFit = fitSingleLine(doc, sp.name, colW[1] - 2.2, 5.9, 4.4, 'bold');
         doc.setTextColor(...p.ink);
-        doc.text(pdfSafe(sp.name), MARGIN + colW[0] + 1, y2 + 3.2);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(5.6);
-        doc.text(pdfSafe(sp.castingTime), MARGIN + colW[0] + colW[1] + 1, y2 + 3.2);
-        doc.text(pdfSafe(sp.range), MARGIN + colW[0] + colW[1] + colW[2] + 1, y2 + 3.2);
+        doc.text(nmFit.text, MARGIN + colW[0] + 1, y2 + 3.2);
+
+        const ctFit = fitSingleLine(doc, sp.castingTime, colW[2] - 2.2, 5.6, 4.2, 'normal');
+        doc.text(ctFit.text, MARGIN + colW[0] + colW[1] + 1, y2 + 3.2);
+
+        const rgFit = fitSingleLine(doc, sp.range, colW[3] - 2.2, 5.6, 4.2, 'normal');
+        doc.text(rgFit.text, MARGIN + colW[0] + colW[1] + colW[2] + 1, y2 + 3.2);
+
         const flags = [
           sp.concentration ? 'C' : '',
           sp.ritual ? 'R' : '',
@@ -106,9 +113,11 @@ export function renderOfficial2024Sheet(
         ]
           .filter(Boolean)
           .join('/');
-        doc.text(flags || '—', MARGIN + colW[0] + colW[1] + colW[2] + colW[3] + 1, y2 + 3.2);
-        const shortSum = doc.splitTextToSize(pdfSafe(sp.summary), colW[5] - 2)[0] ?? '';
-        doc.text(shortSum, MARGIN + colW[0] + colW[1] + colW[2] + colW[3] + colW[4] + 1, y2 + 3.2);
+        const flFit = fitSingleLine(doc, flags || '—', colW[4] - 2.2, 5.6, 4.2, 'normal');
+        doc.text(flFit.text, MARGIN + colW[0] + colW[1] + colW[2] + colW[3] + 1, y2 + 3.2);
+
+        const sumFit = fitSingleLine(doc, sp.summary, colW[5] - 2.4, 5.6, 4.4, 'normal');
+        doc.text(sumFit.text, MARGIN + colW[0] + colW[1] + colW[2] + colW[3] + colW[4] + 1, y2 + 3.2);
       }
       y2 += 4.7;
     }
@@ -140,37 +149,51 @@ export function renderOfficial2024Sheet(
   let itemY = ey + 4;
   for (const item of character.inventoryItems) {
     if (itemY > y2 + remainH - 3) break;
-    doc.setFont('helvetica', item.equipped ? 'bold' : 'normal');
-    doc.setFontSize(6.2);
-    doc.setTextColor(...p.ink);
-    doc.text(
-      pdfSafe(`${item.quantity > 1 ? `${item.quantity}x ` : ''}${item.name}`),
-      MARGIN + 2.2,
-      itemY
-    );
+    const wtTxt = pdfSafe(`${(item.weightKg * item.quantity).toFixed(1)} kg`);
     doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.2);
+    const wtW = doc.getTextWidth(wtTxt);
     doc.setTextColor(...p.muted);
-    doc.text(pdfSafe(`${(item.weightKg * item.quantity).toFixed(1)} kg`), MARGIN + halfW - 2.2, itemY, {
-      align: 'right',
-    });
+    doc.text(wtTxt, MARGIN + halfW - 2.2, itemY, { align: 'right' });
+
+    const itemFit = fitSingleLine(
+      doc,
+      `${item.quantity > 1 ? `${item.quantity}x ` : ''}${item.name}`,
+      halfW - wtW - 6.5,
+      6.2,
+      4.6,
+      item.equipped ? 'bold' : 'normal'
+    );
+    doc.setTextColor(...p.ink);
+    doc.text(itemFit.text, MARGIN + 2.2, itemY);
     itemY += 3.5;
   }
 
   const hx = MARGIN + halfW + 3;
   let hy = drawSectionHeader(doc, p, hx, y2, halfW, 'História, Aparência & Notas');
-  drawCard(doc, p, hx, hy, halfW, remainH - 5.2);
+  const notesCardH = remainH - 5.2;
+  drawCard(doc, p, hx, hy, halfW, notesCardH);
   const notesText = [
     character.backstory ? `História: ${character.backstory}` : '',
     character.notes ? `Notas: ${character.notes}` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.4);
-  doc.setTextColor(...p.ink);
-  const nLines = doc.splitTextToSize(
-    pdfSafe(notesText || 'Espaço reservado para aparência, aliados, histórico e anotações de campanha.'),
-    halfW - 4.5
+  const notesFit = fitWrappedText(
+    doc,
+    notesText || 'Espaço reservado para aparência, aliados, histórico e anotações de campanha.',
+    halfW - 4.5,
+    Math.max(10, notesCardH - 5.5),
+    [6.4, 5.9, 5.4, 4.9, 4.4],
+    1.28,
+    'normal'
   );
-  doc.text(nLines.slice(0, Math.floor((remainH - 10) / 3.2)), hx + 2.2, hy + 4.2);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(notesFit.fontSize);
+  doc.setTextColor(...p.ink);
+  let ny = hy + 4.2;
+  for (const ln of notesFit.lines) {
+    doc.text(ln, hx + 2.2, ny);
+    ny += notesFit.lineH;
+  }
 }

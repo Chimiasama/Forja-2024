@@ -11,6 +11,7 @@ import {
   drawCard,
   drawCheckbox,
   drawSectionHeader,
+  fitSingleLine,
   paintPageBackground,
   pdfSafe,
 } from '../palette';
@@ -44,14 +45,16 @@ export function renderTacticalPf2eSheet(
   doc.setFontSize(6.2);
   doc.setTextColor(...p.accentText);
   doc.text('ECONOMIA DE TURNO (D&D 2024):', MARGIN + 3, y + 5.9);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.2);
-  doc.setTextColor(...p.ink);
-  doc.text(
-    pdfSafe('[A] 1 Ação (Atacar, Magia, Disparar, Esquivar, Ajudar)   |   [B] 1 Ação Bônus   |   [R] 1 Reação / rodada   |   [M] Movimento livre'),
-    MARGIN + 46,
-    y + 5.9
+  const econFit = fitSingleLine(
+    doc,
+    '[A] 1 Ação (Atacar, Magia, Disparar, Esquivar, Ajudar)   |   [B] 1 Ação Bônus   |   [R] 1 Reação / rodada   |   [M] Movimento livre',
+    CONTENT_W - 49,
+    6.2,
+    4.6,
+    'normal'
   );
+  doc.setTextColor(...p.ink);
+  doc.text(econFit.text, MARGIN + 46, y + 5.9);
   y += 12;
 
   const leftW = 72;
@@ -75,10 +78,16 @@ export function renderTacticalPf2eSheet(
     doc.setFontSize(9.5);
     doc.setTextColor(...p.ink);
     doc.text(pdfSafe(formatModifier(computed.abilityModifiers[ab])), bx + abW - 2, by + 5.2, { align: 'right' });
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.5);
+    const saveFit = fitSingleLine(
+      doc,
+      `Vlr ${computed.abilities[ab]} · Salv ${formatModifier(save.modifier)}`,
+      abW - 3.6,
+      5.5,
+      4.2,
+      'normal'
+    );
     doc.setTextColor(...(save.proficient ? p.accentText : p.muted));
-    doc.text(pdfSafe(`Vlr ${computed.abilities[ab]} · Salv ${formatModifier(save.modifier)}`), bx + 2, by + 8.8);
+    doc.text(saveFit.text, bx + 2, by + 8.8);
   });
   ly += 26;
 
@@ -98,8 +107,15 @@ export function renderTacticalPf2eSheet(
     doc.text(grade, MARGIN + 3.5, ly + 3.6, { align: 'center' });
 
     doc.setTextColor(...p.ink);
-    doc.setFont('helvetica', sk.proficient ? 'bold' : 'normal');
-    doc.text(pdfSafe(skDef.label), MARGIN + 7.5, ly + 3.6);
+    const skFit = fitSingleLine(
+      doc,
+      skDef.label,
+      leftW - 24,
+      6.2,
+      4.8,
+      sk.proficient ? 'bold' : 'normal'
+    );
+    doc.text(skFit.text, MARGIN + 7.5, ly + 3.6);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.5);
@@ -130,10 +146,22 @@ export function renderTacticalPf2eSheet(
     let rry = ry + 4.5;
     for (const r of resources) {
       if (rry > ry + resH - 3) break;
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.3);
+      const rightReserve =
+        r.max > 0 && r.max <= 12
+          ? r.max * 3.8 + 5
+          : r.max > 12
+            ? 18
+            : 4;
+      const resFit = fitSingleLine(
+        doc,
+        `${r.label} (${r.recoverLabel})`,
+        rightW - rightReserve - 3,
+        6.3,
+        4.6,
+        'bold'
+      );
       doc.setTextColor(...p.ink);
-      doc.text(pdfSafe(`${r.label} (${r.recoverLabel})`), rightX + 2.5, rry);
+      doc.text(resFit.text, rightX + 2.5, rry);
       if (r.max > 0 && r.max <= 12) {
         for (let i = 0; i < r.max; i += 1) {
           drawCheckbox(doc, p, rightX + rightW - 3.5 - (r.max - 1 - i) * 3.8 - 2.6, rry - 2.4, 2.7, (character.resourceUses?.[r.id] ?? 0) > i);

@@ -9,10 +9,13 @@ import {
   MARGIN,
   PAGE_H,
   PAGE_W,
+  PT_TO_MM,
   Palette,
   SAFE_BOTTOM,
+  SpellCardSize,
   drawCard,
   drawSectionHeader,
+  fitSingleLine,
   formatSpellComponents,
   getCharacterMeta,
   paintPageBackground,
@@ -125,20 +128,27 @@ function renderGrimoireCoverPage(
   // Faixa inferior com identificação do personagem
   const labelY = imgY + imgH + 10;
   doc.setFont('times', 'bold');
-  doc.setFontSize(17);
+  let coverNameSize = 17;
+  const coverName = pdfSafe(character.name || 'Personagem');
+  doc.setFontSize(coverNameSize);
+  while (coverNameSize > 10 && doc.getTextWidth(coverName) > innerW - 4) {
+    coverNameSize -= 0.5;
+    doc.setFontSize(coverNameSize);
+  }
   doc.setTextColor(...p.ink);
-  doc.text(pdfSafe(character.name || 'Personagem'), PAGE_W / 2, labelY, { align: 'center' });
+  doc.text(coverName, PAGE_W / 2, labelY, { align: 'center' });
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(...p.muted);
   const classSummary = getCharacterMeta(character, computed).classSummary || 'Conjurador';
-  doc.text(
-    pdfSafe(`${classSummary} · Nível ${character.level}`),
-    PAGE_W / 2,
-    labelY + 6,
-    { align: 'center' }
+  const coverSubFit = fitSingleLine(
+    doc,
+    `${classSummary} · Nível ${character.level}`,
+    innerW - 4,
+    9,
+    6.0,
+    'normal'
   );
+  doc.setTextColor(...p.muted);
+  doc.text(coverSubFit.text, PAGE_W / 2, labelY + 6, { align: 'center' });
 }
 
 /** Agrupa todas as magias do personagem (truques, preparadas e opcionalmente linhagem) por círculo em ordem alfabética pt-BR. */
@@ -249,11 +259,11 @@ export function renderGrimoirePages(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(...p.muted);
-    doc.text(
-      'Nenhuma magia selecionada neste personagem ainda. Escolha truques e magias preparadas na aba Magias.',
-      MARGIN + 4,
-      y + 10.5
-    );
+    const emptyLines = doc.splitTextToSize(
+      pdfSafe('Nenhuma magia selecionada neste personagem ainda. Escolha truques e magias preparadas na aba Magias.'),
+      CONTENT_W - 8
+    ) as string[];
+    doc.text(emptyLines.slice(0, 3), MARGIN + 4, y + 8.5);
     return;
   }
 
@@ -262,8 +272,76 @@ export function renderGrimoirePages(
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(6.5);
   doc.setTextColor(...p.muted);
-  doc.text(pdfSafe(`Índice alfabético por círculo — ${indexSummary}`), MARGIN + 1, y + 2.5);
-  y += 5;
+  const indexLines = doc.splitTextToSize(
+    pdfSafe(`Índice alfabético por círculo - ${indexSummary}`),
+    CONTENT_W - 2
+  ) as string[];
+  doc.text(indexLines, MARGIN + 1, y + 2.5);
+  y += indexLines.length * 3.0 + 2;
+
+  const spellTextInnerW = CONTENT_W - 5.6;
+  const freshPageContentTop = MARGIN + 23 + 3 + 5.2 + 1.8; // banner + header + gap
+  const maxFreshCardH = SAFE_BOTTOM - freshPageContentTop;
+  const spellBodySizes = [6.5, 6.1, 5.7, 5.3, 4.9, 4.5];
+
+  const measureSpellCard = (
+    sp: Spell & { originTag?: string },
+    bodySize: number
+  ) => {
+    const metaSize = Math.max(4.6, bodySize - 0.6);
+    const higherSize = Math.max(4.4, bodySize - 0.3);
+    const metaLineH = metaSize * PT_TO_MM * 1.28;
+    const descLineH = bodySize * PT_TO_MM * 1.32;
+    const higherLineH = higherSize * PT_TO_MM * 1.3;
+
+    const metaRaw = `Tempo: ${sp.castingTime}  |  Alcance: ${sp.range}  |  Comp.: ${formatSpellComponents(sp.components, true)}  |  Duração: ${sp.duration}`;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(metaSize);
+    const metaLines = doc.splitTextToSize(pdfSafe(metaRaw), spellTextInnerW) as string[];
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(bodySize);
+    const descLines = doc.splitTextToSize(pdfSafe(sp.description), spellTextInnerW) as string[];
+
+    let higherLines: string[] = [];
+    if (sp.higherLevels) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(higherSize);
+      higherLines = doc.splitTextToSize(
+        pdfSafe(`Em círculos superiores: ${sp.higherLevels}`),
+        spellTextInnerW
+      ) as string[];
+    }
+
+    const headerH = 5.4;
+    const topPad = 2.6;
+    const metaToDescGap = 1.4;
+    const descToHigherGap = higherLines.length > 0 ? 1.0 : 0;
+    const bottomPad = 2.0;
+    const cardH =
+      headerH +
+      topPad +
+      metaLines.length * metaLineH +
+      metaToDescGap +
+      descLines.length * descLineH +
+      descToHigherGap +
+      higherLines.length * higherLineH +
+      bottomPad;
+
+    return {
+      bodySize,
+      metaSize,
+      higherSize,
+      metaLineH,
+      descLineH,
+      higherLineH,
+      metaLines,
+      descLines,
+      higherLines,
+      headerH,
+      cardH,
+    };
+  };
 
   for (const group of groups) {
     if (y > SAFE_BOTTOM - 26) {
@@ -288,71 +366,146 @@ export function renderGrimoirePages(
       ]
         .filter(Boolean)
         .join(' · ');
-      const metaLine = `Tempo: ${sp.castingTime}  |  Alcance: ${sp.range}  |  Comp.: ${formatSpellComponents(sp.components, true)}  |  Duração: ${sp.duration}`;
-      const descLines = doc.splitTextToSize(pdfSafe(sp.description), CONTENT_W - 6);
-      const higherLines = sp.higherLevels
-        ? doc.splitTextToSize(pdfSafe(`Em círculos superiores: ${sp.higherLevels}`), CONTENT_W - 6)
-        : [];
-      const cardH = 11.2 + descLines.length * 3.1 + higherLines.length * 3.0 + 2;
 
-      if (y + cardH > SAFE_BOTTOM) {
+      // Primeiro tenta no tamanho padrão (6.5pt); se exceder uma página inteira, reduz suavemente
+      let layout = measureSpellCard(sp, spellBodySizes[0]);
+      if (layout.cardH > maxFreshCardH) {
+        for (let sIdx = 1; sIdx < spellBodySizes.length; sIdx += 1) {
+          const candidate = measureSpellCard(sp, spellBodySizes[sIdx]);
+          layout = candidate;
+          if (candidate.cardH <= maxFreshCardH) break;
+        }
+      }
+
+      if (y + layout.cardH > SAFE_BOTTOM && y > freshPageContentTop + 2) {
         y = newGrimoirePage(`Grimório · ${group.label}`);
         y = drawSectionHeader(doc, p, MARGIN, y, CONTENT_W, `${group.label} (cont.)`);
         y += 1.8;
       }
 
-      drawCard(doc, p, MARGIN, y, CONTENT_W, Math.min(cardH, SAFE_BOTTOM - y));
-
-      // Cabeçalho da magia
-      doc.setFillColor(...p.softBg);
-      doc.rect(MARGIN + 0.25, y + 0.25, CONTENT_W - 0.5, 5.4, 'F');
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(...p.accentText);
-      doc.text(pdfSafe(sp.name), MARGIN + 2.8, y + 4);
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.2);
-      doc.setTextColor(...p.muted);
-      const rightTag = flags ? `${sp.school} · ${flags}` : sp.school;
-      doc.text(pdfSafe(rightTag), PAGE_W - MARGIN - 2.8, y + 4, { align: 'right' });
-
-      // Linha de metadados técnicos
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(5.9);
-      doc.setTextColor(...p.ink);
-      doc.text(pdfSafe(metaLine), MARGIN + 2.8, y + 8.6);
-
-      // Descrição completa
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(6.5);
-      doc.setTextColor(...p.ink);
-      let dy = y + 12.1;
-      for (const dl of descLines) {
-        if (dy > SAFE_BOTTOM - 3) break;
-        doc.text(dl, MARGIN + 2.8, dy);
-        dy += 3.1;
-      }
-      if (higherLines.length > 0 && dy < SAFE_BOTTOM - 3) {
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(6.2);
+      // Se mesmo na menor fonte não couber numa única página, pagina o texto sem cortar conteúdo
+      const drawHeaderBar = (cardTop: number, titleSuffix = '') => {
+        doc.setFillColor(...p.softBg);
+        doc.rect(MARGIN + 0.25, cardTop + 0.25, CONTENT_W - 0.5, layout.headerH, 'F');
+        const rightTag = flags ? `${sp.school} · ${flags}` : sp.school;
+        const headerInnerW = CONTENT_W - 5.6;
+        const rightFit = fitSingleLine(doc, rightTag, headerInnerW * 0.44, 6.2, 4.8, 'normal');
+        const rightW = doc.getTextWidth(rightFit.text);
         doc.setTextColor(...p.muted);
-        for (const hl of higherLines) {
-          if (dy > SAFE_BOTTOM - 3) break;
-          doc.text(hl, MARGIN + 2.8, dy);
-          dy += 3.0;
+        doc.text(rightFit.text, PAGE_W - MARGIN - 2.8, cardTop + 4, { align: 'right' });
+
+        const titleMaxW = Math.max(24, headerInnerW - rightW - 3);
+        const titleFit = fitSingleLine(doc, `${sp.name}${titleSuffix}`, titleMaxW, 8, 5.4, 'bold');
+        doc.setTextColor(...p.accentText);
+        doc.text(titleFit.text, MARGIN + 2.8, cardTop + 4);
+      };
+
+      const startCard = (cardTop: number, height: number, titleSuffix = '') => {
+        drawCard(doc, p, MARGIN, cardTop, CONTENT_W, height);
+        drawHeaderBar(cardTop, titleSuffix);
+      };
+
+      if (y + layout.cardH <= SAFE_BOTTOM) {
+        // Caso comum: magia cabe inteira na página atual
+        startCard(y, layout.cardH);
+
+        let dy = y + layout.headerH + 2.6;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(layout.metaSize);
+        doc.setTextColor(...p.ink);
+        for (const ml of layout.metaLines) {
+          doc.text(ml, MARGIN + 2.8, dy);
+          dy += layout.metaLineH;
+        }
+        dy += 1.4;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(layout.bodySize);
+        doc.setTextColor(...p.ink);
+        for (const dl of layout.descLines) {
+          doc.text(dl, MARGIN + 2.8, dy);
+          dy += layout.descLineH;
+        }
+
+        if (layout.higherLines.length > 0) {
+          dy += 1.0;
+          doc.setFont('helvetica', 'italic');
+          doc.setFontSize(layout.higherSize);
+          doc.setTextColor(...p.muted);
+          for (const hl of layout.higherLines) {
+            doc.text(hl, MARGIN + 2.8, dy);
+            dy += layout.higherLineH;
+          }
+        }
+
+        y += layout.cardH + 2.2;
+      } else {
+        // Fallback raro (magia gigante > 1 página mesmo em 4.5pt): continuação paginada sem perder texto
+        type LineChunk = { text: string; style: 'bold' | 'normal' | 'italic'; size: number; lh: number; gapAfter?: number };
+        const queue: LineChunk[] = [
+          ...layout.metaLines.map((text, idx) => ({
+            text,
+            style: 'bold' as const,
+            size: layout.metaSize,
+            lh: layout.metaLineH,
+            gapAfter: idx === layout.metaLines.length - 1 ? 1.4 : 0,
+          })),
+          ...layout.descLines.map((text, idx) => ({
+            text,
+            style: 'normal' as const,
+            size: layout.bodySize,
+            lh: layout.descLineH,
+            gapAfter: idx === layout.descLines.length - 1 && layout.higherLines.length > 0 ? 1.0 : 0,
+          })),
+          ...layout.higherLines.map((text) => ({
+            text,
+            style: 'italic' as const,
+            size: layout.higherSize,
+            lh: layout.higherLineH,
+          })),
+        ];
+
+        let cursor = 0;
+        let part = 0;
+        while (cursor < queue.length) {
+          if (part > 0) {
+            y = newGrimoirePage(`Grimório · ${group.label}`);
+            y = drawSectionHeader(doc, p, MARGIN, y, CONTENT_W, `${group.label} (cont.)`);
+            y += 1.8;
+          }
+          const availH = SAFE_BOTTOM - y;
+          let usedH = layout.headerH + 2.6 + 2.0;
+          let end = cursor;
+          while (end < queue.length) {
+            const extra = queue[end].lh + (queue[end].gapAfter ?? 0);
+            if (usedH + extra > availH && end > cursor) break;
+            usedH += extra;
+            end += 1;
+          }
+          startCard(y, Math.min(usedH, availH), part > 0 ? ' (cont.)' : '');
+          let dy = y + layout.headerH + 2.6;
+          for (let k = cursor; k < end; k += 1) {
+            const ch = queue[k];
+            doc.setFont('helvetica', ch.style);
+            doc.setFontSize(ch.size);
+            doc.setTextColor(...(ch.style === 'italic' ? p.muted : p.ink));
+            doc.text(ch.text, MARGIN + 2.8, dy);
+            dy += ch.lh + (ch.gapAfter ?? 0);
+          }
+          y += Math.min(usedH, availH) + 2.2;
+          cursor = end;
+          part += 1;
         }
       }
-
-      y += cardH + 2.2;
     }
     y += 1.5;
   }
 }
 
 /**
- * Renderiza cartas de magia recortáveis no tamanho exato de Magic: The Gathering
- * (63 × 88 mm, grade 3×3 = 9 cartas por folha A4 retrato).
+ * Renderiza cartas de magia recortáveis nos formatos padrão:
+ * - Magic: The Gathering / Poker (`63 × 88 mm`, grade 3×3 = 9 cartas por folha A4)
+ * - Tarô (`70 × 120 mm`, grade 2×2 = 4 cartas por folha A4)
  * Quando o texto completo é longo demais, reduz a fonte suavemente; se ainda
  * não couber, usa a versão resumida (`spell.summary`) com nota discreta.
  */
@@ -363,27 +516,33 @@ export function renderSpellCardsPages(
   computed: ComputedCharacter,
   includeLineage: boolean,
   includeBacks = false,
-  schoolArtDataUrls?: Record<string, string>
+  schoolArtDataUrls?: Record<string, string>,
+  cardSize: SpellCardSize = 'mtg'
 ): void {
   const groups = buildGrimoireGroups(character, computed, includeLineage);
   const allSpells: (Spell & { originTag?: string })[] = groups.flatMap((g) => g.spells);
   if (allSpells.length === 0) return;
 
-  // Dimensão padrão Magic: The Gathering / Poker (mm) — cabe em sleeves padrão
-  const cardW = 63;
-  const cardH = 88;
-  const cols = 3;
-  const rows = 3;
+  const isTarot = cardSize === 'tarot';
+  const cardW = isTarot ? 70 : 63;
+  const cardH = isTarot ? 120 : 88;
+  const cols = isTarot ? 2 : 3;
+  const rows = isTarot ? 2 : 3;
   const perPage = cols * rows;
-  const gapX = 2;
-  const gapY = 2;
-  const gridW = cols * cardW + (cols - 1) * gapX; // 193 mm
-  const startX = (PAGE_W - gridW) / 2; // 8.5 mm
-  const topOffset = 14; // 14 + 3*88 + 2*2 = 282 mm (seguro acima do rodapé em 290.5 mm)
+  const gapX = isTarot ? 6 : 2;
+  const gapY = isTarot ? 8 : 2;
+  const gridW = cols * cardW + (cols - 1) * gapX; // MTG: 193mm | Tarot: 146mm
+  const startX = (PAGE_W - gridW) / 2; // MTG: 8.5mm | Tarot: 32mm
+  const topOffset = isTarot ? 20 : 14; // Tarot ends at 268mm | MTG ends at 282mm
+  const sizeBadge = isTarot ? 'TARÔ 70×120 mm' : 'MTG 63×88 mm';
 
   const ptToMm = 0.3528;
-  const fontScaleSteps = [6.2, 5.8, 5.4, 5.0, 4.6, 4.2];
-  const summaryScaleSteps = [5.8, 5.4, 5.0, 4.6, 4.3];
+  const fontScaleSteps = isTarot
+    ? [7.8, 7.3, 6.8, 6.3, 5.8, 5.4, 5.0]
+    : [6.2, 5.8, 5.4, 5.0, 4.6, 4.2];
+  const summaryScaleSteps = isTarot
+    ? [7.2, 6.6, 6.0, 5.5, 5.0]
+    : [5.8, 5.4, 5.0, 4.6, 4.3];
   const lineHeightFactor = 1.18;
 
   const fitLines = (text: string, width: number, maxH: number, steps: number[]) => {
@@ -405,7 +564,7 @@ export function renderSpellCardsPages(
     const clipped = lines.slice(0, maxLines);
     if (lines.length > maxLines && clipped.length > 0) {
       const last = clipped[clipped.length - 1].replace(/\s+\S*$/, '');
-      clipped[clipped.length - 1] = `${last || clipped[clipped.length - 1].slice(0, -3)}…`;
+      clipped[clipped.length - 1] = `${last || clipped[clipped.length - 1].slice(0, -3)}...`;
     }
     return { fontSize: minSize, lines: clipped, lineH, truncated: lines.length > maxLines };
   };
@@ -415,27 +574,28 @@ export function renderSpellCardsPages(
     paintPageBackground(doc, palette);
 
     // Cabeçalho da folha de impressão (escala 100%)
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.2);
-    doc.setTextColor(...palette.accent);
-    doc.text(
-      pdfSafe(
-        `CARTAS DE MAGIA (MTG 63×88 mm) — ${character.name || 'Personagem'} · Imprima em 100% e recorte nas linhas tracejadas`
-      ),
-      startX,
-      9.2
-    );
+    const pageIdx = Math.floor(i / perPage) + 1;
+    const totalCardPages = Math.ceil(allSpells.length / perPage);
+    const headerY = isTarot ? 11.5 : 9.2;
+    const hdrStartX = isTarot ? MARGIN : startX;
+    const hdrWidth = isTarot ? CONTENT_W : gridW;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.2);
     doc.setTextColor(...palette.muted);
-    const pageIdx = Math.floor(i / perPage) + 1;
-    const totalCardPages = Math.ceil(allSpells.length / perPage);
-    doc.text(
-      pdfSafe(`Folha ${pageIdx}/${totalCardPages}`),
-      startX + gridW,
-      9.2,
-      { align: 'right' }
+    const rightHdr = pdfSafe(`Folha ${pageIdx}/${totalCardPages}`);
+    const rightHdrW = doc.getTextWidth(rightHdr);
+    doc.text(rightHdr, hdrStartX + hdrWidth, headerY, { align: 'right' });
+
+    const hdrFit = fitSingleLine(
+      doc,
+      `CARTAS DE MAGIA (${sizeBadge}) — ${character.name || 'Personagem'} · Imprima em 100% e recorte nas linhas tracejadas`,
+      hdrWidth - rightHdrW - 4,
+      8.2,
+      5.8,
+      'bold'
     );
+    doc.setTextColor(...palette.accent);
+    doc.text(hdrFit.text, hdrStartX, headerY);
 
     const slice = allSpells.slice(i, i + perPage);
     slice.forEach((spell, idx) => {
@@ -443,10 +603,10 @@ export function renderSpellCardsPages(
       const row = Math.floor(idx / cols);
       const x = startX + col * (cardW + gapX);
       const y = topOffset + row * (cardH + gapY);
-      const padX = 2.4;
+      const padX = isTarot ? 3.5 : 2.6;
       const innerW = cardW - padX * 2;
 
-      // Fundo e borda tracejada de recorte (63 × 88 mm)
+      // Fundo e borda tracejada de recorte
       doc.setFillColor(...palette.cardBg);
       doc.setDrawColor(...palette.accent);
       doc.setLineWidth(0.32);
@@ -468,38 +628,37 @@ export function renderSpellCardsPages(
       doc.line(x + cardW, y + cardH + 0.3, x + cardW, y + cardH + tick);
 
       // Faixa superior (Nome + Círculo + Escola/Tags)
-      const headerH = 10.6;
+      const headerH = isTarot ? 13.0 : 10.6;
       doc.setFillColor(...palette.accent);
       doc.roundedRect(x + 0.5, y + 0.5, cardW - 1, headerH, 2, 2, 'F');
       doc.rect(x + 0.5, y + headerH - 2, cardW - 1, 2.5, 'F');
 
       // Selo do círculo no canto superior direito
-      const badgeW = 9.4;
-      const badgeX = x + cardW - badgeW - 2.0;
+      const badgeW = isTarot ? 11.4 : 9.4;
+      const badgeH = isTarot ? 5.0 : 4.4;
+      const badgeX = x + cardW - badgeW - padX;
       const badgeLabel = spell.level === 0 ? 'TRUQUE' : `${spell.level}º CÍRC.`;
       doc.setFillColor(255, 255, 255);
-      doc.roundedRect(badgeX, y + 1.8, badgeW, 4.4, 1, 1, 'F');
+      doc.roundedRect(badgeX, y + 1.9, badgeW, badgeH, 1, 1, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(4.7);
+      doc.setFontSize(isTarot ? 5.4 : 4.7);
       doc.setTextColor(...palette.accent);
-      doc.text(pdfSafe(badgeLabel), badgeX + badgeW / 2, y + 4.7, { align: 'center' });
+      doc.text(pdfSafe(badgeLabel), badgeX + badgeW / 2, y + (isTarot ? 5.2 : 4.7), { align: 'center' });
 
       // Nome da magia (ajusta tamanho se muito longo)
-      const titleMaxW = cardW - badgeW - 6.0;
-      const titleText = pdfSafe(spell.name);
-      doc.setFont('helvetica', 'bold');
+      const titleMaxW = cardW - badgeW - padX * 2 - 2.0;
+      const titleFit = fitSingleLine(
+        doc,
+        spell.name,
+        titleMaxW,
+        isTarot ? 8.8 : 7.4,
+        isTarot ? 6.0 : 5.4,
+        'bold'
+      );
       doc.setTextColor(255, 255, 255);
-      let titleSize = 7.4;
-      doc.setFontSize(titleSize);
-      while (titleSize > 5.6 && doc.getTextWidth(titleText) > titleMaxW) {
-        titleSize -= 0.4;
-        doc.setFontSize(titleSize);
-      }
-      doc.text(titleText, x + padX, y + 5.0, { maxWidth: titleMaxW });
+      doc.text(titleFit.text, x + padX, y + (isTarot ? 6.0 : 5.0));
 
       // Escola + Conc. + Ritual
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(5.2);
       const flags = [
         spell.school,
         spell.concentration ? 'Conc.' : '',
@@ -507,12 +666,14 @@ export function renderSpellCardsPages(
       ]
         .filter(Boolean)
         .join(' · ');
-      doc.text(pdfSafe(flags), x + padX, y + 8.8, { maxWidth: innerW });
+      const flagsFit = fitSingleLine(doc, flags, innerW, isTarot ? 6.0 : 5.2, 4.2, 'normal');
+      doc.setTextColor(255, 255, 255);
+      doc.text(flagsFit.text, x + padX, y + (isTarot ? 10.6 : 8.8));
 
       // Grade 2×2 de atributos/estatísticas da magia
-      const statsY = y + headerH + 1.6;
-      const cellW = (innerW - 1.2) / 2;
-      const cellH = 6.2;
+      const statsY = y + headerH + 1.8;
+      const cellW = (innerW - 1.4) / 2;
+      const cellH = isTarot ? 7.4 : 6.2;
       const compsShort = formatSpellComponents(spell.components) || '—';
       const stats = [
         { label: 'TEMPO', value: spell.castingTime },
@@ -524,28 +685,21 @@ export function renderSpellCardsPages(
       stats.forEach((st, sIdx) => {
         const sc = sIdx % 2;
         const sr = Math.floor(sIdx / 2);
-        const sx = x + padX + sc * (cellW + 1.2);
-        const sy = statsY + sr * (cellH + 1.0);
+        const sx = x + padX + sc * (cellW + 1.4);
+        const sy = statsY + sr * (cellH + 1.1);
         doc.setFillColor(...palette.softBg);
         doc.setDrawColor(...palette.border);
         doc.setLineWidth(0.18);
         doc.roundedRect(sx, sy, cellW, cellH, 0.9, 0.9, 'FD');
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(4.2);
+        doc.setFontSize(isTarot ? 4.8 : 4.2);
         doc.setTextColor(...palette.muted);
-        doc.text(pdfSafe(st.label), sx + 1.2, sy + 2.1);
+        doc.text(pdfSafe(st.label), sx + 1.3, sy + (isTarot ? 2.5 : 2.1));
 
-        doc.setFont('helvetica', 'bold');
-        let valSize = 5.4;
-        const valSafe = pdfSafe(st.value);
-        doc.setFontSize(valSize);
-        while (valSize > 4.2 && doc.getTextWidth(valSafe) > cellW - 2.2) {
-          valSize -= 0.3;
-          doc.setFontSize(valSize);
-        }
+        const valFit = fitSingleLine(doc, st.value, cellW - 2.4, isTarot ? 6.2 : 5.4, 3.6, 'bold');
         doc.setTextColor(...palette.ink);
-        doc.text(valSafe, sx + 1.2, sy + 4.9, { maxWidth: cellW - 2.0 });
+        doc.text(valFit.text, sx + 1.3, sy + (isTarot ? 5.8 : 4.9));
       });
 
       // Linha de material (se existir) logo abaixo da grade 2×2
@@ -576,8 +730,9 @@ export function renderSpellCardsPages(
         ? `${spell.description} Em círculos superiores: ${spell.higherLevels}`
         : spell.description;
 
+      const textWrapW = Math.max(20, innerW - 0.8);
       doc.setFont('helvetica', 'normal');
-      const fullFit = fitLines(fullText, innerW, availTextH, fontScaleSteps);
+      const fullFit = fitLines(fullText, textWrapW, availTextH, fontScaleSteps);
 
       let chosen = fullFit;
       let usedSummary = false;
@@ -585,7 +740,7 @@ export function renderSpellCardsPages(
         const noteReserve = 3.0;
         const sumFit = fitLines(
           spell.summary,
-          innerW,
+          textWrapW,
           Math.max(10, availTextH - noteReserve),
           summaryScaleSteps
         );
@@ -631,25 +786,26 @@ export function renderSpellCardsPages(
       doc.addPage();
       paintPageBackground(doc, palette);
 
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.2);
-      doc.setTextColor(...palette.accent);
-      doc.text(
-        pdfSafe(
-          `VERSO — CARTAS DE MAGIA (espelhado p/ impressão frente e verso, borda longa) · ${character.name || 'Personagem'}`
-        ),
-        startX,
-        9.2
-      );
+      const backHeaderY = isTarot ? 11.5 : 9.2;
+      const backHdrStartX = isTarot ? MARGIN : startX;
+      const backHdrWidth = isTarot ? CONTENT_W : gridW;
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(6.2);
       doc.setTextColor(...palette.muted);
-      doc.text(
-        pdfSafe(`Verso ${pageIdx}/${totalCardPages}`),
-        startX + gridW,
-        9.2,
-        { align: 'right' }
+      const backRightHdr = pdfSafe(`Verso ${pageIdx}/${totalCardPages}`);
+      const backRightHdrW = doc.getTextWidth(backRightHdr);
+      doc.text(backRightHdr, backHdrStartX + backHdrWidth, backHeaderY, { align: 'right' });
+
+      const backHdrFit = fitSingleLine(
+        doc,
+        `VERSO — CARTAS DE MAGIA (${sizeBadge} · espelhado p/ frente e verso) · ${character.name || 'Personagem'}`,
+        backHdrWidth - backRightHdrW - 4,
+        8.2,
+        5.8,
+        'bold'
       );
+      doc.setTextColor(...palette.accent);
+      doc.text(backHdrFit.text, backHdrStartX, backHeaderY);
 
       slice.forEach((spell, idx) => {
         const col = idx % cols;
@@ -660,7 +816,7 @@ export function renderSpellCardsPages(
         const cx = bx + cardW / 2;
         const cy = by + cardH / 2;
 
-        // Fundo e borda tracejada de recorte (63 × 88 mm)
+        // Fundo e borda tracejada de recorte
         doc.setFillColor(...palette.softBg);
         doc.setDrawColor(...palette.accent);
         doc.setLineWidth(0.32);
@@ -696,19 +852,20 @@ export function renderSpellCardsPages(
 
         if (emblemData) {
           // Selo do círculo no topo
-          const badgeW = 18;
-          const badgeH = 5.4;
+          const badgeW = isTarot ? 22 : 18;
+          const badgeH = isTarot ? 6.2 : 5.4;
+          const badgeTop = isTarot ? by + 9.5 : by + 6.6;
           doc.setFillColor(...palette.accent);
-          doc.roundedRect(cx - badgeW / 2, by + 6.6, badgeW, badgeH, 1.2, 1.2, 'F');
+          doc.roundedRect(cx - badgeW / 2, badgeTop, badgeW, badgeH, 1.2, 1.2, 'F');
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(5.4);
+          doc.setFontSize(isTarot ? 6.2 : 5.4);
           doc.setTextColor(255, 255, 255);
-          doc.text(pdfSafe(badgeLabel), cx, by + 10.2, { align: 'center' });
+          doc.text(pdfSafe(badgeLabel), cx, badgeTop + badgeH * 0.67, { align: 'center' });
 
-          // Emblema ilustrado centralizado da Escola de Magia (44 × 44 mm)
-          const artSize = 44;
+          // Emblema ilustrado centralizado da Escola de Magia
+          const artSize = isTarot ? 52 : 44;
           const artX = cx - artSize / 2;
-          const artY = by + 14.5;
+          const artY = isTarot ? by + 22 : by + 14.5;
           doc.setDrawColor(...palette.accent);
           doc.setLineWidth(0.5);
           doc.roundedRect(artX - 0.6, artY - 0.6, artSize + 1.2, artSize + 1.2, 2.0, 2.0, 'S');
@@ -718,27 +875,32 @@ export function renderSpellCardsPages(
           doc.setFont('helvetica', 'bold');
           doc.setTextColor(...palette.accent);
           const schoolText = pdfSafe(spell.school.toUpperCase());
-          let schoolSize = 8.4;
+          let schoolSize = isTarot ? 9.8 : 8.4;
           doc.setFontSize(schoolSize);
           while (schoolSize > 5.8 && doc.getTextWidth(schoolText) > cardW - 14) {
             schoolSize -= 0.4;
             doc.setFontSize(schoolSize);
           }
-          doc.text(schoolText, cx, artY + artSize + 6.4, { align: 'center' });
+          doc.text(schoolText, cx, artY + artSize + (isTarot ? 9.5 : 6.4), { align: 'center' });
 
           doc.setDrawColor(...palette.border);
           doc.setLineWidth(0.2);
-          doc.line(cx - 12, artY + artSize + 8.6, cx + 12, artY + artSize + 8.6);
+          doc.line(
+            cx - 12,
+            artY + artSize + (isTarot ? 12.2 : 8.6),
+            cx + 12,
+            artY + artSize + (isTarot ? 12.2 : 8.6)
+          );
 
           doc.setFont('helvetica', 'italic');
-          doc.setFontSize(4.9);
+          doc.setFontSize(isTarot ? 5.6 : 4.9);
           doc.setTextColor(...palette.muted);
-          doc.text('D&D 2024 · Grimório', cx, artY + artSize + 12.2, { align: 'center' });
+          doc.text('D&D 2024 · Grimório', cx, artY + artSize + (isTarot ? 16.5 : 12.2), { align: 'center' });
 
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(5.4);
+          doc.setFontSize(isTarot ? 6.0 : 5.4);
           doc.setTextColor(...palette.muted);
-          doc.text('Forja 2024', cx, by + cardH - 6.0, { align: 'center' });
+          doc.text('Forja 2024', cx, by + cardH - 7.0, { align: 'center' });
         } else {
           // Fallback vetorial (ex.: ambiente sem canvas)
           const dHalf = 19;

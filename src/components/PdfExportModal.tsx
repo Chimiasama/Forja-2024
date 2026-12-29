@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, Download, ExternalLink, FileText, Printer, Share2, X } from 'lucide-react';
+import { BookOpen, Check, Download, ExternalLink, FileText, Share2, X } from 'lucide-react';
 import { Character, ComputedCharacter, Spell } from '../types/dnd2024';
 import { loadSpells } from '../data/spellsLoader';
 import {
   PDF_TEMPLATES,
   PdfPaperTheme,
   PdfTemplateId,
+  SpellCardSize,
   buildGrimoireGroups,
   generateCharacterPdf,
   preloadPdfEngine,
@@ -34,7 +35,9 @@ export function PdfExportModal({
   const [includeGrimoire, setIncludeGrimoire] = useState(true);
   const [includeSpellCards, setIncludeSpellCards] = useState(false);
   const [includeSpellCardBacks, setIncludeSpellCardBacks] = useState(false);
+  const [spellCardSize, setSpellCardSize] = useState<SpellCardSize>('mtg');
   const [includeLineageSpells, setIncludeLineageSpells] = useState(true);
+  const [includeCombatReferencePage, setIncludeCombatReferencePage] = useState(false);
   const [includeBlankNotesPage, setIncludeBlankNotesPage] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -64,10 +67,14 @@ export function PdfExportModal({
       if (!cancelled) setLoadedSpells(list);
     });
     setIncludeGrimoire(computed.spellcasting.hasSpellcasting);
+    const hasCombatRefs =
+      computed.weaponAttacks.some((atk) => atk.isMastered) ||
+      computed.activeFeats.some((f) => f.category === 'Estilo de Luta');
+    setIncludeCombatReferencePage(hasCombatRefs);
     return () => {
       cancelled = true;
     };
-  }, [open, computed.spellcasting.hasSpellcasting]);
+  }, [open, computed.spellcasting.hasSpellcasting, computed.weaponAttacks, computed.activeFeats]);
 
   useEffect(() => {
     setReadyPdf((prev) => {
@@ -75,7 +82,7 @@ export function PdfExportModal({
       return null;
     });
     setDownloadHint(null);
-  }, [template, paperTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, includeLineageSpells, includeBlankNotesPage]);
+  }, [template, paperTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, spellCardSize, includeLineageSpells, includeCombatReferencePage, includeBlankNotesPage]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,13 +133,19 @@ export function PdfExportModal({
     }
 
     if (includeSpellCards && computed.spellcasting.hasSpellcasting && totalGrimoireSpells > 0) {
-      const cardPages = Math.ceil(totalGrimoireSpells / 9);
+      const perPage = spellCardSize === 'tarot' ? 4 : 9;
+      const sizeLabel = spellCardSize === 'tarot' ? 'Tarô (70×120 mm)' : 'Magic/MTG (63×88 mm)';
+      const cardPages = Math.ceil(totalGrimoireSpells / perPage);
       const totalSheets = includeSpellCardBacks ? cardPages * 2 : cardPages;
       pages.push(
         includeSpellCardBacks
-          ? `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas (${totalSheets} pág.: ${cardPages} frente + ${cardPages} verso espelhado)`
-          : `Cartas de magia MTG (63×88 mm) — ${totalGrimoireSpells} cartas recortáveis (${cardPages} pág., 9 por folha)`
+          ? `Cartas de magia ${sizeLabel} — ${totalGrimoireSpells} cartas (${totalSheets} pág.: ${cardPages} frente + ${cardPages} verso espelhado)`
+          : `Cartas de magia ${sizeLabel} — ${totalGrimoireSpells} cartas recortáveis (${cardPages} pág., ${perPage} por folha)`
       );
+    }
+
+    if (includeCombatReferencePage) {
+      pages.push('Referência de Combate — Maestrias em Arma (resumo ativo + guia das 8) & Estilos de Luta');
     }
 
     if (includeBlankNotesPage) {
@@ -144,6 +157,8 @@ export function PdfExportModal({
     includeGrimoire,
     includeSpellCards,
     includeSpellCardBacks,
+    spellCardSize,
+    includeCombatReferencePage,
     includeBlankNotesPage,
     computed.spellcasting.hasSpellcasting,
     grimoireGroups,
@@ -166,6 +181,8 @@ export function PdfExportModal({
 
   if (!open) return null;
 
+  const selectedTemplate = PDF_TEMPLATES.find((tpl) => tpl.id === template) ?? PDF_TEMPLATES[0];
+
   const handleGenerate = async () => {
     setGenerating(true);
     setErrorMsg(null);
@@ -180,6 +197,8 @@ export function PdfExportModal({
           includeGrimoire,
           includeSpellCards,
           includeSpellCardBacks: includeSpellCards && includeSpellCardBacks,
+          spellCardSize,
+          includeCombatReferencePage,
           includeBlankNotesPage,
           includeLineageSpellsInGrimoire: includeLineageSpells,
         },
@@ -340,45 +359,42 @@ export function PdfExportModal({
         <div className="p-5 overflow-y-auto slim-scroll space-y-5 flex-1">
           {/* Escolha de Modelo */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+            <label
+              htmlFor="pdf-template-select"
+              className="block text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]"
+            >
               1. Escolha o modelo de ficha
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {PDF_TEMPLATES.map((tpl) => {
-                const selected = template === tpl.id;
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => setTemplate(tpl.id)}
-                    className={`p-3.5 rounded-lg border text-left transition-colors cursor-pointer flex flex-col gap-1.5 ${
-                      selected
-                        ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#FAF5F5] dark:bg-[#2A191B]'
-                        : 'border-[#E2DED5] dark:border-[#262D3B] hover:border-[#C9C3B6] dark:hover:border-[#3B4559]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="block text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
-                          {tpl.name}
-                        </span>
-                        <span className="block text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5] font-medium">
-                          {tpl.subtitle} · {tpl.pagesHint}
-                        </span>
-                      </div>
-                      {selected && (
-                        <Check className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0 mt-0.5" />
-                      )}
-                    </div>
-                    <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
-                      {tpl.description}
-                    </p>
-                    <span className="text-[10px] font-mono text-[#78716C] dark:text-[#64748B]">
-                      Referência: {tpl.inspiredBy}
-                    </span>
-                  </button>
-                );
-              })}
+            </label>
+            <select
+              id="pdf-template-select"
+              value={template}
+              onChange={(e) => setTemplate(e.target.value as PdfTemplateId)}
+              className="w-full px-3.5 py-2.5 rounded-lg border border-[#D8D3C8] dark:border-[#333D4F] bg-white dark:bg-[#12161D] text-sm font-semibold text-[#1C1917] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#7F1D1D]/40 dark:focus:ring-[#DC4C46]/40 cursor-pointer"
+            >
+              {PDF_TEMPLATES.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name} ({tpl.pagesHint})
+                </option>
+              ))}
+            </select>
+            <div className="p-3.5 rounded-lg border border-[#7F1D1D]/40 dark:border-[#DC4C46]/50 bg-[#FAF5F5] dark:bg-[#2A191B] space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="block text-sm font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                    {selectedTemplate.name}
+                  </span>
+                  <span className="block text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5] font-medium">
+                    {selectedTemplate.subtitle} · {selectedTemplate.pagesHint}
+                  </span>
+                </div>
+                <Check className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0 mt-0.5" />
+              </div>
+              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] leading-relaxed">
+                {selectedTemplate.description}
+              </p>
+              <span className="block text-[10px] font-mono text-[#78716C] dark:text-[#64748B]">
+                Referência: {selectedTemplate.inspiredBy}
+              </span>
             </div>
           </div>
 
@@ -467,20 +483,65 @@ export function PdfExportModal({
                         : ''
                     }
                   >
-                    Adicionar cartas de magia estilo Magic/MTG (63×88 mm · 9/pág.)
+                    Adicionar cartas de magia recortáveis
                   </span>
                 </label>
                 {includeSpellCards && computed.spellcasting.hasSpellcasting && totalGrimoireSpells > 0 && (
-                  <label className="flex items-center gap-2 pl-6 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={includeSpellCardBacks}
-                      onChange={(e) => setIncludeSpellCardBacks(e.target.checked)}
-                      className="w-4 h-4 accent-[#7F1D1D]"
-                    />
-                    <span>Gerar folha de verso espelhada (frente e verso)</span>
-                  </label>
+                  <div className="pl-6 space-y-1.5">
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSpellCardSize('mtg')}
+                        className={`px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer ${
+                          spellCardSize === 'mtg'
+                            ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#FAF5F5] dark:bg-[#2A191B]'
+                            : 'border-[#E2DED5] dark:border-[#262D3B]'
+                        }`}
+                      >
+                        <span className="block text-[11px] font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Magic / MTG
+                        </span>
+                        <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          63×88 mm · 9/pág.
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSpellCardSize('tarot')}
+                        className={`px-2 py-1.5 rounded-md border text-left transition-colors cursor-pointer ${
+                          spellCardSize === 'tarot'
+                            ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#FAF5F5] dark:bg-[#2A191B]'
+                            : 'border-[#E2DED5] dark:border-[#262D3B]'
+                        }`}
+                      >
+                        <span className="block text-[11px] font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                          Tarô
+                        </span>
+                        <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                          70×120 mm · 4/pág.
+                        </span>
+                      </button>
+                    </div>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeSpellCardBacks}
+                        onChange={(e) => setIncludeSpellCardBacks(e.target.checked)}
+                        className="w-4 h-4 accent-[#7F1D1D]"
+                      />
+                      <span>Gerar folha de verso espelhada (frente e verso)</span>
+                    </label>
+                  </div>
                 )}
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeCombatReferencePage}
+                    onChange={(e) => setIncludeCombatReferencePage(e.target.checked)}
+                    className="w-4 h-4 accent-[#7F1D1D]"
+                  />
+                  <span>Incluir página de referência de Maestrias em Arma & Estilos de Luta</span>
+                </label>
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -583,24 +644,15 @@ export function PdfExportModal({
           )}
         </div>
 
-        {/* Rodapé */}
-        <div className="px-5 py-3.5 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            Imprimir tela
-          </button>
-
-          <div className="flex items-center gap-2">
+        {/* Rodapé (oculto após gerar o PDF, deixando apenas as ações do card verde) */}
+        {!readyPdf && (
+          <div className="px-5 py-3.5 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
               className="px-3.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
             >
-              {readyPdf ? 'Fechar' : 'Cancelar'}
+              Cancelar
             </button>
             <button
               type="button"
@@ -609,10 +661,10 @@ export function PdfExportModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
-              {generating ? 'Gerando PDF...' : readyPdf ? 'Gerar novamente' : 'Gerar PDF'}
+              {generating ? 'Gerando PDF...' : 'Gerar PDF'}
             </button>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

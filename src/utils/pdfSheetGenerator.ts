@@ -33,6 +33,7 @@ import {
 import { renderOfficial2024Sheet } from './pdf/templates/oficial2024';
 import {
   renderBlankNotesPage,
+  renderCombatReferencePage,
   renderFeaturesAndFeatsPages,
   renderInventoryAndLorePage,
 } from './pdf/templates/completa';
@@ -45,6 +46,7 @@ export {
   type PdfPaperTheme,
   type PdfTemplateId,
   type PdfTemplateMeta,
+  type SpellCardSize,
 } from './pdf/palette';
 
 export { buildGrimoireGroups, type GrimoireGroup } from './pdf/grimoirePages';
@@ -143,8 +145,13 @@ export async function generateCharacterPdf(
       computed,
       options.includeLineageSpellsInGrimoire,
       Boolean(options.includeSpellCardBacks),
-      schoolArtMap
+      schoolArtMap,
+      options.spellCardSize ?? 'mtg'
     );
+  }
+
+  if (options.includeCombatReferencePage) {
+    renderCombatReferencePage(doc, palette, character, computed);
   }
 
   if (options.includeBlankNotesPage) {

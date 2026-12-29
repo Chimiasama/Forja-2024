@@ -48,6 +48,17 @@ export const WEAPON_MASTERY_DESCRIPTIONS: Record<WeaponMasteryProperty, string> 
   Minar: 'Se você acertar uma criatura com essa arma, ela terá Desvantagem na próxima jogada de ataque antes do início do seu próximo turno.',
 };
 
+export const WEAPON_MASTERY_SHORT_LABELS: Record<WeaponMasteryProperty, string> = {
+  Afligir: 'Acertar c/ dano -> Vantagem no próximo ataque contra o alvo até o fim do seu próximo turno.',
+  Derrubar: 'Acertar -> salvaguarda CON (CD 8 + atrib. + BP) ou condição Caído.',
+  Desacelerar: 'Acertar c/ dano -> reduz Deslocamento do alvo em 3 m até seu próximo turno.',
+  Empurrar: 'Acertar -> empurra alvo Grande ou menor até 3 m de distância.',
+  Entalhar: 'Ataque extra da propriedade Leve na mesma ação Atacar (1x/turno).',
+  Esfolar: 'Errar ataque -> causa dano igual ao mod. do atributo de ataque.',
+  Fender: 'Acertar corpo a corpo -> ataque extra em 2º alvo a até 1,5 m (sem mod. dano, 1x/turno).',
+  Minar: 'Acertar -> alvo tem Desvantagem na próxima jogada de ataque.',
+};
+
 // Tabela padrão de Conjuração Completa (D&D 2024)
 export const FULL_CASTER_SLOTS: Record<number, Record<number, number>> = {
   1: { 1: 2 },

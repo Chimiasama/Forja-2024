@@ -15,13 +15,17 @@ export type PdfTemplateId =
 
 export type PdfPaperTheme = 'classic' | 'parchment';
 
+export type SpellCardSize = 'mtg' | 'tarot';
+
 export interface PdfExportOptions {
   template: PdfTemplateId;
   paperTheme: PdfPaperTheme;
   includeGrimoire: boolean;
   includeSpellCards?: boolean;
   includeSpellCardBacks?: boolean;
+  spellCardSize?: SpellCardSize;
   includeBlankNotesPage: boolean;
+  includeCombatReferencePage?: boolean;
   includeLineageSpellsInGrimoire: boolean;
 }
 
@@ -154,6 +158,85 @@ export function paintPageBackground(doc: jsPDF, p: Palette) {
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
 }
 
+export const PT_TO_MM = 0.3528;
+
+/**
+ * Ajusta um texto em linha única para caber dentro de `maxW` (mm):
+ * primeiro reduz a fonte até `minFontSize`; se ainda exceder, trunca com `...`.
+ * Mantém a fonte/tamanho aplicados no `doc` ao retornar.
+ */
+export function fitSingleLine(
+  doc: jsPDF,
+  input: string | number | undefined | null,
+  maxW: number,
+  fontSize: number,
+  minFontSize = 4.4,
+  style: 'normal' | 'bold' | 'italic' | 'bolditalic' = 'normal'
+): { text: string; fontSize: number } {
+  const safe = pdfSafe(input).replace(/\s+/g, ' ').trim();
+  if (!safe || maxW <= 0) {
+    doc.setFont('helvetica', style);
+    doc.setFontSize(fontSize);
+    return { text: '', fontSize };
+  }
+  doc.setFont('helvetica', style);
+  let size = fontSize;
+  doc.setFontSize(size);
+  while (size > minFontSize && doc.getTextWidth(safe) > maxW) {
+    size = Math.max(minFontSize, +(size - 0.3).toFixed(2));
+    doc.setFontSize(size);
+  }
+  if (doc.getTextWidth(safe) <= maxW) {
+    return { text: safe, fontSize: size };
+  }
+  const ellipsis = '...';
+  let trimmed = safe;
+  while (trimmed.length > 1 && doc.getTextWidth(`${trimmed}${ellipsis}`) > maxW) {
+    trimmed = trimmed.slice(0, -1).trimEnd();
+  }
+  return { text: `${trimmed}${ellipsis}`, fontSize: size };
+}
+
+/**
+ * Quebra texto em múltiplas linhas tentando tamanhos de fonte em ordem decrescente
+ * até caber em `maxH` (mm). Sempre define fonte e tamanho ANTES de medir.
+ */
+export function fitWrappedText(
+  doc: jsPDF,
+  input: string | number | undefined | null,
+  maxW: number,
+  maxH: number,
+  fontSizes: number[],
+  lineHeightFactor = 1.28,
+  style: 'normal' | 'bold' | 'italic' = 'normal'
+): { fontSize: number; lines: string[]; lineH: number; truncated: boolean } {
+  const safe = pdfSafe(input).replace(/\r\n/g, '\n').trim();
+  if (!safe) {
+    const first = fontSizes[0] ?? 6.2;
+    return { fontSize: first, lines: [], lineH: first * PT_TO_MM * lineHeightFactor, truncated: false };
+  }
+  doc.setFont('helvetica', style);
+  for (const fontSize of fontSizes) {
+    doc.setFontSize(fontSize);
+    const lines = doc.splitTextToSize(safe, maxW) as string[];
+    const lineH = fontSize * PT_TO_MM * lineHeightFactor;
+    if (lines.length * lineH <= maxH) {
+      return { fontSize, lines, lineH, truncated: false };
+    }
+  }
+  const minSize = fontSizes[fontSizes.length - 1] ?? 4.4;
+  doc.setFontSize(minSize);
+  const lines = doc.splitTextToSize(safe, maxW) as string[];
+  const lineH = minSize * PT_TO_MM * lineHeightFactor;
+  const maxLines = Math.max(1, Math.floor(maxH / lineH));
+  const clipped = lines.slice(0, maxLines);
+  if (lines.length > maxLines && clipped.length > 0) {
+    const last = clipped[clipped.length - 1].replace(/\s+\S*$/, '');
+    clipped[clipped.length - 1] = `${last || clipped[clipped.length - 1].slice(0, -3)}...`;
+  }
+  return { fontSize: minSize, lines: clipped, lineH, truncated: lines.length > maxLines };
+}
+
 export function drawSectionHeader(
   doc: jsPDF,
   p: Palette,
@@ -165,15 +248,17 @@ export function drawSectionHeader(
 ): number {
   doc.setFillColor(...p.accent);
   doc.rect(x, y, w, 5.2, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
   doc.setTextColor(255, 255, 255);
-  doc.text(pdfSafe(title.toUpperCase()), x + 2.2, y + 3.6);
+  const innerW = w - 4.4;
+  let titleMaxW = innerW;
   if (rightText) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
-    doc.text(pdfSafe(rightText), x + w - 2.2, y + 3.6, { align: 'right' });
+    const rightFit = fitSingleLine(doc, rightText, innerW * 0.44, 6.5, 5.0, 'normal');
+    const rightW = doc.getTextWidth(rightFit.text);
+    titleMaxW = Math.max(20, innerW - rightW - 3);
+    doc.text(rightFit.text, x + w - 2.2, y + 3.6, { align: 'right' });
   }
+  const titleFit = fitSingleLine(doc, title.toUpperCase(), titleMaxW, 7.2, 5.0, 'bold');
+  doc.text(titleFit.text, x + 2.2, y + 3.6);
   doc.setTextColor(...p.ink);
   return y + 5.2;
 }

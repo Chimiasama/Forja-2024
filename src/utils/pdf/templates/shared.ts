@@ -2,15 +2,18 @@ import type { jsPDF } from 'jspdf';
 import { AbilityKey, Character, ComputedCharacter, SkillKey } from '../../../types/dnd2024';
 import { COMPENDIUM } from '../../../data';
 import { ABILITY_LABELS, ABILITY_ORDER, formatModifier } from '../../../rules/calculator';
+import { WEAPON_MASTERY_SHORT_LABELS } from '../../../rules/constants';
 import {
   CONTENT_W,
   MARGIN,
   PAGE_W,
+  PT_TO_MM,
   Palette,
   drawCard,
   drawCheckbox,
   drawProfCircle,
   drawSectionHeader,
+  fitSingleLine,
   getCharacterMeta,
   pdfSafe,
 } from '../palette';
@@ -51,43 +54,48 @@ export function drawTopBanner(
     }
   }
 
+  // Tag do canto direito (calcula largura primeiro para reservar espaço do nome)
+  const bannerRightEdge = PAGE_W - MARGIN - 3;
+  const maxNameW = badge ? PAGE_W - MARGIN - 36 - textLeft : bannerRightEdge - textLeft;
+  const maxInfoW = bannerRightEdge - textLeft;
+
+  if (badge) {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(PAGE_W - MARGIN - 34, MARGIN + 3.5, 31, 6.2, 1, 1, 'F');
+    const badgeFit = fitSingleLine(doc, badge.toUpperCase(), 28.5, 6.2, 4.6, 'bold');
+    doc.setTextColor(255, 255, 255);
+    doc.text(badgeFit.text, PAGE_W - MARGIN - 18.5, MARGIN + 7.7, {
+      align: 'center',
+    });
+  }
+
   // Nome
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(16);
+  const nameFit = fitSingleLine(doc, character.name || 'Sem Nome', maxNameW, 16, 9.5, 'bold');
   doc.setTextColor(...p.ink);
-  doc.text(pdfSafe(character.name || 'Sem Nome'), textLeft, MARGIN + 8.5);
+  doc.text(nameFit.text, textLeft, MARGIN + 8.5);
 
   // Subtítulo (Classe / Nível)
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(...p.muted);
-  doc.text(
-    pdfSafe(`${meta.classSummary} · Nível ${character.level} · ${character.xp.toLocaleString('pt-BR')} XP`),
-    textLeft,
-    MARGIN + 13.5
+  const subFit = fitSingleLine(
+    doc,
+    `${meta.classSummary} · Nível ${character.level} · ${character.xp.toLocaleString('pt-BR')} XP`,
+    maxInfoW,
+    8,
+    5.6,
+    'normal'
   );
+  doc.setTextColor(...p.muted);
+  doc.text(subFit.text, textLeft, MARGIN + 13.5);
 
   // Linha de metadados
-  doc.setFontSize(7.2);
   const infoParts = [
     `Espécie: ${meta.species?.name ?? '—'}${meta.lineage ? ` (${meta.lineage.name})` : ''}`,
     `Antecedente: ${meta.background?.name ?? '—'}`,
     `Alinhamento: ${character.alignment || '—'}`,
     `Jogador: ${character.playerName || '—'}`,
   ];
-  doc.text(pdfSafe(infoParts.join('   |   ')), textLeft, MARGIN + 19.2);
-
-  // Tag do canto direito
-  if (badge) {
-    doc.setFillColor(...p.accent);
-    doc.roundedRect(PAGE_W - MARGIN - 34, MARGIN + 3.5, 31, 6.2, 1, 1, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.2);
-    doc.setTextColor(255, 255, 255);
-    doc.text(pdfSafe(badge.toUpperCase()), PAGE_W - MARGIN - 18.5, MARGIN + 7.7, {
-      align: 'center',
-    });
-  }
+  const infoFit = fitSingleLine(doc, infoParts.join('   |   '), maxInfoW, 7.2, 5.0, 'normal');
+  doc.setTextColor(...p.muted);
+  doc.text(infoFit.text, textLeft, MARGIN + 19.2);
 
   doc.setTextColor(...p.ink);
   return MARGIN + h + 3;
@@ -102,36 +110,169 @@ export function drawCombatStrip(
 ): number {
   const meta = getCharacterMeta(character, computed);
   const h = 16.5;
-  const boxes = [
-    { label: 'CA', value: String(computed.armorClass), sub: 'Classe Arm.' },
-    { label: 'INICIATIVA', value: formatModifier(computed.initiative), sub: 'Bônus' },
-    { label: 'DESLOC.', value: `${Math.round(computed.effectiveSpeedFeet * 0.3 * 10) / 10} m`, sub: character.chosenSize },
-    { label: 'PV MÁX', value: String(computed.maxHp), sub: `Atual: ${character.currentHp}${character.tempHp > 0 ? ` (+${character.tempHp})` : ''}` },
-    { label: 'DADOS VIDA', value: meta.hitDiceText, sub: `Gastos: ${character.spentHitDice}` },
-    { label: 'PROF.', value: formatModifier(computed.proficiencyBonus), sub: `Passiva ${computed.passivePerception}` },
-    { label: 'INSPIRAÇÃO', value: character.heroicInspiration ? 'SIM' : '—', sub: 'Heroica' },
-  ];
   const gap = 1.8;
-  const bw = (CONTENT_W - gap * (boxes.length - 1)) / boxes.length;
+  const count = 7;
+  const bw = (CONTENT_W - gap * (count - 1)) / count;
 
-  boxes.forEach((b, i) => {
-    const bx = MARGIN + i * (bw + gap);
-    drawCard(doc, p, bx, y, bw, h, i === 0 || i === 3 ? p.accentSoft : p.cardBg);
+  const drawSimpleCard = (idx: number, label: string, value: string, sub: string, highlight = false) => {
+    const bx = MARGIN + idx * (bw + gap);
+    drawCard(doc, p, bx, y, bw, h, highlight ? p.accentSoft : p.cardBg);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.5);
     doc.setTextColor(...p.muted);
-    doc.text(pdfSafe(b.label), bx + bw / 2, y + 3.6, { align: 'center' });
+    doc.text(pdfSafe(label), bx + bw / 2, y + 3.6, { align: 'center' });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(b.value.length > 6 ? 8.5 : 11);
-    doc.setTextColor(...(i === 0 || i === 3 ? p.accentText : p.ink));
-    doc.text(pdfSafe(b.value), bx + bw / 2, y + 10.2, { align: 'center' });
+    doc.setFontSize(value.length > 6 ? 8.5 : 11);
+    doc.setTextColor(...(highlight ? p.accentText : p.ink));
+    doc.text(pdfSafe(value), bx + bw / 2, y + 10.2, { align: 'center' });
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(5.5);
     doc.setTextColor(...p.muted);
-    doc.text(pdfSafe(b.sub), bx + bw / 2, y + 14.2, { align: 'center' });
-  });
+    doc.text(pdfSafe(sub), bx + bw / 2, y + 14.2, { align: 'center' });
+  };
+
+  const drawValueWithSlashBlank = (
+    bx: number,
+    yBase: number,
+    textValue: string,
+    fontSize: number,
+    blankW: number,
+    color: [number, number, number]
+  ) => {
+    const valText = pdfSafe(textValue);
+    const sepText = ' / ';
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(fontSize);
+    const valW = doc.getTextWidth(valText);
+    doc.setFont('helvetica', 'normal');
+    const sepW = doc.getTextWidth(sepText);
+    const totalW = valW + sepW + blankW;
+    const startX = bx + (bw - totalW) / 2;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...color);
+    doc.text(valText, startX, yBase);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...p.muted);
+    doc.text(sepText, startX + valW, yBase);
+
+    const lineX = startX + valW + sepW;
+    doc.setDrawColor(...p.muted);
+    doc.setLineWidth(0.28);
+    doc.line(lineX, yBase + 0.5, lineX + blankW, yBase + 0.5);
+  };
+
+  const drawLabelWithBlank = (bx: number, yBase: number, labelText: string, blankW: number) => {
+    const safeLabel = pdfSafe(labelText);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.5);
+    const lblW = doc.getTextWidth(safeLabel);
+    const totalW = lblW + 1 + blankW;
+    const startX = bx + (bw - totalW) / 2;
+    doc.setTextColor(...p.muted);
+    doc.text(safeLabel, startX, yBase);
+    doc.setDrawColor(...p.muted);
+    doc.setLineWidth(0.22);
+    doc.line(startX + lblW + 1, yBase + 0.4, startX + lblW + 1 + blankW, yBase + 0.4);
+  };
+
+  // 0: CA
+  drawSimpleCard(0, 'CA', String(computed.armorClass), 'Classe Arm.', true);
+  // 1: INICIATIVA
+  drawSimpleCard(1, 'INICIATIVA', formatModifier(computed.initiative), 'Bônus');
+  // 2: DESLOCAMENTO
+  drawSimpleCard(
+    2,
+    'DESLOC.',
+    `${Math.round(computed.effectiveSpeedFeet * 0.3 * 10) / 10} m`,
+    character.chosenSize
+  );
+
+  // 3: PV (MÁX / ATUAL) com espaço em branco para preencher a lápis
+  {
+    const bx = MARGIN + 3 * (bw + gap);
+    drawCard(doc, p, bx, y, bw, h, p.accentSoft);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.3);
+    doc.setTextColor(...p.muted);
+    doc.text(pdfSafe('PV (MÁX / ATUAL)'), bx + bw / 2, y + 3.6, { align: 'center' });
+
+    const maxHpStr = String(computed.maxHp);
+    const hpFont = maxHpStr.length >= 3 ? 9 : 10.5;
+    drawValueWithSlashBlank(bx, y + 10.2, maxHpStr, hpFont, 8.5, p.accentText);
+
+    if (character.tempHp > 0) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.5);
+      doc.setTextColor(...p.muted);
+      doc.text(pdfSafe(`Temp.: +${character.tempHp}`), bx + bw / 2, y + 14.2, { align: 'center' });
+    } else {
+      drawLabelWithBlank(bx, y + 14.2, 'Temp.:', 7.5);
+    }
+  }
+
+  // 4: DADOS DE VIDA (Total / Atual) com espaço em branco para preencher a lápis
+  {
+    const bx = MARGIN + 4 * (bw + gap);
+    drawCard(doc, p, bx, y, bw, h, p.cardBg);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.5);
+    doc.setTextColor(...p.muted);
+    doc.text(pdfSafe('DADOS VIDA'), bx + bw / 2, y + 3.6, { align: 'center' });
+
+    if (meta.hitDiceText.length <= 6) {
+      const hdFont = meta.hitDiceText.length >= 5 ? 8 : 8.8;
+      drawValueWithSlashBlank(bx, y + 10.1, meta.hitDiceText, hdFont, 7.2, p.ink);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.5);
+      doc.setTextColor(...p.muted);
+      doc.text(pdfSafe('Total / Atual'), bx + bw / 2, y + 14.2, { align: 'center' });
+    } else {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(meta.hitDiceText.length > 9 ? 6.8 : 7.6);
+      doc.setTextColor(...p.ink);
+      doc.text(pdfSafe(meta.hitDiceText), bx + bw / 2, y + 9.9, { align: 'center' });
+      drawLabelWithBlank(bx, y + 14.2, 'Atual:', 7.5);
+    }
+  }
+
+  // 5: PROFICIÊNCIA
+  drawSimpleCard(
+    5,
+    'PROF.',
+    formatModifier(computed.proficiencyBonus),
+    `Passiva ${computed.passivePerception}`
+  );
+
+  // 6: INSPIRAÇÃO (caixa vazia para marcar a lápis; preenchida apenas se marcada na ficha)
+  {
+    const bx = MARGIN + 6 * (bw + gap);
+    drawCard(doc, p, bx, y, bw, h, p.cardBg);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.5);
+    doc.setTextColor(...p.muted);
+    doc.text(pdfSafe('INSPIRAÇÃO'), bx + bw / 2, y + 3.6, { align: 'center' });
+
+    const cbSize = 5.4;
+    const cbX = bx + (bw - cbSize) / 2;
+    const cbY = y + 5.7;
+    if (character.heroicInspiration) {
+      drawCheckbox(doc, p, cbX, cbY, cbSize, true);
+    } else {
+      doc.setDrawColor(...p.muted);
+      doc.setLineWidth(0.32);
+      doc.setFillColor(...p.cardBg);
+      doc.rect(cbX, cbY, cbSize, cbSize, 'FD');
+    }
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(5.5);
+    doc.setTextColor(...p.muted);
+    doc.text(pdfSafe('Heroica'), bx + bw / 2, y + 14.2, { align: 'center' });
+  }
 
   doc.setTextColor(...p.ink);
   return y + h + 3;
@@ -333,25 +474,83 @@ export function drawWeaponsTable(
     doc.rect(x, cy, w, rh, 'FD');
 
     if (atk) {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.6);
+      const nameFit = fitSingleLine(doc, atk.weapon.name, colW[0] - 3, 6.6, 4.6, 'bold');
       doc.setTextColor(...p.ink);
-      doc.text(pdfSafe(atk.weapon.name), x + 2, cy + 4.1);
-      doc.setFont('helvetica', 'bold');
-      doc.text(pdfSafe(formatModifier(atk.attackBonus)), x + colW[0] + 2, cy + 4.1);
-      doc.setFont('helvetica', 'normal');
+      doc.text(nameFit.text, x + 2, cy + 4.1);
+
+      const bonusFit = fitSingleLine(doc, formatModifier(atk.attackBonus), colW[1] - 2.5, 6.6, 4.8, 'bold');
+      doc.text(bonusFit.text, x + colW[0] + 2, cy + 4.1);
+
       const dmgTxt = `${atk.damageDice}${atk.damageBonus >= 0 ? `+${atk.damageBonus}` : atk.damageBonus} ${atk.damageType}`;
-      doc.text(pdfSafe(dmgTxt), x + colW[0] + colW[1] + 2, cy + 4.1);
-      doc.setFontSize(6.1);
+      const dmgFit = fitSingleLine(doc, dmgTxt, colW[2] - 3, 6.5, 4.5, 'normal');
+      doc.text(dmgFit.text, x + colW[0] + colW[1] + 2, cy + 4.1);
+
+      const masteryTxt = atk.isMastered ? `${atk.weapon.mastery} (Ativa)` : atk.weapon.mastery;
+      const mastFit = fitSingleLine(doc, masteryTxt, colW[3] - 3, 6.1, 4.4, 'normal');
       doc.setTextColor(...(atk.isMastered ? p.accentText : p.muted));
-      doc.text(
-        pdfSafe(atk.isMastered ? `${atk.weapon.mastery} (Ativa)` : atk.weapon.mastery),
-        x + colW[0] + colW[1] + colW[2] + 2,
-        cy + 4.1
-      );
+      doc.text(mastFit.text, x + colW[0] + colW[1] + colW[2] + 2, cy + 4.1);
     }
     cy += rh;
   }
+
+  // Resumo rápido das Maestrias Ativas (1 linha por propriedade única)
+  const activeMasteries = Array.from(
+    new Set(attacks.filter((a) => a.isMastered).map((a) => a.weapon.mastery))
+  );
+  if (activeMasteries.length > 0) {
+    const padX = 2.2;
+    const innerW = w - padX * 2;
+    const fontSize = 5.4;
+    const lineH = fontSize * PT_TO_MM * 1.28;
+    const measured: { label: string; labelW: number; first: string; rest: string[] }[] = [];
+    let bodyH = 0;
+
+    for (const m of activeMasteries) {
+      const label = `${m}: `;
+      const desc = pdfSafe(WEAPON_MASTERY_SHORT_LABELS[m] ?? '');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(fontSize);
+      const labelW = doc.getTextWidth(label);
+      doc.setFont('helvetica', 'normal');
+      const firstCand = doc.splitTextToSize(desc, Math.max(20, innerW - labelW)) as string[];
+      const first = firstCand[0] ?? '';
+      const remainder = desc.slice(first.length).trimStart();
+      const rest = remainder ? (doc.splitTextToSize(remainder, innerW) as string[]) : [];
+      measured.push({ label, labelW, first, rest });
+      bodyH += (1 + rest.length) * lineH + 0.35;
+    }
+
+    const noteH = 3.2 + bodyH + 1.3;
+    doc.setFillColor(...p.accentSoft);
+    doc.setDrawColor(...p.border);
+    doc.setLineWidth(0.2);
+    doc.rect(x, cy, w, noteH, 'FD');
+
+    let my = cy + 2.8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.2);
+    doc.setTextColor(...p.accentText);
+    doc.text(pdfSafe('MAESTRIAS ATIVAS (RESUMO)'), x + padX, my);
+    my += 2.6;
+
+    doc.setFontSize(fontSize);
+    for (const item of measured) {
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...p.accentText);
+      doc.text(pdfSafe(item.label), x + padX, my);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...p.ink);
+      if (item.first) doc.text(item.first, x + padX + item.labelW, my);
+      my += lineH;
+      for (const ln of item.rest) {
+        doc.text(ln, x + padX, my);
+        my += lineH;
+      }
+      my += 0.35;
+    }
+    cy += noteH;
+  }
+
   doc.setTextColor(...p.ink);
   return cy + 2.5;
 }
@@ -396,33 +595,47 @@ export function drawTrainingBox(
     ax += 16.5;
   }
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6);
-  doc.setTextColor(...p.muted);
-  doc.text('Armas:', x + 2.2, cy + 9);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...p.ink);
-  const wpTxt = (meta.cls?.weaponProficiencies ?? ['—']).join(', ');
-  doc.text(doc.splitTextToSize(pdfSafe(wpTxt), w - 15).slice(0, 1), x + 13, cy + 9);
+  const drawProfLine = (label: string, labelW: number, valueText: string, rowY: number) => {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6);
+    doc.setTextColor(...p.muted);
+    doc.text(label, x + 2.2, rowY);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...p.muted);
-  doc.text('Ferramentas:', x + 2.2, cy + 13.8);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...p.ink);
+    const maxValW = Math.max(20, w - labelW - 2.4);
+    const safeVal = pdfSafe(valueText);
+    const sizes = [6.0, 5.5, 5.0, 4.5];
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(...p.ink);
+
+    for (const sz of sizes) {
+      doc.setFontSize(sz);
+      const lines = doc.splitTextToSize(safeVal, maxValW) as string[];
+      if (lines.length === 1) {
+        doc.text(lines[0], x + labelW, rowY);
+        return;
+      }
+      if (lines.length === 2 && sz <= 5.5) {
+        const step = sz * PT_TO_MM * 1.15;
+        doc.text(lines[0], x + labelW, rowY - step * 0.35);
+        doc.text(lines[1], x + labelW, rowY + step * 0.65);
+        return;
+      }
+    }
+    const fallback = fitSingleLine(doc, safeVal, maxValW, 4.5, 4.0, 'normal');
+    doc.text(fallback.text, x + labelW, rowY);
+  };
+
+  const wpTxt = (meta.cls?.weaponProficiencies ?? ['—']).join(', ');
+  drawProfLine('Armas:', 13, wpTxt, cy + 9);
+
   const toolTxt =
     computed.toolProficiencies.length > 0
       ? computed.toolProficiencies.map((t) => t.name).join(', ')
       : '—';
-  doc.text(doc.splitTextToSize(pdfSafe(toolTxt), w - 21).slice(0, 1), x + 19, cy + 13.8);
+  drawProfLine('Ferramentas:', 19, toolTxt, cy + 13.8);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...p.muted);
-  doc.text('Idiomas:', x + 2.2, cy + 18.6);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...p.ink);
   const langTxt = character.languages.length > 0 ? character.languages.join(', ') : 'Comum';
-  doc.text(doc.splitTextToSize(pdfSafe(langTxt), w - 16).slice(0, 1), x + 14.5, cy + 18.6);
+  drawProfLine('Idiomas:', 14.5, langTxt, cy + 18.6);
 
   return cy + h + 2.5;
 }
@@ -448,55 +661,204 @@ export function drawCompactFeaturesBox(
   const boxH = Math.max(20, h - 5.2);
   drawCard(doc, p, x, cy, w, boxH);
 
-  let ry = cy + 4;
-  const maxY = cy + boxH - 2.5;
+  const innerX = x + 2.2;
+  const maxLineW = w - 4.4;
+  const hardMaxY = cy + boxH - 2.2;
+  const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
 
-  const writeGroup = (title: string, items: { name: string; sub?: string }[]) => {
-    if (items.length === 0 || ry > maxY - 4) return;
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.2);
-    doc.setTextColor(...p.accentText);
-    doc.text(pdfSafe(title.toUpperCase()), x + 2.2, ry);
-    ry += 3.5;
+  const groups: { title: string; items: { name: string; sub?: string }[] }[] = [
+    {
+      title: 'Talentos',
+      items: computed.activeFeats.map((f) => ({ name: f.name, sub: f.summary })),
+    },
+    {
+      title: `Traços (${species?.name ?? 'Espécie'})`,
+      items: (species?.traits ?? []).map((t) => ({ name: t.name, sub: t.description })),
+    },
+    {
+      title: 'Recursos de Classe & Subclasse',
+      items: computed.activeFeatures
+        .filter((f) => !species?.traits.some((st) => st.id === f.id))
+        .map((f) => ({
+          name: f.level ? `${f.name} (Nv. ${f.level})` : f.name,
+          sub: f.description,
+        })),
+    },
+  ].filter((g) => g.items.length > 0);
 
-    for (const item of items) {
-      if (ry > maxY) {
-        doc.setFont('helvetica', 'italic');
-        doc.setFontSize(5.7);
-        doc.setTextColor(...p.muted);
-        doc.text('(... consulte o modelo Completa + Grimório para descrições integrais)', x + 2.2, maxY);
-        ry = maxY + 5;
-        return;
-      }
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(6.2);
-      doc.setTextColor(...p.ink);
-      const line = item.sub ? `${item.name} — ${item.sub}` : item.name;
-      const wrapped = doc.splitTextToSize(pdfSafe(line), w - 4.4);
-      doc.text(wrapped[0], x + 2.2, ry);
-      ry += 3.4;
-    }
-    ry += 1.4;
+  type LaidOutItem = {
+    inline: boolean;
+    prefix: string;
+    prefixW: number;
+    firstSub: string;
+    nameLines: string[];
+    restLines: string[];
   };
 
-  const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
-  writeGroup(
-    'Talentos',
-    computed.activeFeats.map((f) => ({ name: f.name, sub: f.summary }))
-  );
-  writeGroup(
-    `Traços (${species?.name ?? 'Espécie'})`,
-    (species?.traits ?? []).map((t) => ({ name: t.name, sub: t.description }))
-  );
-  writeGroup(
-    'Recursos de Classe & Subclasse',
-    computed.activeFeatures
-      .filter((f) => !species?.traits.some((st) => st.id === f.id))
-      .map((f) => ({
-        name: f.level ? `${f.name} (Nv. ${f.level})` : f.name,
-        sub: f.description,
-      }))
-  );
+  type LayoutPlan = {
+    fontSize: number;
+    headerSize: number;
+    lineH: number;
+    itemGap: number;
+    groupHeaderStep: number;
+    groupGap: number;
+    totalHeight: number;
+    groups: { title: string; items: LaidOutItem[] }[];
+  };
+
+  const buildPlan = (fontSize: number): LayoutPlan => {
+    const headerSize = Math.max(4.8, fontSize + 0.2);
+    const lineH = fontSize * PT_TO_MM * 1.3;
+    const itemGap = Math.max(0.45, fontSize * 0.14);
+    const groupHeaderStep = headerSize * PT_TO_MM * 1.35 + 0.4;
+    const groupGap = Math.max(0.5, fontSize * 0.18);
+    let totalHeight = 0;
+
+    const laidOutGroups = groups.map((g) => {
+      totalHeight += groupHeaderStep;
+      const items: LaidOutItem[] = g.items.map((item) => {
+        const safeName = pdfSafe(item.name).replace(/\s+/g, ' ').trim();
+        const safeSub = item.sub ? pdfSafe(item.sub).replace(/\s+/g, ' ').trim() : '';
+        const prefix = safeSub ? `${safeName} - ` : safeName;
+
+        doc.setFontSize(fontSize);
+        doc.setFont('helvetica', 'bold');
+        const prefixW = doc.getTextWidth(prefix);
+
+        if (!safeSub || prefixW >= maxLineW - 18) {
+          const nameLines = doc.splitTextToSize(prefix, maxLineW) as string[];
+          doc.setFont('helvetica', 'normal');
+          const restLines = safeSub ? (doc.splitTextToSize(safeSub, maxLineW) as string[]) : [];
+          totalHeight += (nameLines.length + restLines.length) * lineH + itemGap;
+          return {
+            inline: false,
+            prefix,
+            prefixW,
+            firstSub: '',
+            nameLines,
+            restLines,
+          };
+        }
+
+        doc.setFont('helvetica', 'normal');
+        const firstCandidates = doc.splitTextToSize(safeSub, maxLineW - prefixW) as string[];
+        const firstSub = firstCandidates[0] ?? '';
+        const remainder = safeSub.slice(firstSub.length).trimStart();
+        const restLines = remainder ? (doc.splitTextToSize(remainder, maxLineW) as string[]) : [];
+        totalHeight += (1 + restLines.length) * lineH + itemGap;
+        return {
+          inline: true,
+          prefix,
+          prefixW,
+          firstSub,
+          nameLines: [],
+          restLines,
+        };
+      });
+      totalHeight += groupGap;
+      return { title: g.title, items };
+    });
+
+    return {
+      fontSize,
+      headerSize,
+      lineH,
+      itemGap,
+      groupHeaderStep,
+      groupGap,
+      totalHeight,
+      groups: laidOutGroups,
+    };
+  };
+
+  // Escolhe a maior fonte em que 100% do conteúdo caiba dentro da caixa
+  const startY = cy + 3.8;
+  const availH = Math.max(10, hardMaxY - startY + 0.5);
+  const scaleSteps = [6.2, 5.8, 5.4, 5.0, 4.6, 4.2];
+  let plan = buildPlan(scaleSteps[0]);
+  if (plan.totalHeight > availH) {
+    for (let i = 1; i < scaleSteps.length; i += 1) {
+      const candidate = buildPlan(scaleSteps[i]);
+      plan = candidate;
+      if (candidate.totalHeight <= availH) break;
+    }
+  }
+
+  const fitsAll = plan.totalHeight <= availH;
+  const noteSafeY = fitsAll ? hardMaxY + 0.3 : hardMaxY - 2.8;
+  let ry = startY;
+  let truncated = false;
+
+  const markTruncated = () => {
+    if (truncated) return;
+    truncated = true;
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(5.4);
+    doc.setTextColor(...p.muted);
+    doc.text(
+      pdfSafe('(... consulte o modelo Completa + Grimório para descrições integrais)'),
+      innerX,
+      hardMaxY
+    );
+    ry = hardMaxY + 10;
+  };
+
+  for (const g of plan.groups) {
+    if (truncated) break;
+    if (ry > noteSafeY - plan.lineH) {
+      markTruncated();
+      break;
+    }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(plan.headerSize);
+    doc.setTextColor(...p.accentText);
+    doc.text(pdfSafe(g.title.toUpperCase()), innerX, ry);
+    ry += plan.groupHeaderStep;
+
+    for (const item of g.items) {
+      if (ry > noteSafeY) {
+        markTruncated();
+        break;
+      }
+      doc.setFontSize(plan.fontSize);
+      if (item.inline) {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...p.ink);
+        doc.text(item.prefix, innerX, ry);
+        if (item.firstSub) {
+          doc.setFont('helvetica', 'normal');
+          doc.text(item.firstSub, innerX + item.prefixW, ry);
+        }
+        ry += plan.lineH;
+      } else {
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...p.ink);
+        for (const ln of item.nameLines) {
+          if (ry > noteSafeY) {
+            markTruncated();
+            break;
+          }
+          doc.text(ln, innerX, ry);
+          ry += plan.lineH;
+        }
+        if (truncated) break;
+      }
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...p.ink);
+      for (const ln of item.restLines) {
+        if (ry > noteSafeY) {
+          markTruncated();
+          break;
+        }
+        doc.text(ln, innerX, ry);
+        ry += plan.lineH;
+      }
+      if (truncated) break;
+      ry += plan.itemGap;
+    }
+    ry += plan.groupGap;
+  }
 
   return cy + boxH + 2.5;
 }
@@ -599,14 +961,13 @@ export function drawSpellcastingHeaderBar(
       doc.setDrawColor(...p.border);
       doc.line(cx, y + 2, cx, y + h - 2);
     }
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(5.3);
+    const lblFit = fitSingleLine(doc, c.label, cw - 3, 5.3, 4.0, 'bold');
     doc.setTextColor(...p.muted);
-    doc.text(pdfSafe(c.label), cx + cw / 2, y + 4.3, { align: 'center' });
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(idx === 3 ? 7.6 : 10.5);
+    doc.text(lblFit.text, cx + cw / 2, y + 4.3, { align: 'center' });
+
+    const valFit = fitSingleLine(doc, c.val, cw - 3, idx === 3 ? 7.6 : 10.5, 5.4, 'bold');
     doc.setTextColor(...p.accentText);
-    doc.text(pdfSafe(c.val), cx + cw / 2, y + 10.6, { align: 'center' });
+    doc.text(valFit.text, cx + cw / 2, y + 10.6, { align: 'center' });
   });
   return y + h + 2.5;
 }
@@ -656,11 +1017,17 @@ export function drawCoinsAndAttunement(
   const attuned = character.inventoryItems.filter((it) => it.attuned).slice(0, 3);
   for (let i = 0; i < 3; i += 1) {
     const item = attuned[i];
+    const lineY = y + 6.6 + i * 2.7;
     drawCheckbox(doc, p, ax + 2.2, y + 4.9 + i * 2.7, 2.1, Boolean(item));
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(5.8);
-    doc.setTextColor(...p.ink);
-    doc.text(pdfSafe(item ? item.name : '___________________________'), ax + 5.3, y + 6.6 + i * 2.7);
+    if (item) {
+      const itemFit = fitSingleLine(doc, item.name, attW - 7.5, 5.8, 4.4, 'normal');
+      doc.setTextColor(...p.ink);
+      doc.text(itemFit.text, ax + 5.3, lineY);
+    } else {
+      doc.setDrawColor(...p.border);
+      doc.setLineWidth(0.22);
+      doc.line(ax + 5.3, lineY + 0.35, ax + attW - 2.4, lineY + 0.35);
+    }
   }
   return y + 15.5;
 }
