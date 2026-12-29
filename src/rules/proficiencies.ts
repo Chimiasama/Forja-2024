@@ -124,6 +124,28 @@ const FEAT_GRANT_SPECS: Record<string, FeatGrantSpec> = {
   envenenador: {
     fixedTools: ['Kit de Veneno'],
   },
+  'tce-iniciado-artifice': {
+    mode: 'artisan_tool',
+    count: 1,
+    label: '1 Ferramenta de Artesão',
+  },
+  'xge-prodigio': {
+    mode: 'skill_and_expertise',
+    skillCount: 1,
+    expertiseCount: 1,
+    label: '1 perícia + 1 Especialização (Prodígio)',
+  },
+  'fr25-recruta-dragao-purpura': {
+    mode: 'skill_or_tool',
+    count: 1,
+    label: '1 perícia ou ferramenta (Dragão Púrpura)',
+  },
+  'fr25-dadiva-terror': {
+    mode: 'skill_or_upgrade_expertise',
+    count: 1,
+    allowedSkills: ['intimidation'],
+    label: 'Intimidação (ou Especialização)',
+  },
 };
 
 export function getFeatGrantSpec(featId?: string): FeatGrantSpec | null {

@@ -127,6 +127,16 @@ export interface Background extends CompendiumMeta {
   originFeatId: string;
   skillProficiencies: [SkillKey, SkillKey];
   toolProficiency: string;
+  toolChoiceType?:
+    | 'artisan'
+    | 'instrument'
+    | 'game'
+    | 'game_or_instrument'
+    | 'instrument_or_artisan'
+    | 'navigator_or_herbalism';
+  extraFixedTools?: string[];
+  extraLanguageChoiceCount?: number;
+  extraLanguageOptions?: string[];
   startingEquipment: string[];
   startingGold: number;
 }
@@ -387,11 +397,11 @@ export interface CreatureStatBlock extends CompendiumMeta {
   equipment?: string;
   senses: string;
   languages: string;
-  cr: '0' | '1/8' | '1/4' | '1/2' | '1' | '4';
+  cr: '0' | '1/8' | '1/4' | '1/2' | '1' | '2' | '3' | '4' | '5' | '6';
   crNumeric: number;
   xp: number;
   pb: number;
-  page: number;
+  page?: number;
   tags: CreatureTag[];
   traits?: CreatureEntryItem[];
   actions: CreatureEntryItem[];
@@ -491,6 +501,22 @@ export interface Character {
   /** Seleções rastreadas por fonte (classe, subclasse 1/3 ou talento Iniciado em Magia) — D&D 2024. */
   spellSourceSelections?: Record<string, { cantripIds: string[]; spellIds: string[] }>;
   favoriteSpellIds?: string[];
+  /** Acervo do Grimório do Mago (separado de preparedSpellIds). */
+  grimoireSpellIds?: string[];
+  /** Modo/elemento selecionado por magia modal/elemental (ex.: arma-elemental -> Ígneo). */
+  activeSpellModes?: Record<string, string>;
+  /** Ferramenta/instrumento/kit de jogo escolhido para o antecedente (28 antecedentes com escolha). */
+  backgroundToolChoice?: string;
+  /** Idiomas extras escolhidos em antecedentes legado/homebrew (SCAG/D&DU). */
+  backgroundExtraLanguages?: string[];
+  /** Toggle de empunhadura em 2 mãos para armas Versáteis (weaponId -> true). */
+  versatileTwoHanded?: Record<string, boolean>;
+  /** IDs de formas conhecidas de Forma Selvagem (Druida 2024). */
+  knownWildShapeIds?: string[];
+  /** Companheiro ativo selecionado na ficha (ex.: defensor-de-aco, fera-primal-terra). */
+  activeCompanionId?: string;
+  /** Sub-escolhas de projetos de Replicar Item Mágico (nome curinga / resistência). */
+  artificeItemDetails?: Record<string, { customName?: string; damageType?: string }>;
 
   // Estado vivo da ficha
   currentHp: number;
@@ -623,6 +649,8 @@ export interface ComputedCharacter {
   }[];
   armorClass: number;
   armorClassFormula: string;
+  armorClassAlternatives?: { ac: number; formula: string }[];
+  unarmoredAcWinner?: string;
   armorStrengthPenaltyFeet: number;
   armorStealthDisadvantage: boolean;
   armorProficiencyMissing: boolean;

@@ -23,6 +23,17 @@ import {
   getAutoGrantedClassAndSubclassSpells,
 } from '../../rules/autoSpells';
 import {
+  SPELL_MODAL_OPTIONS,
+  getScalableSummonStats,
+  getSpellMaterialInfo,
+  getWizardGrimoireCopyCost,
+} from '../../rules/spellMeta';
+import {
+  getAvailableCompanions,
+  getEligibleWildShapeCreatures,
+  getWildShapeRules,
+} from '../../rules/companions';
+import {
   getSpellSourceQuotas,
   resolveSpellSourceSelections,
 } from '../../rules/spellSources';
@@ -82,6 +93,7 @@ export function SheetSpellsTab({
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
   const [showAllMetamagic, setShowAllMetamagic] = useState(false);
   const [showAllInvocations, setShowAllInvocations] = useState(false);
+  const [grimoirePickId, setGrimoirePickId] = useState('');
   const [expandedSpellIds, setExpandedSpellIds] = useState<Record<string, boolean>>({});
   const toggleSpellExpanded = (key: string) =>
     setExpandedSpellIds((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -691,6 +703,45 @@ export function SheetSpellsTab({
                               Ritual
                             </span>
                           )}
+                          {(() => {
+                            const mat = getSpellMaterialInfo(sp);
+                            if (!mat.hasCost && !mat.consumed) return null;
+                            const canPay = Boolean(mat.costGp && character.coins.gp >= mat.costGp);
+                            return (
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  title={sp.components.m}
+                                  className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#7F1D1D]/10 text-[#7F1D1D] dark:bg-[#EF4444]/15 dark:text-[#FCA5A5]"
+                                >
+                                  {mat.rawCost ?? 'M'}
+                                  {mat.consumed ? ' · consome' : ''}
+                                </span>
+                                {mat.costGp && (
+                                  <button
+                                    type="button"
+                                    disabled={!canPay}
+                                    title={
+                                      canPay
+                                        ? `Abater ${mat.costGp} PO do inventário`
+                                        : `Ouro insuficiente (${character.coins.gp} PO)`
+                                    }
+                                    onClick={() =>
+                                      onUpdateCharacter((p) => ({
+                                        ...p,
+                                        coins: {
+                                          ...p.coins,
+                                          gp: Math.max(0, p.coins.gp - mat.costGp!),
+                                        },
+                                      }))
+                                    }
+                                    className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#7F1D1D]/40 text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D] hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                                  >
+                                    −{mat.costGp} PO
+                                  </button>
+                                )}
+                              </span>
+                            );
+                          })()}
                         </div>
                         {sp.concentration && (
                           <button
@@ -717,6 +768,45 @@ export function SheetSpellsTab({
                         {sp.castingTime} · Alcance: {sp.range}
                         {comps ? ` · ${comps}` : ''} · {sp.duration}
                       </p>
+                      {SPELL_MODAL_OPTIONS[sp.id] && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {SPELL_MODAL_OPTIONS[sp.id].map((opt) => {
+                            const active = character.activeSpellModes?.[sp.id] === opt.id;
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    activeSpellModes: {
+                                      ...(p.activeSpellModes ?? {}),
+                                      [sp.id]: opt.id,
+                                    },
+                                  }))
+                                }
+                                className={`px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                                  active
+                                    ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                                    : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {(() => {
+                        const sum = getScalableSummonStats(sp.id, sp.name, sp.level);
+                        if (!sum) return null;
+                        return (
+                          <p className="text-[10px] font-mono px-2 py-1 rounded bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] text-[#57534E] dark:text-[#CBD5E1]">
+                            Invocação (círculo {sum.baseSlot}): CA {sum.ac} · PV {sum.hp} · {sum.attacks} atq. · {sum.damageDice}+{sum.damageBonus} — {sum.summary}
+                          </p>
+                        );
+                      })()}
                       {renderSpellCardBody(sp, `prep-${sp.id}`)}
                     </div>
                   );
@@ -883,6 +973,220 @@ export function SheetSpellsTab({
             <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
               {activeMeta.note}
             </p>
+          </div>
+        );
+      })()}
+
+      {/* Forma Selvagem (Druida Nv. 2+) */}
+      {(() => {
+        const ws = getWildShapeRules(character);
+        if (!ws.eligible) return null;
+        const eligible = getEligibleWildShapeCreatures(character);
+        const known = character.knownWildShapeIds ?? [];
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Forma Selvagem ({known.length}/{ws.knownFormsMax} formas conhecidas)
+              </span>
+              <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                ND máx: {ws.maxCr} {ws.canFly ? '· Voo liberado' : '· Sem voo (Nv. 8)'}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+              {eligible.map((cr) => {
+                const selected = known.includes(cr.id);
+                return (
+                  <button
+                    key={cr.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      onUpdateCharacter((p) => {
+                        const prev = p.knownWildShapeIds ?? [];
+                        const next = prev.includes(cr.id)
+                          ? prev.filter((id) => id !== cr.id)
+                          : prev.length < ws.knownFormsMax
+                            ? [...prev, cr.id]
+                            : prev;
+                        return { ...p, knownWildShapeIds: next };
+                      })
+                    }
+                    className={`px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${
+                      selected
+                        ? 'border-[#166534] bg-[#166534] text-white'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                    }`}
+                  >
+                    {cr.name} (ND {cr.cr})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Companheiros ativos (Defensor de Aço, Fera Primal, Vestígio, Montaria) */}
+      {(() => {
+        const comps = getAvailableCompanions(
+          character,
+          computed.proficiencyBonus,
+          computed.abilityModifiers
+        );
+        if (comps.length === 0) return null;
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">Companheiros & Montarias</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {comps.map((c) => (
+                <div
+                  key={c.id}
+                  className="p-2 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22] space-y-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">{c.name}</span>
+                    <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                      CA {c.ac} · PV {c.hp}
+                    </span>
+                  </div>
+                  <p className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                    {c.speed} · Atq {formatModifier(c.attackBonus)} · {c.damageNote}
+                  </p>
+                  <p className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">{c.summary}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Grimório do Mago (acervo × preparadas + adição/remoção e custo de cópia) */}
+      {getEffectiveClassEntries(character).some((e) => e.classId === 'mago') && (() => {
+        const grimoireIds = character.grimoireSpellIds ?? character.preparedSpellIds;
+        const grimoireSpells = grimoireIds
+          .map((id) => catalog.find((s) => s.id === id))
+          .filter((s): s is Spell => Boolean(s))
+          .filter((s) => s.level >= 1)
+          .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'));
+        const addableWizardSpells = catalog
+          .filter((s) => s.level >= 1 && s.classIds.includes('mago') && !grimoireIds.includes(s.id))
+          .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pt-BR'));
+        const addSpellToGrimoire = (spellId: string, payCost: boolean) => {
+          const sp = catalog.find((s) => s.id === spellId);
+          if (!sp) return;
+          const cost = getWizardGrimoireCopyCost(sp.level);
+          onUpdateCharacter((p) => {
+            if (payCost && p.coins.gp < cost.goldGp) return p;
+            const current = p.grimoireSpellIds ?? p.preparedSpellIds;
+            if (current.includes(spellId)) return p;
+            return {
+              ...p,
+              grimoireSpellIds: [...current, spellId],
+              coins: payCost
+                ? { ...p.coins, gp: Math.max(0, p.coins.gp - cost.goldGp) }
+                : p.coins,
+            };
+          });
+        };
+        const removeFromGrimoire = (spellId: string) => {
+          onUpdateCharacter((p) => {
+            const current = p.grimoireSpellIds ?? p.preparedSpellIds;
+            return {
+              ...p,
+              grimoireSpellIds: current.filter((id) => id !== spellId),
+            };
+          });
+        };
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Grimório do Mago ({grimoireSpells.length} magias)
+              </span>
+              <span className="font-mono text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                Cópia: 50 PO / 2 h por círculo · Ouro: {character.coins.gp} PO
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {grimoireSpells.map((sp) => {
+                const cost = getWizardGrimoireCopyCost(sp.level);
+                const isPrep = character.preparedSpellIds.includes(sp.id);
+                return (
+                  <span
+                    key={sp.id}
+                    title={`Custo de cópia: ${cost.goldGp} PO · ${cost.hours} h${isPrep ? ' · Preparada' : ''}`}
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-mono ${
+                      isPrep
+                        ? 'border-[#1D4ED8]/40 bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#93C5FD]'
+                        : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                    }`}
+                  >
+                    <span>
+                      {sp.name} ({sp.level}º)
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Remover ${sp.name} do Grimório`}
+                      title="Remover do Grimório"
+                      onClick={() => removeFromGrimoire(sp.id)}
+                      className="opacity-60 hover:opacity-100 hover:text-[#DC2626] cursor-pointer ml-0.5"
+                    >
+                      ×
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+            {addableWizardSpells.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E5E2DA] dark:border-[#262D3B]">
+                <select
+                  value={grimoirePickId}
+                  onChange={(e) => setGrimoirePickId(e.target.value)}
+                  className="flex-1 min-w-[180px] px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[11px] text-[#1C1917] dark:text-[#F1F5F9]"
+                >
+                  <option value="">— Selecionar magia de Mago —</option>
+                  {addableWizardSpells.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.level}º · {s.name} ({getWizardGrimoireCopyCost(s.level).goldGp} PO)
+                    </option>
+                  ))}
+                </select>
+                {(() => {
+                  const picked = addableWizardSpells.find((s) => s.id === grimoirePickId);
+                  const cost = picked ? getWizardGrimoireCopyCost(picked.level) : null;
+                  const canPay = Boolean(cost && character.coins.gp >= cost.goldGp);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!picked}
+                        onClick={() => {
+                          if (!picked) return;
+                          addSpellToGrimoire(picked.id, false);
+                          setGrimoirePickId('');
+                        }}
+                        className="px-2.5 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] text-[11px] font-semibold text-[#1C1917] dark:text-[#F1F5F9] hover:border-[#1D4ED8] disabled:opacity-40 cursor-pointer"
+                      >
+                        + Grátis
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!picked || !canPay}
+                        onClick={() => {
+                          if (!picked) return;
+                          addSpellToGrimoire(picked.id, true);
+                          setGrimoirePickId('');
+                        }}
+                        className="px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
+                      >
+                        Copiar{cost ? ` (−${cost.goldGp} PO)` : ''}
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
           </div>
         );
       })()}

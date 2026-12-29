@@ -53,14 +53,27 @@ export function getLanguageRequirements(character: Character): LanguageRequireme
 
   const spEffects = getSpeciesMechanicalEffects(character);
   const clsEffects = getClassChoiceMechanicalEffects(character);
-  for (const lang of [...spEffects.extraLanguages, ...clsEffects.extraLanguages]) {
+  const featIds = new Set((character.featSelections ?? []).filter((s) => !s.isAsi).map((s) => s.featId));
+  const bg = COMPENDIUM.backgrounds.find((b) => b.id === character.backgroundId);
+  const bgExtraLangs = bg?.extraLanguageChoiceCount ?? 0;
+  if (bgExtraLangs > 0) {
+    classBonusNotes.push(`Antecedente (${bg?.name}): +${bgExtraLangs} idiomas extras`);
+  }
+  const featAutoLangs: string[] = [];
+  if (featIds.has('xge-teleporte-feerico')) featAutoLangs.push('Silvestre');
+  if (featIds.has('fr25-iniciado-culto-dragao')) featAutoLangs.push('Dracônico');
+  if (featIds.has('efa-marca-escrita') || featIds.has('efa-marca-maior-escrita')) featAutoLangs.push('Gnômico');
+  if (featIds.has('xge-prodigio')) {
+    for (const l of character.featureChoices?.['talento_prodigio_idioma'] ?? []) featAutoLangs.push(l);
+  }
+  for (const lang of [...spEffects.extraLanguages, ...clsEffects.extraLanguages, ...featAutoLangs]) {
     if (lang && !autoGranted.includes(lang)) {
       autoGranted.push(lang);
     }
   }
 
   const autoSet = new Set(autoGranted);
-  const extraChoices = 2 + (hasRogue ? 1 : 0) + (hasRangerLv2 ? 2 : 0);
+  const extraChoices = 2 + (hasRogue ? 1 : 0) + (hasRangerLv2 ? 2 : 0) + bgExtraLangs;
   const chosenExtra = (character.languages ?? []).filter((lang) => !autoSet.has(lang));
   const missingChoices = Math.max(0, extraChoices - chosenExtra.length);
 

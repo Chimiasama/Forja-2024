@@ -31,6 +31,8 @@ import {
   getClassChoiceMechanicalEffects,
 } from './classChoices';
 import { getSpeciesMechanicalEffects } from './speciesEffects';
+import { getActiveArtificerItemEffects, getFeatMechanicalEffects } from './featEffects';
+import { getBackgroundDuplicateSkills, getResolvedBackgroundTools } from './backgroundChoices';
 import {
   MULTICLASS_PROFICIENCIES,
   checkMulticlassPrereq,
@@ -263,6 +265,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
       featBonus[sel.chosenAbility] += feat.abilityBonusAmount;
     }
   }
+  const featEffects = getFeatMechanicalEffects(character, activeFeats);
+  const artEffects = getActiveArtificerItemEffects(character);
 
   // Atributos finais e modificadores
   const abilities: Record<AbilityKey, number> = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
@@ -306,7 +310,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
     const proficient = saveProfs.has(key);
     savingThrows[key] = {
       proficient,
-      modifier: abilityModifiers[key] + (proficient ? pb : 0) - exhaustionPenalty,
+      modifier: abilityModifiers[key] + (proficient ? pb : 0) + artEffects.saveBonus - exhaustionPenalty,
     };
   });
 
@@ -349,11 +353,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
     const mcProf = MULTICLASS_PROFICIENCIES[sec.cls.id];
     mcProf?.tools.forEach((t) => addToolSource(t, `Multiclasse (${sec.cls.name})`));
   }
-  if (background?.toolProficiency) {
-    addToolSource(background.toolProficiency, `Antecedente (${background.name})`);
+  if (background) {
+    getResolvedBackgroundTools(character).forEach((t) =>
+      addToolSource(t, `Antecedente (${background.name})`)
+    );
   }
   classEffects.extraTools.forEach(({ tool, source }) => addToolSource(tool, source));
   speciesEffects.extraTools.forEach(({ tool, source }) => addToolSource(tool, source));
+  featEffects.extraTools.forEach((tool) => addToolSource(tool, 'Talento'));
 
   const expertiseSet = new Set<SkillKey>();
   const expertiseSources: Partial<Record<SkillKey, string[]>> = {};
@@ -518,6 +525,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
   // Classe de Armadura (CA) — inclui Defesas sem Armadura oficiais D&D 2024
   let armorClass = 10 + abilityModifiers.dex;
   let armorClassFormula = `10 + DES (${formatModifier(abilityModifiers.dex)})`;
+  let armorClassAlternatives: { ac: number; formula: string }[] | undefined;
+  let unarmoredAcWinner: string | undefined;
 
   if (armor) {
     const effectiveDexCap =
@@ -569,7 +578,11 @@ export function computeCharacter(character: Character): ComputedCharacter {
         formula: `${classEffects.extraUnarmoredAcFormula.label}: 10 + DES (${formatModifier(abilityModifiers.dex)}) + ${ABILITY_LABELS[ab].short} (${formatModifier(abilityModifiers[ab])})`,
       });
     }
-    for (const nat of [...classEffects.extraNaturalAcFormulas, ...speciesEffects.extraNaturalAcFormulas]) {
+    for (const nat of [
+      ...classEffects.extraNaturalAcFormulas,
+      ...speciesEffects.extraNaturalAcFormulas,
+      ...featEffects.extraNaturalAcFormulas,
+    ]) {
       candidates.push({
         ac: nat.base + abilityModifiers.dex,
         formula: `${nat.label}: ${nat.base} + DES (${formatModifier(abilityModifiers.dex)})`,
@@ -578,6 +591,10 @@ export function computeCharacter(character: Character): ComputedCharacter {
     const best = candidates.reduce((a, b) => (b.ac > a.ac ? b : a));
     armorClass = best.ac;
     armorClassFormula = best.formula;
+    if (candidates.length > 1) {
+      armorClassAlternatives = candidates.filter((c) => c !== best);
+      unarmoredAcWinner = best.formula;
+    }
   }
   if (character.hasShield && !shieldProficiencyMissing) {
     armorClass += 2;
@@ -588,7 +605,12 @@ export function computeCharacter(character: Character): ComputedCharacter {
     armorClass += defenseBonus;
     armorClassFormula += ` + Defesa (+${defenseBonus})`;
   }
-  for (const b of [...classEffects.extraAcBonuses, ...speciesEffects.extraAcBonuses]) {
+  for (const b of [
+    ...classEffects.extraAcBonuses,
+    ...speciesEffects.extraAcBonuses,
+    ...featEffects.extraAcBonuses,
+    ...artEffects.acBonuses,
+  ]) {
     if (b.value !== 0) {
       armorClass += b.value;
       armorClassFormula += ` + ${b.label} (${formatModifier(b.value)})`;
@@ -809,9 +831,11 @@ export function computeCharacter(character: Character): ComputedCharacter {
   const darkvisionFeet = Math.max(
     lineage?.overrideDarkvisionFeet ?? species?.darkvision ?? 0,
     classEffects.bonusDarkvisionFeet,
-    speciesEffects.bonusDarkvisionFeet
+    speciesEffects.bonusDarkvisionFeet,
+    featEffects.bonusDarkvisionFeet
   );
-  let classSpeedBonusFeet = classEffects.bonusSpeedFeet + speciesEffects.bonusSpeedFeet;
+  let classSpeedBonusFeet =
+    classEffects.bonusSpeedFeet + speciesEffects.bonusSpeedFeet + featEffects.bonusSpeedFeet;
   const isHeavyArmor = armor?.category === 'Pesada';
   const barbLvl = classLevelOf('barbaro');
   const monkLvl = classLevelOf('monge');
@@ -829,9 +853,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
   if (rangerLvl >= 6 && !isHeavyArmor) {
     classSpeedBonusFeet += 10;
   }
-  // Talentos e traços que aumentam deslocamento
-  if (activeFeats.some((f) => f.id === 'velocista')) classSpeedBonusFeet += 10;
-  if (activeFeats.some((f) => f.id === 'dadiva-da-velocidade')) classSpeedBonusFeet += 30;
+  // Talentos e traços que aumentam deslocamento (velocista e dadiva-da-velocidade já somados em featEffects)
   if (species?.id === 'golias' && character.activeToggles?.['forma-grande']) classSpeedBonusFeet += 10;
   const manualSpeedAdj = sumManualAdjustments(character, 'speedFeet').total;
   const speedFeet = Math.max(
@@ -856,12 +878,13 @@ export function computeCharacter(character: Character): ComputedCharacter {
   }));
 
   // Maestria de Armas (D&D 2024) — soma a maior maestria disponível entre as classes
-  const maxWeaponMasteries = resolvedEntries.reduce((maxM, e) => {
-    const row = e.cls.progression
-      .filter((r) => r.level <= e.level)
-      .sort((a, b) => b.level - a.level)[0];
-    return Math.max(maxM, row?.weaponMasteries ?? 0);
-  }, 0);
+  const maxWeaponMasteries =
+    resolvedEntries.reduce((maxM, e) => {
+      const row = e.cls.progression
+        .filter((r) => r.level <= e.level)
+        .sort((a, b) => b.level - a.level)[0];
+      return Math.max(maxM, row?.weaponMasteries ?? 0);
+    }, 0) + featEffects.extraWeaponMasteries;
 
   // Conjuração (suporta Multiclasse com espaços combinados + Magia de Pacto separada + subclasses 1/3)
   const thirdCasterEntries = resolvedEntries
@@ -1054,7 +1077,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
       const fightingStyleTags: string[] = [];
       const archeryBonus = hasArchery && weapon.ranged ? 2 : 0;
       if (archeryBonus > 0) fightingStyleTags.push('Arquearia (+2 ataque)');
-      const attackBonus = abilityModifiers[abilityUsed] + (isProficient ? pb : 0) + archeryBonus - exhaustionPenalty;
+      const artWeaponBonus = artEffects.weaponBonus;
+      if (artWeaponBonus > 0) fightingStyleTags.push(`Replicar (+${artWeaponBonus})`);
+      const attackBonus =
+        abilityModifiers[abilityUsed] +
+        (isProficient ? pb : 0) +
+        archeryBonus +
+        artWeaponBonus -
+        exhaustionPenalty;
       const isTwoHanded = weapon.properties.includes('Duas Mãos');
       const appliesDueling =
         duelingBonus > 0 && !weapon.ranged && !isTwoHanded && !isDualWielding;
@@ -1075,7 +1105,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
         baseAbilityDmg +
         (appliesDueling ? duelingBonus : 0) +
         (appliesThrown ? 2 : 0) +
-        rageBonusApplied;
+        rageBonusApplied +
+        artWeaponBonus;
       const isMastered = masterySet.has(weapon.id);
       // Cap. 6 p. 214: Arma Pesada corpo a corpo requer FOR 13; à distância requer DES 13
       const isHeavy = weapon.properties.some((p) => p.toLowerCase().includes('pesada'));
@@ -1196,11 +1227,16 @@ export function computeCharacter(character: Character): ComputedCharacter {
           : []),
       ];
 
+      const versatileProp = weapon.properties.find((p) => p.toLowerCase().startsWith('versátil'));
+      const versatileMatch = versatileProp?.match(/\((\d+d\d+)\)/i);
+      const isVersatileTwoHanded = Boolean(versatileMatch && character.versatileTwoHanded?.[weapon.id]);
+      const effectiveDamageDice = isVersatileTwoHanded && versatileMatch ? versatileMatch[1] : weapon.damageDice;
+
       return {
         weapon,
         abilityUsed,
         attackBonus,
-        damageDice: weapon.damageDice,
+        damageDice: effectiveDamageDice,
         damageBonus,
         damageType: weapon.damageType,
         isProficient,
@@ -1332,7 +1368,42 @@ export function computeCharacter(character: Character): ComputedCharacter {
       message: 'Bárbaro vestindo armadura: Defesa sem Armadura (10 + DES + CON) não é aplicada.',
     });
   }
-  const resolvedClassList = resolvedEntries.map((e) => ({ cls: e.cls, level: e.level }));
+  if (armorStrengthPenaltyFeet > 0 && armor) {
+    issues.push({
+      id: 'ca-armor-str',
+      step: 8,
+      severity: 'aviso',
+      message: `${armor.name} exige FOR ${armor.minStrength}: deslocamento reduzido em −3 m.`,
+    });
+  }
+  const seenFightingStyles = new Set<string>();
+  for (const f of activeFeats) {
+    if (f.category === 'Estilo de Luta') {
+      if (seenFightingStyles.has(f.id)) {
+        issues.push({
+          id: `fs-dup-${f.id}`,
+          step: 6,
+          severity: 'aviso',
+          message: `Estilo de Luta duplicado: ${f.name} foi escolhido mais de uma vez (não acumula).`,
+        });
+      }
+      seenFightingStyles.add(f.id);
+    }
+  }
+  const bgDupSkills = getBackgroundDuplicateSkills(character);
+  if (bgDupSkills.length > 0 && background) {
+    issues.push({
+      id: 'bg-dup-skill',
+      step: 7,
+      severity: 'aviso',
+      message: `Perícia duplicada entre ${background.name} e classe/espécie (${bgDupSkills.join(', ')}): pela regra 2024, escolha outra perícia.`,
+    });
+  }
+  const resolvedClassList = resolvedEntries.map((e) => ({
+    cls: e.cls,
+    level: e.level,
+    subclassId: e.subclass?.id,
+  }));
   for (const slot of requiredFeatSlots) {
     const sel = character.featSelections.find((f) => f.slotId === slot.slotId);
     if (!sel || (!sel.featId && !sel.isAsi)) {
@@ -1460,6 +1531,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
     classLevels,
     armorClass,
     armorClassFormula,
+    armorClassAlternatives,
+    unarmoredAcWinner,
     armorStrengthPenaltyFeet,
     armorStealthDisadvantage,
     armorProficiencyMissing,
@@ -1471,7 +1544,14 @@ export function computeCharacter(character: Character): ComputedCharacter {
     speedMeters: feetToMeters(speedFeet),
     darkvisionFeet,
     resistances: (() => {
-      const merged = Array.from(new Set([...speciesEffects.resistances, ...classEffects.resistances]));
+      const merged = Array.from(
+        new Set([
+          ...speciesEffects.resistances,
+          ...classEffects.resistances,
+          ...featEffects.resistances,
+          ...artEffects.resistances,
+        ])
+      );
       return merged.length > 0 ? merged : undefined;
     })(),
     exhaustionPenalty,

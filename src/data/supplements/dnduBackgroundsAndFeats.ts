@@ -15,8 +15,9 @@ export const DNDU_BACKGROUNDS: Background[] = [
     allowedAbilities: ['dex', 'wis', 'con'],
     originFeatId: 'alerta',
     skillProficiencies: ['perception', 'stealth'],
-    toolProficiency:
-      'Um kit de jogos conhecido apenas na sua vila e ferramentas de navegador ou kit de herbalismo',
+    toolProficiency: 'Kit de Jogos (local) e Navegador ou Herbalismo',
+    toolChoiceType: 'navigator_or_herbalism',
+    extraFixedTools: ['Kit de Jogos'],
     startingEquipment: [
       'Cantil',
       'Caixa de fogo (tinderbox)',
@@ -39,8 +40,16 @@ export const DNDU_BACKGROUNDS: Background[] = [
     allowedAbilities: ['int', 'wis', 'cha'],
     originFeatId: 'habilidoso',
     skillProficiencies: ['arcana', 'survival'],
-    toolProficiency:
-      'Dois idiomas à sua escolha entre Abissal, Celestial, Língua das Profundezas, Infernal, Primordial ou Silvestre',
+    toolProficiency: 'Nenhuma ferramenta',
+    extraLanguageChoiceCount: 2,
+    extraLanguageOptions: [
+      'Abissal',
+      'Celestial',
+      'Língua das Profundezas',
+      'Infernal',
+      'Primordial',
+      'Silvestre',
+    ],
     startingEquipment: [
       'Saco de dormir',
       'Cantil',

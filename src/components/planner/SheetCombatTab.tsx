@@ -31,6 +31,7 @@ import {
   GOLPE_ASTUTO_OPCOES,
   GOLPE_BRUTAL_OPCOES,
 } from '../../data/classChoices';
+import { ALL_DAMAGE_TYPE_OPTIONS, ARTIFICER_WILDCARD_IDS } from '../../rules/featEffects';
 
 export interface SheetCombatTabProps {
   character: Character;
@@ -97,6 +98,29 @@ export function SheetCombatTab({
 
   return (
     <div className="space-y-6">
+      {/* Transparência de CA sem Armadura concorrente (multiclasse / talentos / espécies) */}
+      {computed.armorClassAlternatives && computed.armorClassAlternatives.length > 0 && (
+        <div className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] text-[11px] space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              CA sem Armadura — Fórmula ativa (não acumulativa)
+            </span>
+            <span className="font-mono font-bold text-[#7F1D1D] dark:text-[#FCA5A5]">
+              CA {computed.armorClass}
+            </span>
+          </div>
+          <p className="text-[#15803D] dark:text-[#4ADE80] font-medium">
+            Vencedora: {computed.unarmoredAcWinner ?? computed.armorClassFormula}
+          </p>
+          <p className="text-[#57534E] dark:text-[#94A3B8]">
+            Descartadas:{' '}
+            {computed.armorClassAlternatives
+              .map((alt) => `${alt.formula} (= ${alt.ac})`)
+              .join(' · ')}
+          </p>
+        </div>
+      )}
+
       {/* Ajuste rápido de PV + Exaustão + Morte */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="p-4 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-3">
@@ -580,6 +604,28 @@ export function SheetCombatTab({
                           {atk.loadoutRole === 'secondary' ? 'Ação Bônus' : 'Principal'}
                         </span>
                       )}
+                      {atk.weapon.properties.some((p) => p.toLowerCase().startsWith('versátil')) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateCharacter((p) => ({
+                              ...p,
+                              versatileTwoHanded: {
+                                ...(p.versatileTwoHanded ?? {}),
+                                [atk.weapon.id]: !p.versatileTwoHanded?.[atk.weapon.id],
+                              },
+                            }))
+                          }
+                          className={`px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold cursor-pointer ${
+                            character.versatileTwoHanded?.[atk.weapon.id]
+                              ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white'
+                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                          }`}
+                          title="Alternar empunhadura Versátil (1 mão × 2 mãos)"
+                        >
+                          {character.versatileTwoHanded?.[atk.weapon.id] ? '2M' : '1M'}
+                        </button>
+                      )}
                     </div>
                     <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
                       {atk.damageType}
@@ -599,6 +645,78 @@ export function SheetCombatTab({
                         ))}
                       </div>
                     )}
+                    {character.versatileTwoHanded?.[atk.weapon.id] && character.hasShield && (
+                      <p className="text-[10px] font-medium text-[#B45309] dark:text-[#FCD34D] mt-1">
+                        Empunhadura em 2 mãos incompatível com Escudo equipado (+2 CA).
+                      </p>
+                    )}
+                    {(() => {
+                      const ammoProp = atk.weapon.properties.find((p) =>
+                        p.toLowerCase().includes('munição')
+                      );
+                      if (!ammoProp) return null;
+                      const matchAmmo = (name: string) => {
+                        const n = name.toLowerCase();
+                        const wName = atk.weapon.name.toLowerCase();
+                        if (wName.includes('arco')) return n.includes('flecha');
+                        if (wName.includes('besta')) return n.includes('virote');
+                        if (wName.includes('funda')) return n.includes('pedra') || n.includes('bala');
+                        if (wName.includes('zarabatana')) return n.includes('dardo') || n.includes('agulha');
+                        if (wName.includes('pistola') || wName.includes('mosquete')) return n.includes('bala');
+                        return n.includes('flecha') || n.includes('virote') || n.includes('bala');
+                      };
+                      const ammoItem = character.inventoryItems.find((it) => matchAmmo(it.name));
+                      if (!ammoItem) {
+                        return (
+                          <p className="text-[10px] text-[#78716C] dark:text-[#94A3B8] mt-1">
+                            Munição não encontrada no inventário.
+                          </p>
+                        );
+                      }
+                      const adjustAmmo = (delta: number) => {
+                        onUpdateCharacter((p) => ({
+                          ...p,
+                          inventoryItems: p.inventoryItems.map((it) =>
+                            it.id === ammoItem.id
+                              ? { ...it, quantity: Math.max(0, it.quantity + delta) }
+                              : it
+                          ),
+                        }));
+                      };
+                      return (
+                        <div className="inline-flex items-center gap-1.5 mt-1 text-[10px] font-mono">
+                          <span className="text-[#57534E] dark:text-[#94A3B8]">
+                            {ammoItem.name}:
+                          </span>
+                          <button
+                            type="button"
+                            disabled={ammoItem.quantity <= 0}
+                            onClick={() => adjustAmmo(-1)}
+                            className="px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:border-[#7F1D1D] disabled:opacity-35 cursor-pointer"
+                            title="Gastar 1 munição"
+                          >
+                            −1
+                          </button>
+                          <strong
+                            className={
+                              ammoItem.quantity === 0
+                                ? 'text-[#DC2626] dark:text-[#F87171]'
+                                : 'text-[#1C1917] dark:text-[#F1F5F9]'
+                            }
+                          >
+                            {ammoItem.quantity}
+                          </strong>
+                          <button
+                            type="button"
+                            onClick={() => adjustAmmo(1)}
+                            className="px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] hover:border-[#15803D] cursor-pointer"
+                            title="Recuperar 1 munição"
+                          >
+                            +1
+                          </button>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
@@ -1149,10 +1267,30 @@ export function SheetCombatTab({
                   {bpIds.map((id) => {
                     const item = resolveArtItem(id);
                     const isActive = actIds.includes(id);
+                    const detail = character.artificeItemDetails?.[id];
+                    const isWildcard = ARTIFICER_WILDCARD_IDS.has(id);
+                    const isResistanceArmor = id === 'armadura-resistencia';
+                    const toggleActive = () => {
+                      onUpdateCharacter((p) => {
+                        const cur = p.featureChoices?.['artifice_itens_ativos'] ?? [];
+                        const next = cur.includes(id)
+                          ? cur.filter((x) => x !== id)
+                          : cur.length < maxAct
+                            ? [...cur, id]
+                            : cur;
+                        return {
+                          ...p,
+                          featureChoices: {
+                            ...p.featureChoices,
+                            artifice_itens_ativos: next,
+                          },
+                        };
+                      });
+                    };
                     return (
                       <div
                         key={id}
-                        className={`p-2 rounded-lg border ${
+                        className={`p-2.5 rounded-lg border space-y-1.5 ${
                           isActive
                             ? 'bg-[#FBF3F3] dark:bg-[#24181A] border-[#D4A4A4] dark:border-[#7F1D1D]'
                             : 'bg-[#FAF9F6] dark:bg-[#12161D] border-[#E5E2DA] dark:border-[#262D3B]'
@@ -1160,16 +1298,65 @@ export function SheetCombatTab({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <strong className="text-[#1C1917] dark:text-[#F1F5F9]">
-                            {item?.name ?? id}
+                            {detail?.customName ? `${detail.customName} (${item?.name ?? id})` : item?.name ?? id}
                           </strong>
-                          {isActive && (
-                            <span className="text-[10px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5]">
-                              ativo
-                            </span>
-                          )}
+                          <button
+                            type="button"
+                            disabled={!isActive && actIds.length >= maxAct}
+                            onClick={toggleActive}
+                            className={`px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer disabled:opacity-40 ${
+                              isActive
+                                ? 'border-[#7F1D1D] bg-[#7F1D1D] text-white'
+                                : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                            }`}
+                          >
+                            {isActive ? 'Ativo' : 'Ativar'}
+                          </button>
                         </div>
                         {item && (
-                          <p className="text-[#57534E] dark:text-[#94A3B8] mt-0.5">{item.summary}</p>
+                          <p className="text-[#57534E] dark:text-[#94A3B8]">{item.summary}</p>
+                        )}
+                        {isWildcard && (
+                          <input
+                            type="text"
+                            value={detail?.customName ?? ''}
+                            placeholder="Nome do item mágico escolhido..."
+                            onChange={(e) =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                artificeItemDetails: {
+                                  ...(p.artificeItemDetails ?? {}),
+                                  [id]: { ...(p.artificeItemDetails?.[id] ?? {}), customName: e.target.value },
+                                },
+                              }))
+                            }
+                            className="w-full px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[10px] text-[#1C1917] dark:text-[#F1F5F9]"
+                          />
+                        )}
+                        {isResistanceArmor && (
+                          <select
+                            value={detail?.damageType ?? ''}
+                            onChange={(e) =>
+                              onUpdateCharacter((p) => ({
+                                ...p,
+                                artificeItemDetails: {
+                                  ...(p.artificeItemDetails ?? {}),
+                                  [id]: {
+                                    ...(p.artificeItemDetails?.[id] ?? {}),
+                                    damageType: e.target.value || undefined,
+                                  },
+                                },
+                              }))
+                            }
+                            className="w-full px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[10px] text-[#1C1917] dark:text-[#F1F5F9]"
+                          >
+                            <option value="">— Escolher resistência elemental —</option>
+                            {ALL_DAMAGE_TYPE_OPTIONS.map((dt) => (
+                              <option key={dt.id} value={dt.id}>
+                                {dt.label}
+                              </option>
+                            ))}
+                          </select>
                         )}
                       </div>
                     );

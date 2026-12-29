@@ -24,6 +24,7 @@ import {
   applyBackgroundStartingEquipment,
   applyClassStartingEquipment,
 } from '../../rules/startingEquipment';
+import { getBackgroundToolChoiceSpec } from '../../rules/backgroundChoices';
 import { TrinketPickerModal } from '../TrinketPickerModal';
 
 interface WizardEquipmentStepProps {
@@ -182,6 +183,35 @@ export function WizardEquipmentStep({
               );
             })}
           </div>
+          {character.backgroundEquipmentOption === 'A' && (() => {
+            const toolSpec = getBackgroundToolChoiceSpec(background);
+            if (!toolSpec) return null;
+            return (
+              <label className="block space-y-1 p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B]">
+                <span className="text-[11px] font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                  Item concreto da Opção A ({toolSpec.label})
+                </span>
+                <select
+                  value={character.backgroundToolChoice ?? ''}
+                  onChange={(e) => {
+                    const nextTool = e.target.value || undefined;
+                    onUpdateCharacter((p) => {
+                      const updated = { ...p, backgroundToolChoice: nextTool };
+                      return applyBackgroundStartingEquipment(updated, background, 'A', cls);
+                    });
+                  }}
+                  className="w-full sm:max-w-sm px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs text-[#1C1917] dark:text-[#F1F5F9]"
+                >
+                  <option value="">— Manter entrada genérica ({toolSpec.label}) —</option>
+                  {toolSpec.options.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })()}
         </div>
       )}
 

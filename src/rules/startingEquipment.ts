@@ -222,10 +222,26 @@ export function applyBackgroundStartingEquipment(
   cls?: CharacterClass
 ): Character {
   const keptItems = character.inventoryItems.filter((it) => !it.id.startsWith('bg-eq-'));
+  const replaceGenericTool = (raw: string): string => {
+    const picked = character.backgroundToolChoice?.trim();
+    if (!picked) return raw;
+    const norm = normalize(raw);
+    if (
+      norm.startsWith('ferramenta de artesao') ||
+      norm.startsWith('ferramentas de artesao') ||
+      norm.startsWith('instrumento musical') ||
+      norm.startsWith('kit de jogos') ||
+      norm.startsWith('kit de jogo') ||
+      norm.startsWith('conjunto de jogos')
+    ) {
+      return picked;
+    }
+    return raw;
+  };
   const resolved =
     mode === 'A'
       ? background.startingEquipment.map((raw, idx) =>
-          resolveStartingInventoryItem(raw, `bg-eq-${background.id}-${idx}`)
+          resolveStartingInventoryItem(replaceGenericTool(raw), `bg-eq-${background.id}-${idx}`)
         )
       : [];
 

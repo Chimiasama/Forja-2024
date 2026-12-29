@@ -1,6 +1,7 @@
 import { Character, Spell } from '../types/dnd2024';
 import { FEITICEIRO_SUBCLASS_SPELLS } from '../data/sorcerer';
 import { getEffectiveClassEntries } from './multiclass';
+import { FEAT_AUTO_SPELLS } from './featEffects';
 
 export interface AutoSpellGrant {
   level: number;
@@ -934,6 +935,20 @@ export function getAutoGrantedClassAndSubclassSpells(
           }
         }
       }
+    }
+  }
+
+  // Talentos com magias assinatura (EFA Marcas do Dragão, XGE, FR 2025)
+  for (const sel of character.featSelections ?? []) {
+    if (sel.isAsi || !sel.featId) continue;
+    const fSpec = FEAT_AUTO_SPELLS[sel.featId];
+    if (!fSpec) continue;
+    for (const sp of fSpec.spells) {
+      grants.push({
+        level: sp.level,
+        name: sp.name,
+        sourceLabel: fSpec.label,
+      });
     }
   }
 

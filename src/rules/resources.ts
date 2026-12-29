@@ -8,6 +8,7 @@ import {
   getInvocationsMaxCount,
   getMetamagicMaxCount,
 } from './classChoices';
+import { computeExtraFeatResources } from './featEffects';
 
 export type ResourceRecovery = 'curto' | 'longo' | 'curto_parcial' | 'manual' | 'passivo';
 
@@ -2147,6 +2148,11 @@ export function computeCharacterResources(
       recoverLabel: 'Descanso Longo',
       note: 'Gaste 1 ponto p/ Vantagem em um Teste de D20 seu ou Desvantagem em ataque contra você.',
     });
+  }
+  for (const r of computeExtraFeatResources(character, computed.activeFeats ?? [], pb)) {
+    if (!list.some((existing) => existing.id === r.id)) {
+      list.push(r);
+    }
   }
 
   return list;

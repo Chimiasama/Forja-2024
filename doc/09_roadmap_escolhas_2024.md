@@ -105,7 +105,142 @@ Em vez de criar telas e regras isoladas para cada classe, toda escolha de classe
 
 ---
 
-## Próximos Passos Futuros (Fora deste Passe)
-- Grimório completo do Mago (separando acervo *Grimório* × lista *Preparadas* com custo de cópia em PO/horas).
-- Gestão interativa de companheiros (Defensor de Aço, Fera Primal, Companheiro Vestígio e formas de Forma Selvagem conhecidas).
+## Fases do Roadmap — Talentos, Antecedentes, Criaturas, Equipamentos, Multiclasse & Magias
+
+> **Base:** [11_auditoria_talentos_antecedentes_magias_equip_criaturas.md](./11_auditoria_talentos_antecedentes_magias_equip_criaturas.md)  
+> **Escopo:** **208 talentos** (6 fontes), **75 antecedentes** (6 fontes), **666 magias** (7 arquivos), **38 armas / 12 armaduras / 136 itens / 56 projetos do Artífice**, **50 criaturas**, **multiclasse** e **156 entradas de glossário**.
+
+### Fase 11 — Talentos (Pré-requisitos, Escolhas, Magias & Recursos)
+- [x] `src/rules/featRules.ts`: validar em `isFeatEligible` pré-requisitos de **espécie** (raciais XGE), **antecedente/facção** (FR 2025), **talento prévio** (Marcas do Dragão Maiores exigem a menor) e incluir conjuradores de 1/3 (*Cavaleiro Místico*, *Trapaceiro Arcano*) em `requiresSpellcasting`.
+- [x] `src/rules/proficiencies.ts` & `src/rules/featEffects.ts`: expandir escolhas e efeitos além dos 9 talentos atuais (`adepto-elemental`, `dadiva-da-resistencia-a-energia`, `mestre-das-armas`, `tce-adepto-metamagia`, `tce-iniciado-artifice`, `xge-prodigio`, `fr25-recruta-dragao-purpura`, `fr25-dadiva-terror`, `xge-couro-draconico`, `xge-constituicao-infernal`, `fr25-cicatrizado-dragao`, `dndu-elementalista`, etc.).
+- [x] `src/rules/autoSpells.ts` & `src/rules/featEffects.ts`: integrar magias assinatura de talentos (Marcas do Dragão EFA, *XGE* e *FR 2025*).
+- [x] `src/rules/resources.ts` & `src/rules/calculator.ts`: adicionar pools/usos para talentos com recarga em Descanso Curto/Longo (*Chef*, *Líder Inspirador*, *Exterminador de Conjuradores*, *Envenenador*, *Conjurador Ritualista*, *Tocado pelas Fadas/Sombra*, *Adepto em Metamagia*, *Alta Magia Drow*, *Teleporte Feérico*, *Fúria Órquica*, *Segunda Chance*, Marcas do Dragão, Dádivas Épicas, FR 2025, AU 2026 e D&DU) e modificadores passivos (CA, deslocamento, visão no escuro e resistências).
+
+### Fase 12 — Antecedentes (Escolhas Internas, Idiomas, Fallback & Pacotes)
+- [x] `src/rules/backgroundChoices.ts`: estruturar os **28 antecedentes** com escolha interna de ferramenta, instrumento ou kit de jogos (`phb-2024`: 5, `au-2026`: 2, `eb-forge`: 5, `fr-2025`: 2, `scag`: 12, `dndu-eab`: 2).
+- [x] Migrar os **6 antecedentes** que guardavam idiomas dentro de `toolProficiency` (`scag-guarda-cidade`, `scag-erudito-claustro`, `scag-cortesao`, `scag-agente-faccao`, `dndu-viajante-planar`, mais `dndu-aldeao-oculto`) para campos estruturados (`extraLanguageChoiceCount`, `extraLanguageOptions`, `toolChoiceType`, `extraFixedTools`).
+- [x] Adicionar detecção e aviso automático de *fallback* quando perícia do antecedente duplica com classe ou espécie.
+- [x] Integrar `getResolvedBackgroundTools` em `src/rules/calculator.ts` e `extraLanguageChoiceCount` em `src/rules/languages.ts`.
+
+### Fase 13 — Criaturas, Forma Selvagem & Companheiros
+- [x] `src/data/creatures.ts`: corrigir capitalização de `Zumbi` (`'Morto-vivo'` → `'Morto-Vivo'`) e adicionar Feras de **ND 2, 3, 5 e 6** (*Tigre Dente-de-Sabre*, *Anquilossauro*, *Tricerátopo* e *Mamute*) para suportar o Druida *Círculo da Lua* (níveis 6, 9, 15 e 18).
+- [x] `src/rules/companions.ts` & `src/components/planner/SheetSpellsTab.tsx`: gestão interativa de **formas conhecidas da Forma Selvagem** (4 → 6 → 8 com filtro automático de ND, natação e voo por nível de Druida).
+- [x] Painel dinâmico de **companheiros** (**Defensor de Aço**, **Fera Primal**, **Companheiro Vestígio** e **Montaria Sobrenatural**) escalados pelo nível/BP/atributo.
+
+### Fase 14 — Equipamentos, Replicar Item Mágico & Multiclasse
+- [x] Aba Combate (`src/components/planner/SheetCombatTab.tsx` + `src/rules/calculator.ts`): toggle rápido **1M × 2M** para armas *Versáteis* alterando o dado de dano ao vivo, e alerta explícito de `−3 m` de deslocamento quando FOR < requisito de armadura pesada.
+- [x] **Multiclasse & CA sem Armadura:** registrar fórmulas concorrentes em `computed.armorClassAlternatives` / `unarmoredAcWinner` e emitir aviso para **Estilo de Luta duplicado**.
+
+### Fase 15 — Magias (Custos, Modais, Convocações & Grimório)
+- [x] `src/rules/spellMeta.ts` & `src/components/planner/SheetSpellsTab.tsx`: selo visual de **componente material com custo em PO / consumo**, seletores modais/elementais na conjuração (`activeSpellModes`) e resumo escalável de **invocações/convocações**.
+- [x] **Grimório do Mago** separado de *Preparadas* com cálculo de custo de cópia (`50 PO / 2 h por círculo`).
+
+### Fase 16 — Fechamento de Interface, Replicáveis, Inventário & Talentos
+- [x] **Antecedentes & Pacotes A/B:** seletor visual de `backgroundToolChoice` no assistente e na ficha (com alerta de perícia duplicada) e reutilização automática da ferramenta escolhida nos pacotes iniciais A/B.
+- [x] **Grimório do Mago & Custos Materiais:** adicionar/remover/copiar magias diretamente no Grimório (`grimoireSpellIds`, com opção de abater custo em PO ou adicionar grátis no nível) e botão opcional **"−PO"** nos componentes materiais com custo.
+- [x] **CA Concorrente & Munição:** exibir fórmula vencedora e fórmulas descartadas de CA sem armadura na aba Combate, e adicionar contador rápido **−1 / +1 munição** vinculado ao inventário para armas com *Munição*.
+- [x] **Replicar Item Mágico (Artífice):** toggle direto de ativo/inativo por projeto, sub-seletor de resistência (*Armadura de Resistência*), nome customizado para projetos curinga e aplicação automática de bônus ativos (`+1/+2`, *Escudo +1/+2*, *Armadura +1/+2*, *Anel de Proteção*, *Faixas de Poder Desarmado*).
+- [x] **Talentos Específicos & Painel Unificado de Trocas:** seletores para escolhas internas de talentos (*Adepto Elemental*, *Dádiva da Resistência a Energia*, *Mestre das Armas*, *Adepto Místico*, *Iniciado em Combate*, *Iniciado em Artífice*, *Cicatrizado pelo Dragão*, *Magia dos Gênios*, *Elementalista*, *Prodígio* e *Maestria de Escola*) e painel agrupando trocas disponíveis por **Descanso Curto**, **Descanso Longo** e **Subida de Nível**.
+
+---
+
+## Registro de Finalização do Roadmap
+
+- **Status:** **Concluído — 16/16 fases finalizadas e verificadas**
+- **Data de fechamento:** `2026-12-29`
+- **Verificação final:**
+  - Build (`compile_applet` / Vite): **aprovado**
+  - Checagem de tipos (`lint_applet` / `tsc --noEmit`): **aprovado (código de saída 0)**
+  - Suíte automatizada (`npm test -- --run` / Vitest): **16/16 arquivos aprovados · 120/120 testes aprovados**
+- **Garantias mantidas:** 100% client-side, offline, `pt-BR` e retrocompatível com fichas previamente salvas em `localStorage` (todos os campos novos são opcionais).
+
+---
+
+### 1. O que foi feito (por bloco)
+
+#### Bloco A — Classes e Subclasses 2024 (Fases 1 a 6)
+- Criado o motor declarativo único (`src/rules/classChoices.ts` + `src/data/classChoices.ts`) centralizando escolhas de classe e subclasse, regras de crescimento por nível, limites, pré-requisitos e regras de troca (`fixed`, `level`, `rest_long`, `rest_short_long`, `new_option`, `combat_modal`).
+- Reutilizados os catálogos oficiais existentes (`METAMAGIA_OPCOES`, `INVOCACOES_MISTICAS`, `MANOBRAS_MESTRE_BATALHA`) e estruturados catálogos antes textuais: Projetos de *Replicar Item Mágico* (Artífice), *Disparo Arcano* (Arqueiro Arcano), *Golpe Astuto* (Ladino), *Golpe Brutal* (Bárbaro) e escolhas estruturais/modais das 13 classes 2024.
+- Aplicados efeitos mecânicos reais no cálculo (`src/rules/calculator.ts`): proficiências de armadura/arma/perícia/ferramenta/idioma/salvaguarda, +1 truque, CA sem armadura (*Juramento dos Gênios Nobres*), resistências, visão no escuro, deslocamento, 2º Estilo de Luta (*Campeão Nv. 7*) e opções de *Golpes Abençoados* / *Fúria Elemental*.
+- Atualizado suporte a conjuradores de 1/3 (*Guerreiro das Artes Místicas*), cotas separadas (*Colégio da Lua*, *Combatente Druídico*, *Combatente Abençoado*) e recursos faltantes em `src/rules/resources.ts` (incluindo `case 'artifice':`, dados psiônicos e subclasses PHB/FR25/AU26).
+- Integrada a interface de edição em `PlannerWorkspace.tsx`, `SheetSpellsTab.tsx`, `SheetCombatTab.tsx` e lembretes automáticos em `LevelUpModal.tsx`.
+
+#### Bloco B — Legado, Homebrew (D&DU) e Espécies (Fases 7 a 10)
+- Limpeza de dados e OCR: removido vazamento residual de Ravenloft em `tif-presenca`, `aasimar` ajustado com `lineageOptional`, `efa-kalashtar` com `extraSkillChoiceCount: 1`, correção de fórmula de salto em `bar-fe-6` e mesclagem dos 4 terrenos de `dndu-circulo-terra-opcoes` em `LAND_TERRAINS`.
+- Estruturadas as 37 `DNDU_INVOCACOES_MISTICAS` (`INVOCACAO_META`) com filtro por `enabledSources` (preservando itens já escolhidos) e registradas escolhas declarativas para todas as subclasses legado (`scag`, `xge`, `tce`) e homebrew (`dndu-eab`).
+- Aplicados efeitos passivos de espécies e subclasses (`src/rules/speciesEffects.ts` + `src/rules/calculator.ts`), magias automáticas alinhadas aos nomes exatos do catálogo (`src/rules/autoSpells.ts`), Estilo de Luta do *Colégio das Espadas* (`src/rules/featRules.ts`) e pools de recursos para EFA, Legado e D&DU.
+
+#### Bloco C — Talentos, Antecedentes, Criaturas, Equipamentos, Multiclasse e Magias (Fases 11 a 15)
+- **Talentos (`src/rules/featEffects.ts`, `src/rules/featRules.ts`, `src/rules/proficiencies.ts`):** pré-requisitos de espécie (XGE), talento prévio (Marcas do Dragão Maiores) e facção (FR 2025) em `isFeatEligible`; reconhecimento de conjuradores de 1/3; `FEAT_AUTO_SPELLS` integrado em `autoSpells.ts`; modificadores passivos (CA natural `13+DES`, resistências, idiomas, ferramentas, +2 PF, +1 Maestria, deslocamento, visão no escuro) e pools recuperáveis em `resources.ts`.
+- **Antecedentes (`src/rules/backgroundChoices.ts`, `src/rules/languages.ts`):** mapeados os 28 antecedentes com escolha interna de ferramenta/instrumento/kit de jogos; migrados os 6 antecedentes SCAG/D&DU que guardavam idiomas em `toolProficiency` para campos estruturados (`extraLanguageChoiceCount`, `extraLanguageOptions`, `toolChoiceType`, `extraFixedTools`); adicionada detecção de perícia duplicada (`getBackgroundDuplicateSkills`).
+- **Criaturas & Companheiros (`src/data/creatures.ts`, `src/rules/companions.ts`):** normalização de `Zumbi` para `'Morto-Vivo'`, ampliação do tipo `CreatureStatBlock['cr']` (incluindo `'2' | '3' | '5' | '6'`), adição de 4 Feras para *Círculo da Lua* (*Tigre Dente-de-Sabre* ND 2, *Anquilossauro* ND 3, *Tricerátopo* ND 5 e *Mamute* ND 6), gestão de formas conhecidas (4→6→8) e painel de companheiros escaláveis (*Defensor de Aço*, *Fera Primal*, *Companheiro Vestígio*, *Montaria Sobrenatural*).
+- **Equipamentos & Multiclasse (`src/rules/calculator.ts`, `src/components/planner/SheetCombatTab.tsx`):** toggle `1M × 2M` para armas *Versáteis*, alerta de penalidade de `−3 m` quando FOR < requisito de armadura pesada (`ca-armor-str`), detecção de Estilo de Luta duplicado (`fs-dup-*`) e cálculo de fórmulas concorrentes de CA sem armadura (`armorClassAlternatives` / `unarmoredAcWinner`).
+- **Magias (`src/rules/spellMeta.ts`, `src/components/planner/SheetSpellsTab.tsx`):** extração de custo em PO e flag de consumo de componentes materiais (`getSpellMaterialInfo`), opções modais/elementais na conjuração (`SPELL_MODAL_OPTIONS` + `activeSpellModes`), estatísticas escaláveis de convocações (`getScalableSummonStats`) e base do Grimório do Mago com cálculo de cópia (`50 PO / 2 h por círculo`).
+
+#### Bloco D — Fechamento de Interface, Replicáveis, Inventário e Talentos (Fase 16)
+- **Antecedentes & Pacotes A/B:**
+  - `src/components/wizard/WizardBackgroundStep.tsx`: seletor inline de `backgroundToolChoice` (para os 28 antecedentes aplicáveis) + banner de alerta quando uma perícia do antecedente duplica com classe ou espécie.
+  - `src/components/PlannerWorkspace.tsx`: `SlotRow` **"Ferramenta (Ant.)"** logo abaixo de *3. Antecedente* abrindo seletor dedicado (`kind: 'bg_tool'`).
+  - `src/rules/startingEquipment.ts` + `src/components/wizard/WizardEquipmentStep.tsx`: `applyBackgroundStartingEquipment` reutiliza automaticamente `character.backgroundToolChoice` quando o pacote Opção A contém entradas genéricas (*Ferramenta de Artesão*, *Instrumento Musical*, *Kit de Jogos*, etc.), com seletor concreto inline no assistente.
+- **Grimório do Mago & Abate de PO (`src/components/planner/SheetSpellsTab.tsx`):**
+  - Botão opcional **"−X PO"** ao lado do selo de componente material com custo em PO (desabilitado se ouro insuficiente).
+  - Cartão do **Grimório do Mago** tornado editável: adicionar magias de Mago (1º+) **grátis** (subida de nível) ou **copiar pagando `50 PO × círculo`**, remover magias individualmente e preservar fichas antigas inicializando `grimoireSpellIds` a partir de `preparedSpellIds` na primeira edição.
+- **CA Concorrente, Munição e Replicáveis do Artífice (`src/components/planner/SheetCombatTab.tsx`, `src/rules/featEffects.ts`, `src/rules/calculator.ts`):**
+  - Faixa transparente no topo da aba Combate exibindo a **fórmula de CA sem armadura vencedora** e as **fórmulas descartadas** sempre que há mais de uma fórmula concorrente.
+  - Aviso visual caso arma *Versátil* esteja em empunhadura `2M` junto com Escudo equipado.
+  - Contador rápido **−1 / +1 munição** nas armas com propriedade *Munição*, vinculado automaticamente ao item correspondente no inventário (*flechas*, *virotes*, *balas*, *dardos*).
+  - No cartão **Artífice · Replicar Item Mágico**: botão direto **Ativo / Ativar** por projeto (respeitando limite `maxAct`), input de nome customizado para projetos curinga (`item-magico-comum`, `item-maravilhoso-incomum`, `item-maravilhoso-raro`) e `<select>` de tipo de dano para `armadura-resistencia`.
+  - Função `getActiveArtificerItemEffects(character)` integrada ao `calculator.ts`: aplica automaticamente **+1/+2 CA** (*Escudo +1/+2*, *Escudo da Repulsão*, *Armadura +1/+2*, *Cota Élfica*, *Anel de Proteção*), **+1 em todas as salvaguardas** (*Anel de Proteção*), **+1/+2 em ataque e dano de armas** (*Arma +1/+2*, *Tiro Repetido*, *Arma Retornável*, *Arma Deslumbrante*) e **resistência elemental** (*Armadura de Resistência*) apenas quando o item está ativo.
+- **Talentos Específicos & Painel Unificado de Trocas (`src/rules/featEffects.ts`, `src/components/PlannerWorkspace.tsx`):**
+  - Função `getActiveFeatChoiceDefs(character, activeFeats)` estruturando escolhas internas para 11 talentos: `adepto-elemental`, `dadiva-da-resistencia-a-energia` (2 tipos, `rest_long`), `mestre-das-armas` (`rest_long`), `tce-adepto-mistico` (`level`), `tce-iniciado-combate` (`level`), `tce-iniciado-artifice`, `fr25-cicatrizado-dragao`, `fr25-magia-genios`, `dndu-elementalista`, `xge-prodigio` e `au-dadiva-maestria-escola`.
+  - Painel recolhível **"Trocas por Descanso / Nível & Talentos"** acima das abas da ficha agrupando todas as escolhas ativas não-fixas por **Descanso Curto / Longo**, **Descanso Longo** e **Subida de Nível**, além dos seletores inline para as escolhas internas de talentos.
+
+---
+
+### 2. Como foi feito (arquitetura e rastreabilidade)
+
+#### Princípio arquitetural
+- **Separação entre catálogo, regra pura e UI:**
+  - `src/data/` guarda exclusivamente definições estáticas e textos em `pt-BR`.
+  - `src/rules/` contém funções puras determinísticas e testáveis em isolamento via Vitest (sem dependência de React ou DOM).
+  - `src/components/` apenas lê `computed` e dispara atualizações imutáveis em `character` via `onUpdateCharacter`.
+- **Retrocompatibilidade garantida:** todos os campos adicionados em `src/types/dnd2024.ts` são opcionais e possuem *fallback* seguro para fichas antigas:
+  - `Background`: `toolChoiceType?`, `extraFixedTools?`, `extraLanguageChoiceCount?`, `extraLanguageOptions?`.
+  - `Character`: `enabledSources?`, `grimoireSpellIds?`, `activeSpellModes?`, `backgroundToolChoice?`, `backgroundExtraLanguages?`, `versatileTwoHanded?`, `knownWildShapeIds?`, `activeCompanionId?`, `artificeItemDetails?`.
+  - `ComputedCharacter`: `armorClassAlternatives?`, `unarmoredAcWinner?`.
+  - `CreatureStatBlock`: `cr` ampliado com `'2' | '3' | '5' | '6'` e `page?` tornado opcional para evitar páginas fictícias.
+
+#### Mapa de arquivos de regras (`src/rules/`)
+- **Criados/estruturados neste ciclo:** `backgroundChoices.ts`, `classChoices.ts`, `companions.ts`, `featEffects.ts`, `spellMeta.ts`.
+- **Atualizados e integrados:** `autoSpells.ts`, `calculator.ts`, `featRules.ts`, `languages.ts`, `proficiencies.ts`, `resources.ts`, `startingEquipment.ts`.
+- **Demais módulos preservados e validados pela suíte:** `characterFactories.ts`, `constants.ts`, `currency.ts`, `dice.ts`, `economy.ts`, `expertise.ts`, `levelUpQueue.ts`, `multiclass.ts`, `sanitize.ts`, `speciesEffects.ts`, `spellAccess.ts`, `spellSources.ts`, `wizardValidation.ts`.
+
+#### Testes automatizados (`src/rules/__tests__/`, 16 arquivos / 120 testes)
+- `catalog-integrity.test.ts` · `character-journeys.test.ts` · `class-choices.test.ts` · `combat-modifiers.test.ts` · `economy-and-loadouts.test.ts` · `languages-expertise-pending.test.ts` · `legacy-homebrew-species-choices.test.ts` · `level-up-queue.test.ts` · `names.test.ts` · `pdf-export.test.ts` · `phase-16.test.ts` · `phases-11-to-15.test.ts` · `rules.test.ts` · `spell-sources.test.ts` · `starting-equipment.test.ts` · `wizard-validation.test.ts`.
+
+---
+
+### 3. Bugs e inconsistências encontrados e corrigidos durante a execução
+1. **Contagem dupla de deslocamento (`src/rules/calculator.ts`):** `velocista` (+10 pés) e `dadiva-da-velocidade` (+30 pés) estavam sendo somados tanto em `featEffects.bonusSpeedFeet` quanto diretamente no `calculator.ts`. Removida a soma duplicada em `calculator.ts`; agora `featEffects.ts` é a fonte única.
+2. **Tipagem de feras novas (`src/types/dnd2024.ts` e `src/data/creatures.ts`):** `CreatureStatBlock['cr']` não incluía `'2' | '3' | '5' | '6'`, a tag foi corrigida de `'wild-shape'` para `'wildshape'` e `page` virou opcional para não inventar numeração de página.
+3. **Guarda de tipo no Grimório (`src/components/planner/SheetSpellsTab.tsx`):** corrigido `TS18048` separando o type guard de `Boolean(s)` do filtro `s.level >= 1`.
+4. **Capitalização em `Zumbi` (`src/data/creatures.ts`):** `'Morto-vivo'` normalizado para `'Morto-Vivo'`.
+5. **Idiomas em `toolProficiency` (`compendiumBackgrounds.ts` e `dnduBackgroundsAndFeats.ts`):** 6 antecedentes SCAG/D&DU tiveram suas entradas textuais de idioma migradas para `extraLanguageChoiceCount` / `extraLanguageOptions`.
+6. **Guard de `enabledSources` e alinhamento de nomes de magias:** `isSourceEnabled` protegido quando `enabledSources` está indefinido, 16 nomes de magias sempre preparadas de subclasses alinhados ao catálogo e `w.damage` substituído por `${w.damageDice} ${w.damageType}`.
+
+---
+
+### 4. Pontos de atenção para auditoria posterior
+- **Escolas/custos de cópia do Grimório:** o botão **"Copiar (−X PO)"** atualmente usa a regra base de `50 PO × círculo` (2 h por círculo); o helper `getWizardGrimoireCopyCost(spellLevel, isSpecialtySchool)` já aceita desconto de 50% para a escola de especialização da subclasse caso queira ativar esse vínculo automático futuramente.
+- **Bônus de `Faixas de Poder Desarmado +1/+2` e `Varinha do Mago de Guerra +1/+2`:** `getActiveArtificerItemEffects` já calcula `unarmedBonus`, mas ataques desarmados e ataques mágicos ainda não somam esse campo dedicado na UI de ataque (bônus de armas equipadas, CA, salvaguardas e resistência já estão aplicados ao vivo).
+- **Consumo automático de itens específicos de inventário (ex.: incenso/diamantes por unidade):** o abate opcional atual opera diretamente sobre `character.coins.gp` (`−X PO`) e munição por unidade; caso deseje, é possível evoluir para dedução por item nomeado no inventário.
+- **Página oficial das 4 novas Feras em `src/data/creatures.ts`:** `page` foi deixado omitido de propósito para não registrar número incorreto; pode ser preenchido ao conferir o *Manual dos Monstros 2024* físico.
+- **Talentos de suplementos (`au-2026`, `fr-2025`, `dndu-eab`) além dos listados:** a infraestrutura de pré-requisitos, pools diários e escolhas internas está ativa; efeitos muito situacionais/narrativos permanecem no texto de referência do talento (sem inventar automações não previstas na regra).
+- **Sugestão de checklist de auditoria manual na UI:**
+  1. Criar personagem com antecedente *Artesão* (ou *SCAG Guarda da Cidade*) → verificar seletor de ferramenta, aviso de perícia duplicada e Opção A substituindo item genérico.
+  2. Testar *Mago* → adicionar magia grátis, copiar pagando PO e remover no cartão do Grimório; testar botão `−PO` em magia com componente material caro.
+  3. Testar *Artífice Nv. 14+* → ativar *Armadura +1*, *Escudo +2*, *Arma +2*, *Anel de Proteção* e *Armadura de Resistência (Ígneo)* e conferir atualização imediata de CA, salvaguardas, ataque/dano e resistências.
+  4. Testar *Druida Círculo da Lua Nv. 18* → conferir filtro de Feras ND 2/3/5/6 e formas conhecidas (4→6→8).
+  5. Testar multiclasse *Bárbaro/Monge* sem armadura → conferir faixa de CA vencedora × descartadas e painel **"Trocas por Descanso / Nível & Talentos"**.
+  6. Testar *Guerreiro* com *Espada Longa* + *Arco Longo* + *Flechas* → alternar `1M/2M` e testar `−1 / +1` na munição.
 

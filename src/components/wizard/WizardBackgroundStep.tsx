@@ -8,6 +8,10 @@ import { ImageLightbox } from '../ImageLightbox';
 import { SourceBadge } from '../SourceBadge';
 import { SourceLegend } from '../SourceLegend';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
+import {
+  getBackgroundDuplicateSkills,
+  getBackgroundToolChoiceSpec,
+} from '../../rules/backgroundChoices';
 
 interface WizardBackgroundStepProps {
   character: Character;
@@ -367,6 +371,49 @@ export function WizardBackgroundStep({
                       <strong className="text-[#1C1917] dark:text-[#F1F5F9]">Ouro:</strong>{' '}
                       {background.startingGold} PO
                     </p>
+                    {(() => {
+                      const toolSpec = getBackgroundToolChoiceSpec(background);
+                      const dupSkills = getBackgroundDuplicateSkills(character);
+                      return (
+                        <div className="space-y-2 pt-1.5">
+                          {toolSpec && (
+                            <label className="block space-y-1">
+                              <span className="text-[11px] font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                                Escolha da ferramenta ({toolSpec.label})
+                              </span>
+                              <select
+                                value={character.backgroundToolChoice ?? ''}
+                                onChange={(e) =>
+                                  onUpdateCharacter((p) => ({
+                                    ...p,
+                                    backgroundToolChoice: e.target.value || undefined,
+                                  }))
+                                }
+                                className="w-full sm:max-w-sm px-3 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-xs text-[#1C1917] dark:text-[#F1F5F9]"
+                              >
+                                <option value="">— Selecione {toolSpec.label} —</option>
+                                {toolSpec.options.map((opt) => (
+                                  <option key={opt} value={opt}>
+                                    {opt}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          )}
+                          {dupSkills.length > 0 && (
+                            <p className="px-2.5 py-1.5 rounded-lg border border-[#D97706]/40 bg-[#FEF3C7]/60 dark:bg-[#451A03]/30 text-[11px] text-[#92400E] dark:text-[#FCD34D]">
+                              Perícia duplicada com classe/espécie:{' '}
+                              <strong>
+                                {dupSkills
+                                  .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
+                                  .join(', ')}
+                              </strong>
+                              . Pela regra 2024, escolha outra perícia na etapa de Perícias.
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                     {(() => {
                       const bgFeat = COMPENDIUM.feats.find((f) => f.id === background.originFeatId);
                       const grantSpec = getFeatGrantSpec(bgFeat?.id);

@@ -84,6 +84,8 @@ import {
   getClassChoiceOptionTitle,
   validateClassChoiceSelection,
 } from '../rules/classChoices';
+import { getBackgroundToolChoiceSpec } from '../rules/backgroundChoices';
+import { getActiveFeatChoiceDefs } from '../rules/featEffects';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { SpellSlotPickerModal } from './SpellSlotPickerModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
@@ -112,6 +114,7 @@ type ActivePicker =
   | { kind: 'lineage_ability'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'size'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'background'; readOnly?: boolean; lockLevel?: number }
+  | { kind: 'bg_tool'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'class'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'subclass'; readOnly?: boolean; lockLevel?: number }
   | { kind: 'mc_subclass'; classId: string }
@@ -213,6 +216,7 @@ export function PlannerWorkspace({
   const [poolHealAmount, setPoolHealAmount] = useState<string>('5');
   const [spellsCatalog, setSpellsCatalog] = useState<Spell[] | null>(null);
   const [levelUpQueueActive, setLevelUpQueueActive] = useState(false);
+  const [showSwapsPanel, setShowSwapsPanel] = useState(false);
   const queueJustConfirmedRef = useRef(false);
   const visitedIssueIdsRef = useRef<Set<string>>(new Set());
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -1130,6 +1134,28 @@ export function PlannerWorkspace({
             });
           },
         };
+
+      case 'bg_tool': {
+        const toolSpec = getBackgroundToolChoiceSpec(background);
+        if (!toolSpec) return null;
+        return {
+          title: `Ferramenta do Antecedente (${background?.name ?? ''})`,
+          subtitle: toolSpec.label,
+          selectedIds: character.backgroundToolChoice ? [character.backgroundToolChoice] : [],
+          allowClear: true,
+          items: toolSpec.options.map((opt) => ({
+            id: opt,
+            title: opt,
+            subtitle: toolSpec.label,
+            description: `Define "${opt}" como sua proficiência de ferramenta do antecedente.`,
+          })),
+          onConfirm: ([id]) =>
+            onUpdateCharacter((p) => ({
+              ...p,
+              backgroundToolChoice: id || undefined,
+            })),
+        };
+      }
 
       case 'class':
         return {
@@ -2324,6 +2350,18 @@ export function PlannerWorkspace({
                           value={background?.name}
                           onClick={() => setPicker({ kind: 'background' })}
                         />
+                        {(() => {
+                          const toolSpec = getBackgroundToolChoiceSpec(background);
+                          if (!toolSpec) return null;
+                          return (
+                            <SlotRow
+                              label="Ferramenta (Ant.)"
+                              value={character.backgroundToolChoice ?? null}
+                              pending={!character.backgroundToolChoice}
+                              onClick={() => setPicker({ kind: 'bg_tool' })}
+                            />
+                          );
+                        })()}
                         <SlotRow
                           label="Talento Origem (Ant.)"
                           value={getFeatSlotLabel('bg-origin')}
@@ -2688,6 +2726,160 @@ export function PlannerWorkspace({
               );
             })}
           </div>
+
+          {/* Painel unificado de Trocas Disponíveis (Descanso / Nível) & Escolhas de Talentos */}
+          {(() => {
+            const activeClassSwaps = getActiveClassChoices(character).filter(
+              (item) => item.def.swapRule !== 'fixed'
+            );
+            const activeFeatDefs = getActiveFeatChoiceDefs(character, computed.activeFeats ?? []);
+            const shortChoices = activeClassSwaps.filter(
+              (i) => i.def.swapRule === 'rest_short_long'
+            );
+            const longChoices = activeClassSwaps.filter((i) => i.def.swapRule === 'rest_long');
+            const levelChoices = activeClassSwaps.filter(
+              (i) => i.def.swapRule === 'level' || i.def.swapRule === 'new_option'
+            );
+            const totalCount = activeClassSwaps.length + activeFeatDefs.length;
+            if (totalCount === 0) return null;
+            return (
+              <div className="border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] px-4 py-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => setShowSwapsPanel((v) => !v)}
+                  className="w-full flex items-center justify-between text-[11px] font-semibold text-[#57534E] dark:text-[#CBD5E1] hover:text-[#1C1917] dark:hover:text-white cursor-pointer"
+                >
+                  <span>
+                    Trocas por Descanso / Nível & Talentos ({totalCount})
+                  </span>
+                  <span className="font-mono text-[10px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                    {showSwapsPanel ? 'Ocultar' : 'Abrir'}
+                  </span>
+                </button>
+                {showSwapsPanel && (
+                  <div className="mt-2.5 pt-2.5 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-2.5 text-[11px]">
+                    {[
+                      { title: 'Descanso Curto / Longo', items: shortChoices },
+                      { title: 'Descanso Longo', items: longChoices },
+                      { title: 'Subida de Nível', items: levelChoices },
+                    ].map(
+                      (grp) =>
+                        grp.items.length > 0 && (
+                          <div key={grp.title} className="space-y-1">
+                            <span className="block text-[10px] uppercase tracking-wider font-bold text-[#78716C] dark:text-[#94A3B8]">
+                              {grp.title}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {grp.items.map((item) => (
+                                <button
+                                  key={item.def.key}
+                                  type="button"
+                                  onClick={() =>
+                                    openIssueTarget(`feature-choice-${item.def.key}`, {
+                                      preserveTab: true,
+                                    })
+                                  }
+                                  className="px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[10px] font-medium hover:border-[#7F1D1D] cursor-pointer"
+                                >
+                                  {item.def.shortLabel}{' '}
+                                  <span className="font-mono text-[#78716C]">
+                                    ({item.selectedIds.length}/{item.maxCount})
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                    )}
+                    {activeFeatDefs.length > 0 && (
+                      <div className="space-y-1.5">
+                        <span className="block text-[10px] uppercase tracking-wider font-bold text-[#78716C] dark:text-[#94A3B8]">
+                          Escolhas Internas de Talentos
+                        </span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {activeFeatDefs.map((fd) => {
+                            const cur = character.featureChoices?.[fd.key] ?? [];
+                            return (
+                              <div
+                                key={fd.key}
+                                className="p-2 rounded border border-[#E5E2DA] dark:border-[#262D3B] bg-white dark:bg-[#161A22] space-y-1"
+                              >
+                                <div className="flex items-baseline justify-between gap-1">
+                                  <strong className="text-[10px] text-[#1C1917] dark:text-[#F1F5F9]">
+                                    {fd.label}
+                                  </strong>
+                                  <span className="text-[9px] text-[#78716C]">{fd.swapNote}</span>
+                                </div>
+                                {fd.maxCount === 1 ? (
+                                  <select
+                                    value={cur[0] ?? ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      onUpdateCharacter((p) => ({
+                                        ...p,
+                                        featureChoices: {
+                                          ...p.featureChoices,
+                                          [fd.key]: val ? [val] : [],
+                                        },
+                                      }));
+                                    }}
+                                    className="w-full px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D] text-[10px]"
+                                  >
+                                    <option value="">— Escolher —</option>
+                                    {fd.options.map((opt) => (
+                                      <option key={opt.id} value={opt.id}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <div className="flex flex-wrap gap-1">
+                                    {fd.options.map((opt) => {
+                                      const active = cur.includes(opt.id);
+                                      return (
+                                        <button
+                                          key={opt.id}
+                                          type="button"
+                                          onClick={() =>
+                                            onUpdateCharacter((p) => {
+                                              const prev = p.featureChoices?.[fd.key] ?? [];
+                                              const next = prev.includes(opt.id)
+                                                ? prev.filter((x) => x !== opt.id)
+                                                : prev.length < fd.maxCount
+                                                  ? [...prev, opt.id]
+                                                  : [...prev.slice(1), opt.id];
+                                              return {
+                                                ...p,
+                                                featureChoices: {
+                                                  ...p.featureChoices,
+                                                  [fd.key]: next,
+                                                },
+                                              };
+                                            })
+                                          }
+                                          className={`px-1.5 py-0.5 rounded border text-[9px] cursor-pointer ${
+                                            active
+                                              ? 'border-[#7F1D1D] bg-[#7F1D1D] text-white'
+                                              : 'border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1]'
+                                          }`}
+                                        >
+                                          {opt.label}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
 
           <div className="p-5 space-y-6">
             {/* ABA 1: ATRIBUTOS & PERÍCIAS */}

@@ -9,6 +9,8 @@ import {
 } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { ABILITY_LABELS } from './constants';
+import { FEAT_PREREQUISITES } from './featEffects';
+import { getThirdCasterInfo } from './multiclass';
 
 export function getRequiredFeatSlots(
   species: Species | undefined,
@@ -108,7 +110,7 @@ export function isFeatEligible(
   character: Character,
   abilities: Record<AbilityKey, number>,
   cls: CharacterClass | undefined,
-  allClassEntries?: { cls: CharacterClass; level: number }[]
+  allClassEntries?: { cls: CharacterClass; level: number; subclassId?: string }[]
 ): { eligible: boolean; reason?: string } {
   if (feat.minLevel && character.level < feat.minLevel) {
     return { eligible: false, reason: `Requer nível ${feat.minLevel}+` };
@@ -123,9 +125,12 @@ export function isFeatEligible(
   const activeClasses = allClassEntries?.length
     ? allClassEntries
     : cls
-      ? [{ cls, level: character.level }]
+      ? [{ cls, level: character.level, subclassId: character.subclassId }]
       : [];
-  if (feat.requiresSpellcasting && !activeClasses.some((e) => Boolean(e.cls.spellcasting))) {
+  const hasCasterClass = activeClasses.some(
+    (e) => Boolean(e.cls.spellcasting) || Boolean(getThirdCasterInfo(e.subclassId, e.level))
+  );
+  if (feat.requiresSpellcasting && !hasCasterClass) {
     return { eligible: false, reason: 'Requer característica de Conjuração' };
   }
   if (feat.requiresFightingStyleFeature) {
@@ -134,6 +139,24 @@ export function isFeatEligible(
     );
     if (!hasFs) {
       return { eligible: false, reason: 'Requer característica Estilo de Luta' };
+    }
+  }
+
+  const rule = FEAT_PREREQUISITES[feat.id];
+  if (rule) {
+    if (rule.speciesIds && !rule.speciesIds.includes(character.speciesId)) {
+      return { eligible: false, reason: `Requer espécie ${rule.speciesLabel ?? rule.speciesIds.join('/')}` };
+    }
+    const chosenIds = new Set(
+      (character.featSelections ?? [])
+        .filter((s) => !s.isAsi && s.featId && s.featId !== feat.id)
+        .map((s) => s.featId)
+    );
+    if (rule.requiredFeatIds && !rule.requiredFeatIds.every((id) => chosenIds.has(id))) {
+      return { eligible: false, reason: `Requer talento ${rule.requiredFeatLabel ?? rule.requiredFeatIds.join(', ')}` };
+    }
+    if (rule.requiresAnyOfFeatIds && !rule.requiresAnyOfFeatIds.some((id) => chosenIds.has(id))) {
+      return { eligible: false, reason: `Requer ${rule.requiredFeatLabel ?? 'talento prévio'}` };
     }
   }
   return { eligible: true };
