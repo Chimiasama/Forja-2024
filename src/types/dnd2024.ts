@@ -352,6 +352,10 @@ export interface InventoryItem {
   attuned?: boolean; // sintonização mágica (máx. 3)
   catalogRefId?: string;
   notes?: string;
+  /** Bônus mágico de CA aplicado quando o item está equipado/sintonizado. */
+  magicAcBonus?: number;
+  /** Bônus mágico de ataque e dano para armas. */
+  magicAttackBonus?: number;
 }
 
 export interface GearCatalogItem extends CompendiumMeta {
@@ -517,6 +521,8 @@ export interface Character {
   activeCompanionId?: string;
   /** Sub-escolhas de projetos de Replicar Item Mágico (nome curinga / resistência). */
   artificeItemDetails?: Record<string, { customName?: string; damageType?: string }>;
+  /** Arma específica que recebe o bônus de Replicar Item Mágico (opcional; se ausente aplica global). */
+  artificerWeaponTargetId?: string;
 
   // Estado vivo da ficha
   currentHp: number;
@@ -529,6 +535,8 @@ export interface Character {
   innateSorceryUsesUsed?: number;
   spentSorceryPoints?: number;
   sorcerousRestorationUsed?: boolean;
+  arcaneRecoveryUsed?: boolean;
+  naturalRecoveryUsed?: boolean;
   landTerrain?: 'arido' | 'polar' | 'temperado' | 'tropical' | 'selva' | 'ceu' | 'subaquatico' | 'vulcanico'; // Círculo da Terra (padrão: 'arido')
   activeStarForm?: 'arqueiro' | 'calice' | 'dragao'; // Círculo das Estrelas (padrão: 'arqueiro')
   resourceUses?: Record<string, number>; // id do recurso -> quantidade gasta
@@ -651,6 +659,10 @@ export interface ComputedCharacter {
   armorClassFormula: string;
   armorClassAlternatives?: { ac: number; formula: string }[];
   unarmoredAcWinner?: string;
+  /** Bônus de ataque/dano desarmado vindo de Faixas de Poder Desarmado +1/+2 (Artífice). */
+  artificerUnarmedBonus?: number;
+  /** Quantidade de itens mágicos sintonizados no inventário (máximo 3 em D&D 2024). */
+  attunedCount?: number;
   armorStrengthPenaltyFeet: number;
   armorStealthDisadvantage: boolean;
   armorProficiencyMissing: boolean;

@@ -164,6 +164,18 @@ export function SheetCombatTab({
                 title: 'Bônus cumulativo de +2 na CA (Concentração).',
                 disabled: false,
               },
+              {
+                key: 'ca-cobertura-parcial',
+                label: 'Cobertura Parcial (+2)',
+                title: 'Cobertura Parcial: +2 na CA (não acumula com Cobertura 3/4).',
+                disabled: false,
+              },
+              {
+                key: 'ca-cobertura-34',
+                label: 'Cobertura 3/4 (+5)',
+                title: 'Cobertura de Três Quartos: +5 na CA (substitui Cobertura Parcial).',
+                disabled: false,
+              },
             ] as const
           ).map((eff) => {
             const active = Boolean(character.activeToggles?.[eff.key]);
@@ -179,13 +191,18 @@ export function SheetCombatTab({
                 }
                 aria-pressed={active}
                 onClick={() =>
-                  onUpdateCharacter((p) => ({
-                    ...p,
-                    activeToggles: {
+                  onUpdateCharacter((p) => {
+                    const nextToggles = {
                       ...(p.activeToggles ?? {}),
                       [eff.key]: !active,
-                    },
-                  }))
+                    };
+                    if (!active && eff.key === 'ca-cobertura-34') {
+                      nextToggles['ca-cobertura-parcial'] = false;
+                    } else if (!active && eff.key === 'ca-cobertura-parcial') {
+                      nextToggles['ca-cobertura-34'] = false;
+                    }
+                    return { ...p, activeToggles: nextToggles };
+                  })
                 }
                 className={`px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors disabled:opacity-45 disabled:cursor-not-allowed ${
                   active
@@ -198,6 +215,12 @@ export function SheetCombatTab({
             );
           })}
         </div>
+        {character.activeToggles?.['ca-escudo-da-fe'] &&
+          character.activeToggles?.['ca-velocidade'] && (
+            <p className="text-[11px] font-medium text-[#B45309] dark:text-[#FBBF24]">
+              Atenção: Escudo da Fé e Velocidade exigem Concentração — em D&amp;D 2024 você só pode manter 1 magia de Concentração por vez.
+            </p>
+          )}
       </div>
 
       {/* Ajuste rápido de PV + Exaustão + Morte */}
@@ -226,6 +249,14 @@ export function SheetCombatTab({
               className="flex-1 px-3 py-1.5 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
             >
               Dano
+            </button>
+            <button
+              type="button"
+              title="Aplica metade do dano (arredondado para baixo) — útil para resistências ou salvaguarda bem-sucedida"
+              onClick={() => applyHpChange(-Math.floor((Number(hpDelta) || 1) / 2))}
+              className="px-2.5 py-1.5 rounded border border-[#7F1D1D]/40 dark:border-[#DC4C46]/50 text-[#7F1D1D] dark:text-[#FCA5A5] text-xs font-medium cursor-pointer"
+            >
+              ½ dano
             </button>
             <button
               type="button"
@@ -805,6 +836,14 @@ export function SheetCombatTab({
                           ability: atk.abilityUsed,
                           heavyWeaponDisadvantage: atk.heavyWeaponDisadvantage,
                         });
+                        const vexActive = Boolean(character.activeToggles?.['combate-vex-vantagem']);
+                        if (vexActive) {
+                          cond.advReasons.push('Afligir (Vex)');
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            activeToggles: { ...(p.activeToggles ?? {}), 'combate-vex-vantagem': false },
+                          }));
+                        }
                         const extraNotes = cond.notes.filter((n) => !n.startsWith('Exaustão '));
                         rollD20WithRules(`Ataque: ${atk.weapon.name}`, atk.attackBonus, {
                           advReasons: cond.advReasons,
@@ -897,9 +936,39 @@ export function SheetCombatTab({
                   </div>
                 )}
                 {atk.isMastered && (
-                  <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
-                    <strong>Maestria ({atk.weapon.mastery}):</strong> {atk.masteryDescription}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] text-[#7F1D1D] dark:text-[#FCA5A5]">
+                      <strong>Maestria ({atk.weapon.mastery}):</strong> {atk.masteryDescription}
+                    </p>
+                    {atk.weapon.mastery === 'Afligir' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateCharacter((p) => ({
+                            ...p,
+                            activeToggles: {
+                              ...(p.activeToggles ?? {}),
+                              'combate-vex-vantagem': !p.activeToggles?.['combate-vex-vantagem'],
+                            },
+                          }))
+                        }
+                        className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer ${
+                          character.activeToggles?.['combate-vex-vantagem']
+                            ? 'bg-[#15803D] border-[#15803D] text-white'
+                            : 'border-[#15803D]/50 text-[#15803D] dark:text-[#4ADE80] hover:bg-[#15803D]/10'
+                        }`}
+                      >
+                        {character.activeToggles?.['combate-vex-vantagem']
+                          ? 'Vantagem Vex ativa ✓'
+                          : 'Acertou (Vex → Vantagem)'}
+                      </button>
+                    )}
+                    {atk.weapon.mastery === 'Ágil' && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#93C5FD] text-[10px] font-semibold">
+                        Ágil: ataque extra na mesma Ação (não gasta Ação Bônus)
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
@@ -908,23 +977,31 @@ export function SheetCombatTab({
 
         {/* Ataque Desarmado (Apêndice C p. 362 + Monge + Valentão de Taverna + Combate Desarmado) */}
         {(() => {
-          const isMonk = cls?.id === 'monge';
+          const entries = getEffectiveClassEntries(character);
+          const monkEntry = entries.find((e) => e.classId === 'monge');
+          const rangerEntry = entries.find((e) => e.classId === 'guardiao');
+          const paladinEntry = entries.find((e) => e.classId === 'paladino');
+          const barbEntry = entries.find((e) => e.classId === 'barbaro');
+          const isMonk = Boolean(monkEntry);
           const hasTavernBrawler = computed.activeFeats.some((f) => f.id === 'valentao-de-taverna');
           const hasUnarmedStyle = computed.activeFeats.some((f) => f.id === 'combate-desarmado');
+          const unarmedMagicBonus = computed.artificerUnarmedBonus ?? 0;
           const unarmedAb: AbilityKey =
             isMonk && computed.abilityModifiers.dex >= computed.abilityModifiers.str
               ? 'dex'
               : 'str';
           const unarmedAtk =
             computed.abilityModifiers[unarmedAb] +
-            computed.proficiencyBonus -
+            computed.proficiencyBonus +
+            unarmedMagicBonus -
             computed.exhaustionPenalty;
           const unarmedDmgBonus =
             computed.abilityModifiers[unarmedAb] +
-            (unarmedAb === 'str' ? computed.rageDamageBonus : 0);
+            (unarmedAb === 'str' ? computed.rageDamageBonus : 0) +
+            unarmedMagicBonus;
           const noGear = character.equippedWeaponIds.length === 0 && !character.hasShield;
           const unarmedDieExpr = isMonk
-            ? `1d${getMartialArtsDieSides(character.level)}`
+            ? `1d${getMartialArtsDieSides(monkEntry?.level ?? character.level)}`
             : hasUnarmedStyle
               ? noGear
                 ? '1d8'
@@ -933,10 +1010,6 @@ export function SheetCombatTab({
                 ? '1d4'
                 : null;
           const shoveDc = 8 + computed.abilityModifiers.str + computed.proficiencyBonus;
-          const entries = getEffectiveClassEntries(character);
-          const rangerEntry = entries.find((e) => e.classId === 'guardiao');
-          const paladinEntry = entries.find((e) => e.classId === 'paladino');
-          const barbEntry = entries.find((e) => e.classId === 'barbaro');
           const unarmedExtras = [
             ...(character.activeToggles?.['marca-cacador']
               ? [

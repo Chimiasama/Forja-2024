@@ -192,6 +192,19 @@ export function RestModal({
                       Talento <strong>Músico</strong>: pode conceder Inspiração Heroica a até {computed.proficiencyBonus} aliados.
                     </li>
                   )}
+                  {entries.some((e) => e.classId === 'mago') && !character.arcaneRecoveryUsed && (
+                    <li>
+                      <strong>Recuperação Arcana (Mago, 1×/DL):</strong> pode recuperar espaços gastos com soma de círculos até{' '}
+                      <strong>{Math.ceil((entries.find((e) => e.classId === 'mago')?.level ?? 1) / 2)}</strong> (máx. 5º círculo).
+                    </li>
+                  )}
+                  {entries.some((e) => e.classId === 'druida' && e.subclassId === 'circulo-da-terra' && e.level >= 6) &&
+                    !character.naturalRecoveryUsed && (
+                      <li>
+                        <strong>Recuperação Natural (Círculo da Terra, 1×/DL):</strong> pode recuperar espaços gastos com soma até{' '}
+                        <strong>{Math.ceil((entries.find((e) => e.classId === 'druida')?.level ?? 1) / 2)}</strong>.
+                      </li>
+                    )}
                 </ul>
               </div>
             </>

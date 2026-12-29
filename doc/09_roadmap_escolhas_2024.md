@@ -290,4 +290,11 @@ Em vez de criar telas e regras isoladas para cada classe, toda escolha de classe
 #### Fase 23 — Exibição de Kit/PO nas Classes, Componentes Nomeados & Auditoria Multiclasse
 - **Classes (`CompendiumLibrary.tsx` / `WizardClassStep.tsx`):** melhorar ou simplificar o resumo de **PO** ligado aos kits iniciais para deixar claro o que vem de cada opção (ex.: `Opção A: itens + X PO · Opção B: Y PO`), ou ocultar fora da etapa de escolha de equipamento.
 - **Componentes materiais nomeados no inventário:** permitir deduzir itens específicos (ex.: *diamante de 50 PO*, *incenso*) em vez de descontar apenas de `coins.gp`.
-- **Auditoria contínua de multiclasse:** garantir que todo efeito/recurso/escalonamento utilize sempre o **nível da classe específica** e não `character.level`.
+#### Entregue neste ciclo (`/goal` — Fases 17–23)
+- **Fase 17 (Vex / Nick):** botão **`Acertou (Vex → Vantagem)`** em armas com maestria *Afligir* consumindo vantagem automaticamente no próximo ataque; selo **`Ágil: ataque extra na mesma Ação (não gasta Ação Bônus)`** em armas com maestria *Ágil*.
+- **Fase 18 (Itens mágicos & Sintonização):** campos `magicAcBonus` e `magicAttackBonus` em `InventoryItem`, cálculo automático para itens sintonizados/armaduras/escudos equipados e contador `attunedCount` em `ComputedCharacter`.
+- **Fase 19 (`unarmedBonus` & `weaponBonus` por arma):** `artificerUnarmedBonus` somado ao ataque e dano desarmado (corrigido também nível de Monge em multiclasse para dado de Artes Marciais) e `artificerWeaponTargetId` para escopar o bônus de arma replicada.
+- **Fase 20 (Cobertura, Concentração e ½ dano):** toggles mutuamente exclusivos **Cobertura Parcial (`+2`)** e **Cobertura 3/4 (`+5`)**, alerta automático de **conflito de Concentração** (*Escudo da Fé* + *Velocidade*) e botão rápido **`½ dano`** no Controle de PV.
+- **Fase 22 (Descanso Curto Estendido):** lembretes e flags de **Recuperação Arcana** (Mago) e **Recuperação Natural** (Druida Círculo da Terra) no `RestModal.tsx`, zeradas no Descanso Longo.
+- **Fase 23 (Exibição de PO nas Classes):** `CompendiumLibrary.tsx` agora rotula explicitamente `itens + X PO` vs `Y PO (em vez dos itens)`.
+

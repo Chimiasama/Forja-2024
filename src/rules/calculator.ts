@@ -622,6 +622,17 @@ export function computeCharacter(character: Character): ComputedCharacter {
       armorClassFormula += ` + ${b.label} (${formatModifier(b.value)})`;
     }
   }
+  // Itens mágicos com bônus de CA (sintonizados ou armadura/escudo equipado)
+  for (const it of character.inventoryItems ?? []) {
+    if (!it.magicAcBonus || it.magicAcBonus === 0) continue;
+    const isEquippedArmorOrShield =
+      (it.category === 'Armadura' && it.catalogRefId === character.equippedArmorId) ||
+      (it.category === 'Escudo' && character.hasShield);
+    if (it.attuned || isEquippedArmorOrShield) {
+      armorClass += it.magicAcBonus;
+      armorClassFormula += ` + ${it.name} (${formatModifier(it.magicAcBonus)})`;
+    }
+  }
   // Efeitos mágicos de CA ativáveis pelo jogador (D&D 2024)
   if (character.activeToggles?.['ca-escudo-da-fe']) {
     armorClass += 2;
@@ -634,6 +645,13 @@ export function computeCharacter(character: Character): ComputedCharacter {
   if (character.activeToggles?.['ca-velocidade']) {
     armorClass += 2;
     armorClassFormula += ' + Velocidade (+2)';
+  }
+  if (character.activeToggles?.['ca-cobertura-34']) {
+    armorClass += 5;
+    armorClassFormula += ' + Cobertura 3/4 (+5)';
+  } else if (character.activeToggles?.['ca-cobertura-parcial']) {
+    armorClass += 2;
+    armorClassFormula += ' + Cobertura Parcial (+2)';
   }
   const manualCaAdj = sumManualAdjustments(character, 'ca');
   if (manualCaAdj.total !== 0) {
@@ -1100,13 +1118,24 @@ export function computeCharacter(character: Character): ComputedCharacter {
       const fightingStyleTags: string[] = [];
       const archeryBonus = hasArchery && weapon.ranged ? 2 : 0;
       if (archeryBonus > 0) fightingStyleTags.push('Arquearia (+2 ataque)');
-      const artWeaponBonus = artEffects.weaponBonus;
+      const artWeaponBonus =
+        !character.artificerWeaponTargetId || character.artificerWeaponTargetId === weapon.id
+          ? artEffects.weaponBonus
+          : 0;
       if (artWeaponBonus > 0) fightingStyleTags.push(`Replicar (+${artWeaponBonus})`);
+      const matchingInvItem = (character.inventoryItems ?? []).find(
+        (it) => it.category === 'Arma' && it.catalogRefId === weapon.id && (it.magicAttackBonus ?? 0) !== 0
+      );
+      const itemMagicAtkBonus = matchingInvItem?.magicAttackBonus ?? 0;
+      if (itemMagicAtkBonus !== 0) {
+        fightingStyleTags.push(`Mágica (${formatModifier(itemMagicAtkBonus)})`);
+      }
       const attackBonus =
         abilityModifiers[abilityUsed] +
         (isProficient ? pb : 0) +
         archeryBonus +
-        artWeaponBonus -
+        artWeaponBonus +
+        itemMagicAtkBonus -
         exhaustionPenalty;
       const isTwoHanded = weapon.properties.includes('Duas Mãos');
       const appliesDueling =
@@ -1129,7 +1158,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
         (appliesDueling ? duelingBonus : 0) +
         (appliesThrown ? 2 : 0) +
         rageBonusApplied +
-        artWeaponBonus;
+        artWeaponBonus +
+        itemMagicAtkBonus;
       const isMastered = masterySet.has(weapon.id);
       // Cap. 6 p. 214: Arma Pesada corpo a corpo requer FOR 13; à distância requer DES 13
       const isHeavy = weapon.properties.some((p) => p.toLowerCase().includes('pesada'));
@@ -1556,6 +1586,8 @@ export function computeCharacter(character: Character): ComputedCharacter {
     armorClassFormula,
     armorClassAlternatives,
     unarmoredAcWinner,
+    artificerUnarmedBonus: artEffects.unarmedBonus > 0 ? artEffects.unarmedBonus : undefined,
+    attunedCount,
     armorStrengthPenaltyFeet,
     armorStealthDisadvantage,
     armorProficiencyMissing,

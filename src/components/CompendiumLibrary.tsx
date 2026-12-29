@@ -183,13 +183,17 @@ export function ClassFullDetail({ cls, enabledSources = ALL_SOURCE_IDS }: ClassF
           </p>
           {cls.startingEquipmentOptions.length > 0 && (
             <div className="pt-1.5 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
-              <strong className="block text-[#1C1917] dark:text-white">Equipamento Inicial:</strong>
+              <strong className="block text-[#1C1917] dark:text-white">
+                Opções de Equipamento Inicial (escolha 1 na criação):
+              </strong>
               {cls.startingEquipmentOptions.map((opt) => (
                 <p key={opt.id} className="text-[#57534E] dark:text-[#CBD5E1]">
                   <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
                     {opt.label}:
                   </span>{' '}
-                  {opt.items.length > 0 ? `${opt.items.join(', ')}${opt.gold > 0 ? ` e ${opt.gold} PO` : ''}` : `${opt.gold} PO`}
+                  {opt.items.length > 0
+                    ? `${opt.items.join(', ')}${opt.gold > 0 ? ` + ${opt.gold} PO` : ''}`
+                    : `${opt.gold} PO (em vez dos itens)`}
                 </p>
               ))}
             </div>

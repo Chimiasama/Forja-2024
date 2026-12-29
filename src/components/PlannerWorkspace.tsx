@@ -698,6 +698,8 @@ export function PlannerWorkspace({
       innateSorceryActive: false,
       innateSorceryUsesUsed: 0,
       sorcerousRestorationUsed: false,
+      arcaneRecoveryUsed: false,
+      naturalRecoveryUsed: false,
       resourceUses: restResult.resourceUses,
       activeToggles: restResult.activeToggles,
       exhaustionLevel: Math.max(0, p.exhaustionLevel - 1),
