@@ -464,7 +464,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Proficiências Bônus e Magias de Domínio',
           description:
-            'Você adquire proficiência com armaduras Pesadas e em Intimidação ou Persuasão (à sua escolha).\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Comando, Heroísmo, Paralisar Pessoa, Zona da Verdade\n• Nível 5: Palavra Curativa em Massa, Lentidão\n• Nível 7: Compulsão, Localizar Criatura\n• Nível 9: Comunhão, Dominar Pessoa',
+            'Você adquire proficiência com armaduras Pesadas e em Intimidação ou Persuasão (à sua escolha).\n\nMagias de Domínio (sempre preparadas):\n• Nível 1/3: Comando, Heroísmo, Imobilizar Pessoa, Zona da Verdade\n• Nível 5: Palavra Curativa em Massa, Lentidão\n• Nível 7: Compulsão, Localizar Criatura\n• Nível 9: Comunhão, Dominar Pessoa',
         },
         {
           id: 'cle-or-3-voice',
@@ -1213,7 +1213,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magias do Juramento',
           description:
-            'Magias sempre preparadas:\n• Nível 3: Armadura de Agathys, Comando\n• Nível 5: Paralisar Pessoa, Arma Espiritual\n• Nível 9: Rogar Maldição, Medo\n• Nível 13: Dominar Fera, Pele-Rocha\n• Nível 17: Névoa Mortal, Dominar Pessoa',
+            'Magias sempre preparadas:\n• Nível 3: Armadura de Agathys, Comando\n• Nível 5: Imobilizar Pessoa, Arma Espiritual\n• Nível 9: Rogar Maldição, Medo\n• Nível 13: Dominar Fera, Pele-Rocha\n• Nível 17: Névoa Mortal, Dominar Pessoa',
         },
         {
           id: 'pal-cq-3-channel',
@@ -1257,7 +1257,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magias do Juramento',
           description:
-            'Magias sempre preparadas:\n• Nível 3: Santuário, Sono\n• Nível 5: Acalmar Emoções, Paralisar Pessoa\n• Nível 9: Contramagia, Padrão Hipnótico\n• Nível 13: Esfera Resiliente de Otiluke, Pele-Rocha\n• Nível 17: Paralisar Monstro, Muralha de Energia',
+            'Magias sempre preparadas:\n• Nível 3: Santuário, Sono\n• Nível 5: Acalmar Emoções, Imobilizar Pessoa\n• Nível 9: Contramagia, Padrão Hipnótico\n• Nível 13: Esfera Resiliente de Otiluke, Pele-Rocha\n• Nível 17: Imobilizar Monstro, Muralha de Energia',
         },
         {
           id: 'pal-rd-3-channel',
@@ -1301,7 +1301,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magias do Juramento',
           description:
-            'Magias sempre preparadas:\n• Nível 3: Alarme, Detectar Magia\n• Nível 5: Raio Lunar, Ver o Invisível\n• Nível 9: Contramagia, Indetectável\n• Nível 13: Aura de Pureza, Banimento\n• Nível 17: Paralisar Monstro, Vidência',
+            'Magias sempre preparadas:\n• Nível 3: Alarme, Detectar Magia\n• Nível 5: Raio Lunar, Ver o Invisível\n• Nível 9: Contramagia, Indetectável\n• Nível 13: Aura de Pureza, Banimento\n• Nível 17: Imobilizar Monstro, Vidência',
         },
         {
           id: 'pal-sn-3-channel',
@@ -1391,7 +1391,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magia do Matador de Monstros',
           description:
-            'Magias sempre preparadas:\n• Nível 3: Proteção Contra o Bem e o Mal\n• Nível 5: Zona da Verdade\n• Nível 9: Círculo Mágico\n• Nível 13: Banimento\n• Nível 17: Paralisar Monstro',
+            'Magias sempre preparadas:\n• Nível 3: Proteção Contra o Bem e o Mal\n• Nível 5: Zona da Verdade\n• Nível 9: Círculo Mágico\n• Nível 13: Banimento\n• Nível 17: Imobilizar Monstro',
         },
         {
           id: 'gua-mm-3-sense',

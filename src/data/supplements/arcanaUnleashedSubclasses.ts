@@ -212,7 +212,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Semblante de Vida',
           level: 14,
           description:
-            'Dependendo do tipo do vestígio, você pode usar uma ação Mágica enquanto ele estiver a até 27 m de você para transformá-lo por 1 hora em um Espírito Celestial (Invocar Celestial), Espírito Ínfero (Invocar Ínfero) ou Espírito Morto-Vivo (Invocar Morto-Vivo). As estatísticas dele são substituídas pelo bloco da magia conjurada em círculo igual à metade do seu nível de Bruxo (arredondado para baixo, máximo 9º), mas ele mantém sua personalidade, a Ação Bônus Poder Divino, seus PV e seus Dados de Vida. O vestígio ganha PV Temporários iguais aos PV da forma espiritual; eles desaparecem após 1 hora e a transformação termina cedo se não restarem PV Temporários. Uso: 1×/Descanso Longo.',
+            'Dependendo do tipo do vestígio, você pode usar uma ação Mágica enquanto ele estiver a até 27 m de você para transformá-lo por 1 hora em um Espírito Celestial (Invocar Celestial), Espírito Ínfero (Convocar Ínfero) ou Espírito Morto-Vivo (Convocar Mortos-Vivos). As estatísticas dele são substituídas pelo bloco da magia conjurada em círculo igual à metade do seu nível de Bruxo (arredondado para baixo, máximo 9º), mas ele mantém sua personalidade, a Ação Bônus Poder Divino, seus PV e seus Dados de Vida. O vestígio ganha PV Temporários iguais aos PV da forma espiritual; eles desaparecem após 1 hora e a transformação termina cedo se não restarem PV Temporários. Uso: 1×/Descanso Longo.',
         },
       ],
     },
@@ -265,7 +265,7 @@ export const AU_2026_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           name: 'Invocações Fragmentadas',
           level: 14,
           description:
-            'Ao usar um espaço de magia para conjurar uma magia de Invocação que invoca um espírito cujo bloco de estatísticas consta na descrição da magia (como Invocar Aberração), você pode modificar a magia para invocar duas criaturas em vez de uma. Cada criatura é do mesmo tipo, usa o bloco e as regras da magia e surge em um espaço desocupado diferente dentro do alcance, mas os PV máximos e atuais das criaturas invocadas são reduzidos pela metade.\n\nSe você perder a Concentração, ambas desaparecem. Depois de usar esta característica, precisa terminar um Descanso Longo para usá-la novamente, ou gastar um espaço de magia de 5º círculo ou superior (sem ação) para restaurar o uso.',
+            'Ao usar um espaço de magia para conjurar uma magia de Invocação que invoca um espírito cujo bloco de estatísticas consta na descrição da magia (como Convocar Aberração), você pode modificar a magia para invocar duas criaturas em vez de uma. Cada criatura é do mesmo tipo, usa o bloco e as regras da magia e surge em um espaço desocupado diferente dentro do alcance, mas os PV máximos e atuais das criaturas invocadas são reduzidos pela metade.\n\nSe você perder a Concentração, ambas desaparecem. Depois de usar esta característica, precisa terminar um Descanso Longo para usá-la novamente, ou gastar um espaço de magia de 5º círculo ou superior (sem ação) para restaurar o uso.',
         },
       ],
     },

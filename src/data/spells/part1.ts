@@ -762,7 +762,7 @@ export const SPELLS_PART_1: Spell[] = [
   },
   {
     "id": "badalar-funebre",
-    "name": "Badalar Fúnebre",
+    "name": "Dobre a Finados",
     "level": 0,
     "school": "Necromancia",
     "castingTime": "Ação",

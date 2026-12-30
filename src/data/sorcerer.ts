@@ -149,7 +149,7 @@ export const FEITICEIRO_SUBCLASS_SPELLS: Record<string, { level: number; spells:
   'feiticaria-aberrante': [
     { level: 3, spells: ['Acalmar Emoções', 'Braços de Hadar', 'Detectar Pensamentos', 'Sussurros Dissonantes', 'Talho Mental'] },
     { level: 5, spells: ['Fome de Hadar', 'Remeter'] },
-    { level: 7, spells: ['Invocar Aberração', 'Tentáculos Negros de Evard'] },
+    { level: 7, spells: ['Convocar Aberração', 'Tentáculos Negros de Evard'] },
     { level: 9, spells: ['Ligação Telepática de Rary', 'Telecinese'] },
   ],
   'feiticaria-draconica': [

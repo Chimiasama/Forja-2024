@@ -538,7 +538,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     "id": "paralisar-monstro",
-    "name": "Paralisar Monstro",
+    "name": "Imobilizar Monstro",
     "level": 5,
     "school": "Encantamento",
     "castingTime": "Ação",
@@ -565,7 +565,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     "id": "paralisar-pessoa",
-    "name": "Paralisar Pessoa",
+    "name": "Imobilizar Pessoa",
     "level": 2,
     "school": "Encantamento",
     "castingTime": "Ação",
@@ -990,7 +990,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     "id": "presenca-regia-de-yolande",
-    "name": "Presença Régia de Yolande",
+    "name": "Presença Imponente de Yolande",
     "level": 5,
     "school": "Encantamento",
     "castingTime": "Ação",
@@ -1873,7 +1873,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     "id": "repreensao-diabolica",
-    "name": "Repreensão Diabólica",
+    "name": "Repreensão Infernal",
     "level": 1,
     "school": "Evocação",
     "castingTime": "Reação",
@@ -2613,7 +2613,7 @@ export const SPELLS_PART_3: Spell[] = [
   },
   {
     "id": "suplicio",
-    "name": "Suplício",
+    "name": "Estonteamento",
     "level": 8,
     "school": "Encantamento",
     "castingTime": "Ação",

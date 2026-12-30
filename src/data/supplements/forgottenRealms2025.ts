@@ -83,7 +83,7 @@ export const FR_2025_GLOSSARY_ENTRIES: GlossaryEntry[] = [
       'Sopro do Dragão: Ação de Magia, Cone de 4,5 m (Ácido, Gélido, Ígneo, Elétrico ou Venenoso), salvaguarda de Destreza CD 18, 6d6 de dano (metade em sucesso).',
       'Aura de Medo: Emanação de 6 m (inimigos que iniciam o turno lá fazem salvaguarda de Sabedoria CD 18 ou ficam Amedrontados até o início do próximo turno; sucesso dá imunidade por 24 h).',
       'Voo: Deslocamento de Voo de 18 m (pairar).',
-      'Conjuração (6 cargas, recupera 1d4+2/aurora, ataque +10, CD 18): Disfarçar-se (0), Paralisar Pessoa (1), Ver o Invisível (1), Escudo Ardente (2) e Invocar Dragão nv. 9 (4).',
+      'Conjuração (6 cargas, recupera 1d4+2/aurora, ataque +10, CD 18): Disfarçar-se (0), Imobilizar Pessoa (1), Ver o Invisível (1), Escudo Ardente (2) e Invocar Dragão nv. 9 (4).',
       'Transformação e Destruição: Engolir o orbe transforma permanentemente em dragão cromático adulto (sob controle do Mestre). Destruído se um Dragão Dourado Ancião o engolir voluntariamente.',
     ],
   },

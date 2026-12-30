@@ -621,7 +621,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "fagulha-estelar",
-    "name": "Fagulha Estelar",
+    "name": "Brilho Estrelado",
     "level": 0,
     "school": "Evocação",
     "castingTime": "Ação",
@@ -835,7 +835,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "fonte-do-luar",
-    "name": "Fonte do Luar",
+    "name": "Fonte de Luar",
     "level": 4,
     "school": "Evocação",
     "castingTime": "Ação",
@@ -1481,7 +1481,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-aberracao",
-    "name": "Invocar Aberração",
+    "name": "Convocar Aberração",
     "level": 4,
     "school": "Invocação",
     "castingTime": "Ação",
@@ -1721,7 +1721,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-infero",
-    "name": "Invocar Ínfero",
+    "name": "Convocar Ínfero",
     "level": 6,
     "school": "Invocação",
     "castingTime": "Ação",
@@ -1746,7 +1746,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-morto-vivo",
-    "name": "Invocar Morto-Vivo",
+    "name": "Convocar Mortos-Vivos",
     "level": 3,
     "school": "Necromancia",
     "castingTime": "Ação",

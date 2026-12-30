@@ -42,7 +42,7 @@ export const LAND_TERRAINS: {
     label: 'Polar',
     resistance: 'Gélido',
     byLevel: [
-      { level: 3, spells: ['Névoa Obscurecente', 'Paralisar Pessoa', 'Raio de Gelo'] },
+      { level: 3, spells: ['Névoa Obscurecente', 'Imobilizar Pessoa', 'Raio de Gelo'] },
       { level: 5, spells: ['Nevasca'] },
       { level: 7, spells: ['Tempestade Glacial'] },
       { level: 9, spells: ['Cone de Frio'] },
@@ -104,7 +104,7 @@ export const LAND_TERRAINS: {
       { level: 3, spells: ['Escuridão', 'Afogar'] },
       { level: 5, spells: ['Onda de Maré', 'Respirar na Água'] },
       { level: 7, spells: ['Controlar Água', 'Tentáculos Negros de Evard'] },
-      { level: 9, spells: ['Paralisar Monstro', 'Voragem'] },
+      { level: 9, spells: ['Imobilizar Monstro', 'Voragem'] },
     ],
   },
   {
@@ -150,7 +150,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 3, spells: ['Arma Espiritual', 'Arma Mágica', 'Escudo da Fé', 'Raio Guia'] },
       { level: 5, spells: ['Guardiões Espirituais', 'Manto do Cruzado'] },
       { level: 7, spells: ['Escudo Ardente', 'Movimentação Livre'] },
-      { level: 9, spells: ['Golpe de Aço', 'Paralisar Monstro'] },
+      { level: 9, spells: ['Golpe de Aço', 'Imobilizar Monstro'] },
     ],
   },
   'dominio-da-luz': {
@@ -200,9 +200,9 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'circulo-da-lua': {
     sourceLabel: 'Círculo da Lua',
     byLevel: [
-      { level: 3, spells: ['Curar Ferimentos', 'Fagulha Estelar', 'Raio Lunar'] },
+      { level: 3, spells: ['Curar Ferimentos', 'Brilho Estrelado', 'Raio Lunar'] },
       { level: 5, spells: ['Invocar Animais'] },
-      { level: 7, spells: ['Fonte do Luar'] },
+      { level: 7, spells: ['Fonte de Luar'] },
       { level: 9, spells: ['Curar Ferimentos em Massa'] },
     ],
   },
@@ -212,7 +212,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 3, spells: ['Despedaçar', 'Lufada de Vento', 'Névoa Obscurecente', 'Onda Trovejante', 'Raio de Gelo'] },
       { level: 5, spells: ['Relâmpago', 'Respirar na Água'] },
       { level: 7, spells: ['Controlar Água', 'Tempestade Glacial'] },
-      { level: 9, spells: ['Invocar Elemental', 'Paralisar Monstro'] },
+      { level: 9, spells: ['Invocar Elemental', 'Imobilizar Monstro'] },
     ],
   },
 
@@ -256,17 +256,17 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 5, spells: ['Aprimorar Atributo', 'Arma Mágica'] },
       { level: 9, spells: ['Celeridade', 'Proteção Contra Energia'] },
       { level: 13, spells: ['Compulsão', 'Movimentação Livre'] },
-      { level: 17, spells: ['Lendas e Histórias', 'Presença Régia de Yolande'] },
+      { level: 17, spells: ['Lendas e Histórias', 'Presença Imponente de Yolande'] },
     ],
   },
   'juramento-vinganca': {
     sourceLabel: 'Juramento de Vingança',
     byLevel: [
       { level: 3, spells: ['Marca do Predador', 'Perdição'] },
-      { level: 5, spells: ['Paralisar Pessoa', 'Passo Nebuloso'] },
+      { level: 5, spells: ['Imobilizar Pessoa', 'Passo Nebuloso'] },
       { level: 9, spells: ['Celeridade', 'Proteção Contra Energia'] },
       { level: 13, spells: ['Banimento', 'Porta Dimensional'] },
-      { level: 17, spells: ['Paralisar Monstro', 'Vidência'] },
+      { level: 17, spells: ['Imobilizar Monstro', 'Vidência'] },
     ],
   },
   'juramento-ancioes': {
@@ -304,7 +304,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     byLevel: [
       { level: 3, spells: ['Detectar Pensamentos', 'Força Espectral', 'Gargalhada Nefasta de Tasha', 'Sussurros Dissonantes'] },
       { level: 5, spells: ['Clarividência', 'Fome de Hadar'] },
-      { level: 7, spells: ['Confusão', 'Invocar Aberração'] },
+      { level: 7, spells: ['Confusão', 'Convocar Aberração'] },
       { level: 9, spells: ['Modificar Memória', 'Telecinese'] },
     ],
   },
@@ -401,7 +401,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'tce-dominio-ordem': {
     sourceLabel: 'Domínio da Ordem (TCE)',
     byLevel: [
-      { level: 3, spells: ['Comando', 'Heroísmo', 'Paralisar Pessoa', 'Zona da Verdade'] },
+      { level: 3, spells: ['Comando', 'Heroísmo', 'Imobilizar Pessoa', 'Zona da Verdade'] },
       { level: 5, spells: ['Palavra Curativa em Massa', 'Lentidão'] },
       { level: 7, spells: ['Compulsão', 'Localizar Criatura'] },
       { level: 9, spells: ['Comunhão', 'Dominar Pessoa'] },
@@ -461,7 +461,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     sourceLabel: 'Juramento da Conquista (XGE)',
     byLevel: [
       { level: 3, spells: ['Armadura de Agathys', 'Comando'] },
-      { level: 5, spells: ['Paralisar Pessoa', 'Arma Espiritual'] },
+      { level: 5, spells: ['Imobilizar Pessoa', 'Arma Espiritual'] },
       { level: 9, spells: ['Rogar Maldição', 'Medo'] },
       { level: 13, spells: ['Dominar Fera', 'Pele-Rocha'] },
       { level: 17, spells: ['Névoa Mortal', 'Dominar Pessoa'] },
@@ -471,10 +471,10 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     sourceLabel: 'Juramento da Redenção (XGE)',
     byLevel: [
       { level: 3, spells: ['Santuário', 'Sono'] },
-      { level: 5, spells: ['Acalmar Emoções', 'Paralisar Pessoa'] },
+      { level: 5, spells: ['Acalmar Emoções', 'Imobilizar Pessoa'] },
       { level: 9, spells: ['Contramagia', 'Padrão Hipnótico'] },
       { level: 13, spells: ['Esfera Resiliente de Otiluke', 'Pele-Rocha'] },
-      { level: 17, spells: ['Paralisar Monstro', 'Muralha de Energia'] },
+      { level: 17, spells: ['Imobilizar Monstro', 'Muralha de Energia'] },
     ],
   },
   'tce-juramento-sentinelas': {
@@ -484,7 +484,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 5, spells: ['Raio Lunar', 'Ver o Invisível'] },
       { level: 9, spells: ['Contramagia', 'Indetectável'] },
       { level: 13, spells: ['Aura de Pureza', 'Banimento'] },
-      { level: 17, spells: ['Paralisar Monstro', 'Vidência'] },
+      { level: 17, spells: ['Imobilizar Monstro', 'Vidência'] },
     ],
   },
 
@@ -506,7 +506,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 5, spells: ['Zona da Verdade'] },
       { level: 9, spells: ['Círculo Mágico'] },
       { level: 13, spells: ['Banimento'] },
-      { level: 17, spells: ['Paralisar Monstro'] },
+      { level: 17, spells: ['Imobilizar Monstro'] },
     ],
   },
   'tce-guardiao-enxame': {
@@ -582,10 +582,10 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'dndu-dominio-inverno': {
     sourceLabel: 'Domínio do Inverno (D&DU)',
     byLevel: [
-      { level: 3, spells: ['Armadura de Agathys', 'Faca de Gelo', 'Paralisar Pessoa', 'Escultura de Gelo'] },
+      { level: 3, spells: ['Armadura de Agathys', 'Faca de Gelo', 'Imobilizar Pessoa', 'Escultura de Gelo'] },
       { level: 5, spells: ['Frente Fria', 'Nevasca'] },
       { level: 7, spells: ['Armadura de Geada', 'Tempestade Glacial'] },
-      { level: 9, spells: ['Cone de Frio', 'Paralisar Monstro'] },
+      { level: 9, spells: ['Cone de Frio', 'Imobilizar Monstro'] },
     ],
   },
   'dndu-circulo-sementes': {
@@ -684,7 +684,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     sourceLabel: 'Andarilho do Inverno (FR 25)',
     byLevel: [
       { level: 3, spells: ['Faca de Gelo'] },
-      { level: 5, spells: ['Paralisar Pessoa'] },
+      { level: 5, spells: ['Imobilizar Pessoa'] },
       { level: 9, spells: ['Remover Maldição'] },
       { level: 13, spells: ['Tempestade Glacial'] },
       { level: 17, spells: ['Cone de Frio'] },
@@ -859,7 +859,7 @@ export function getAutoGrantedClassAndSubclassSpells(
           { level: 9, spells: ['Muralha de Pedra'] },
         ],
         fogo: [
-          { level: 3, spells: ['Repreensão Diabólica', 'Esquentar Metal'] },
+          { level: 3, spells: ['Repreensão Infernal', 'Esquentar Metal'] },
           { level: 5, spells: ['Bola de Fogo'] },
           { level: 7, spells: ['Muralha de Fogo'] },
           { level: 9, spells: ['Imolação'] },

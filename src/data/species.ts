@@ -676,7 +676,7 @@ export const SPECIES: Species[] = [
         "extraTraits": [
           "Nível 1: Resistência Venenoso · Rajada de Veneno",
           "Nível 3: Raio Nauseante",
-          "Nível 5: Paralisar Pessoa"
+          "Nível 5: Imobilizar Pessoa"
         ],
         "spellsByLevel": [
           {
@@ -696,7 +696,7 @@ export const SPECIES: Species[] = [
           },
           {
             "level": 5,
-            "name": "Paralisar Pessoa",
+            "name": "Imobilizar Pessoa",
             "note": "Sempre preparada; 1× sem espaço por Descanso Longo."
           }
         ]
@@ -745,7 +745,7 @@ export const SPECIES: Species[] = [
         "spellcastingNote": "INT, SAB ou CAR (compartilhado com Taumaturgia).",
         "extraTraits": [
           "Nível 1: Resistência Ígneo · Raio de Fogo",
-          "Nível 3: Repreensão Diabólica",
+          "Nível 3: Repreensão Infernal",
           "Nível 5: Escuridão"
         ],
         "spellsByLevel": [
@@ -761,7 +761,7 @@ export const SPECIES: Species[] = [
           },
           {
             "level": 3,
-            "name": "Repreensão Diabólica",
+            "name": "Repreensão Infernal",
             "note": "Sempre preparada; 1× sem espaço por Descanso Longo."
           },
           {
