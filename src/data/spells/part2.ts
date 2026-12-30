@@ -1085,7 +1085,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "golpe-de-arco",
-    "name": "Golpe de Aço",
+    "name": "Golpe do Vento-Aço",
     "aliases": [
       "Golpe de Arço",
       "Golpe de Arco"
@@ -1577,7 +1577,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-constructo",
-    "name": "Invocar Constructo",
+    "name": "Convocar Constructo",
     "level": 4,
     "school": "Invocação",
     "castingTime": "Ação",
@@ -1601,7 +1601,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-dragao",
-    "name": "Invocar Dragão",
+    "name": "Convocar Dragão",
     "level": 5,
     "school": "Invocação",
     "castingTime": "Ação",

@@ -150,7 +150,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
       { level: 3, spells: ['Arma Espiritual', 'Arma Mágica', 'Escudo da Fé', 'Raio Guia'] },
       { level: 5, spells: ['Guardiões Espirituais', 'Manto do Cruzado'] },
       { level: 7, spells: ['Escudo Ardente', 'Movimentação Livre'] },
-      { level: 9, spells: ['Golpe de Aço', 'Imobilizar Monstro'] },
+      { level: 9, spells: ['Golpe do Vento-Aço', 'Imobilizar Monstro'] },
     ],
   },
   'dominio-da-luz': {

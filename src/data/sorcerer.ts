@@ -156,12 +156,12 @@ export const FEITICEIRO_SUBCLASS_SPELLS: Record<string, { level: number; spells:
     { level: 3, spells: ['Alterar-se', 'Comando', 'Orbe Cromático', 'Sopro de Dragão'] },
     { level: 5, spells: ['Medo', 'Voo'] },
     { level: 7, spells: ['Enfeitiçar Monstro', 'Olho Arcano'] },
-    { level: 9, spells: ['Invocar Dragão', 'Lendas e Histórias'] },
+    { level: 9, spells: ['Convocar Dragão', 'Lendas e Histórias'] },
   ],
   'feiticaria-mecanica': [
     { level: 3, spells: ['Alarme', 'Auxílio', 'Proteção Contra o Bem e o Mal', 'Restauração Menor'] },
     { level: 5, spells: ['Dissipar Magia', 'Proteção Contra Energia'] },
-    { level: 7, spells: ['Invocar Constructo', 'Movimentação Livre'] },
+    { level: 7, spells: ['Convocar Constructo', 'Movimentação Livre'] },
     { level: 9, spells: ['Muralha de Energia', 'Restauração Maior'] },
   ],
 };
