@@ -19,6 +19,12 @@ Mapeamento consolidado do acervo visual do repositório em **29/12/2026**, pront
 
 ---
 
+## Revisões de arte planejadas
+
+- [ ] `trilha-berserker` — **Bárbaro · Trilha do Berserker** (`src/assets/subclasses/trilha-berserker.webp`): refazer a cena — mostrar o bárbaro **quebrando/estourando uma mesa de taverna em pura fúria** (rosto realmente enfurecido, madeira e canecas voando) enquanto os fregueses **fogem apavorados de medo** (nada de expressão feliz ou clima de brincadeira).
+
+---
+
 ## Padrão técnico para gerar as artes pendentes (Google AI Studio)
 
 - **Proporção:** `3:4` (vertical, retrato de subclasse).

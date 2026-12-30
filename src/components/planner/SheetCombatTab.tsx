@@ -54,6 +54,7 @@ export interface SheetCombatTabProps {
       disReasons?: string[];
       autoFailReason?: string;
       situationalNote?: string;
+      action?: RollLogEntry['action'];
     }
   ) => RollLogEntry;
   applyHpChange: (delta: number) => void;
@@ -850,6 +851,14 @@ export function SheetCombatTab({
                           disReasons: cond.disReasons,
                           autoFailReason: cond.autoFailReason,
                           situationalNote: extraNotes.length > 0 ? extraNotes.join(' · ') : undefined,
+                          action:
+                            atk.weapon.mastery === 'Afligir'
+                              ? {
+                                  label: 'Acertou → Vex (Vantagem no próximo)',
+                                  toggleKey: 'combate-vex-vantagem',
+                                  value: true,
+                                }
+                              : undefined,
                         });
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] font-mono text-xs font-bold hover:border-[#9B2C2C] cursor-pointer tabular-nums"

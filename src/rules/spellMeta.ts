@@ -167,3 +167,75 @@ export function getWizardSpecialtySchool(wizardSubclassId?: string): string | un
   if (!wizardSubclassId) return undefined;
   return WIZARD_SUBCLASS_SCHOOLS[wizardSubclassId];
 }
+
+export interface UpcastEffect {
+  baseCircle: number;
+  castCircle: number;
+  delta: number;
+  extraDice?: string;
+  extraTargets?: number;
+  summonStats: ScalableSummonStats | null;
+  summary: string;
+}
+
+/**
+ * Calcula um resumo objetivo de escalonamento (dados extras, alvos extras ou invocação)
+ * ao conjurar uma magia em um círculo superior ao base.
+ */
+export function getUpcastEffect(spell: Spell, castCircle: number): UpcastEffect | null {
+  if (spell.level < 1) return null;
+  const effCircle = Math.min(9, Math.max(spell.level, Math.floor(castCircle)));
+  const delta = effCircle - spell.level;
+  const summonStats = getScalableSummonStats(spell.id, spell.name, effCircle);
+  if (delta <= 0) {
+    if (!summonStats) return null;
+    return {
+      baseCircle: spell.level,
+      castCircle: effCircle,
+      delta: 0,
+      summonStats,
+      summary: `CA ${summonStats.ac} · PV ${summonStats.hp} · ${summonStats.attacks} atq. · ${summonStats.damageDice}+${summonStats.damageBonus}`,
+    };
+  }
+
+  const hl = spell.higherLevels ?? '';
+  let extraDice: string | undefined;
+  let extraTargets: number | undefined;
+  const parts: string[] = [];
+
+  if (summonStats) {
+    parts.push(
+      `Invocação: CA ${summonStats.ac} · PV ${summonStats.hp} · ${summonStats.attacks} atq. · ${summonStats.damageDice}+${summonStats.damageBonus}`
+    );
+  }
+
+  const diceMatch = hl.match(/(\d+)\s*d\s*(\d+)/i);
+  if (diceMatch) {
+    const countPerLevel = Number(diceMatch[1]);
+    const sides = Number(diceMatch[2]);
+    if (Number.isFinite(countPerLevel) && Number.isFinite(sides) && countPerLevel > 0) {
+      extraDice = `${countPerLevel * delta}d${sides}`;
+      parts.push(`+${extraDice}`);
+    }
+  }
+
+  const targetMatch = hl.match(/(?:uma|um|1)\s+(?:criatura|alvo|humanoide|monstro)\s+adicional/i);
+  if (targetMatch) {
+    extraTargets = delta;
+    parts.push(`+${delta} ${delta === 1 ? 'alvo' : 'alvos'}`);
+  }
+
+  if (parts.length === 0 && hl) {
+    parts.push(`+${delta} ${delta === 1 ? 'círculo' : 'círculos'} (ver descrição)`);
+  }
+
+  return {
+    baseCircle: spell.level,
+    castCircle: effCircle,
+    delta,
+    extraDice,
+    extraTargets,
+    summonStats,
+    summary: parts.join(' · '),
+  };
+}

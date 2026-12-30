@@ -27,6 +27,7 @@ import {
   SPELL_MODAL_OPTIONS,
   getScalableSummonStats,
   getSpellMaterialInfo,
+  getUpcastEffect,
   getWizardGrimoireCopyCost,
   getWizardSpecialtySchool,
 } from '../../rules/spellMeta';
@@ -94,6 +95,7 @@ export function SheetSpellsTab({
   const [showSurgeTable, setShowSurgeTable] = useState(false);
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
   const [feyGiftRoll, setFeyGiftRoll] = useState<{ roll: number; text: string } | null>(null);
+  const [upcastCircles, setUpcastCircles] = useState<Record<string, number>>({});
   const [showAllMetamagic, setShowAllMetamagic] = useState(false);
   const [showAllInvocations, setShowAllInvocations] = useState(false);
   const [grimoirePickId, setGrimoirePickId] = useState('');
@@ -140,9 +142,43 @@ export function SheetSpellsTab({
           {isExpanded ? sp.description : sp.summary}
         </p>
         {isExpanded && sp.higherLevels && (
-          <p className="text-[11px] italic text-[#57534E] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
-            <strong>Em círculos superiores:</strong> {sp.higherLevels}
-          </p>
+          <div className="space-y-1.5">
+            <p className="text-[11px] italic text-[#57534E] dark:text-[#94A3B8] leading-relaxed whitespace-pre-line">
+              <strong>Em círculos superiores:</strong> {sp.higherLevels}
+            </p>
+            {sp.level >= 1 && sp.level < 9 && (() => {
+              const selectedCircle = upcastCircles[expandKey] ?? sp.level;
+              const effect = getUpcastEffect(sp, selectedCircle);
+              return (
+                <div className="flex flex-wrap items-center gap-2 text-[10px]">
+                  <label className="inline-flex items-center gap-1 text-[#57534E] dark:text-[#CBD5E1]">
+                    <span>Simular círculo:</span>
+                    <select
+                      value={selectedCircle}
+                      onChange={(e) =>
+                        setUpcastCircles((prev) => ({
+                          ...prev,
+                          [expandKey]: Number(e.target.value),
+                        }))
+                      }
+                      className="px-1.5 py-0.5 rounded border border-[#D6D3CD] dark:border-[#333C4D] bg-white dark:bg-[#11151C] font-mono text-[10px]"
+                    >
+                      {Array.from({ length: 10 - sp.level }, (_, i) => sp.level + i).map((c) => (
+                        <option key={c} value={c}>
+                          {c}º{c === sp.level ? ' (base)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {effect && effect.delta > 0 && effect.summary && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#7F1D1D]/10 dark:bg-[#F87171]/15 text-[#7F1D1D] dark:text-[#FCA5A5] font-mono font-semibold">
+                      {effect.summary}
+                    </span>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
         )}
         {isExpanded && sp.components.m && (
           <p className="text-[10px] font-mono text-[#78716C] dark:text-[#94A3B8]">

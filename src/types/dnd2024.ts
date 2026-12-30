@@ -311,6 +311,11 @@ export interface RollLogEntry {
   modifier: number;
   total: number;
   detail?: string;
+  action?: {
+    label: string;
+    toggleKey: string;
+    value: boolean;
+  };
 }
 
 export type CoinKey = 'pp' | 'gp' | 'ep' | 'sp' | 'cp';

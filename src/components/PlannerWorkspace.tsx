@@ -704,6 +704,7 @@ export function PlannerWorkspace({
       disReasons?: string[];
       autoFailReason?: string;
       situationalNote?: string;
+      action?: RollLogEntry['action'];
     }
   ): RollLogEntry => {
     if (options?.autoFailReason) {
@@ -751,6 +752,7 @@ export function PlannerWorkspace({
       notes.push('Sorte (Pequenino): tirou 1 no d20 — pode rerrolar!');
     }
     if (notes.length > 0) entry.detail = notes.join(' · ');
+    if (options?.action) entry.action = options.action;
     onRoll(entry);
     return entry;
   };

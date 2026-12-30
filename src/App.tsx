@@ -925,34 +925,57 @@ export default function App() {
           aria-live="polite"
           className="fixed bottom-[4.75rem] lg:bottom-5 left-1/2 -translate-x-1/2 z-40 no-print w-[calc(100vw-1.5rem)] max-w-sm"
         >
-          <div className="bg-[#1C1917]/95 dark:bg-[#161A22]/95 text-white border border-[#3B3632] dark:border-[#394356] rounded-xl px-3.5 py-2.5 shadow-2xl backdrop-blur-sm flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setRollToast(null);
-                setDiceTrayOpen(true);
-              }}
-              className="min-w-0 flex-1 text-left cursor-pointer"
-              title="Toque para abrir o histórico de rolagens"
-            >
-              <p className="text-xs font-semibold truncate text-white">{rollToast.label}</p>
-              <p className="font-mono text-[11px] text-white/70 truncate">
-                {rollToast.detail ?? `${rollToast.formula} [${rollToast.rolls.join(', ')}]`}
-              </p>
-            </button>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="font-mono text-2xl font-bold text-[#FCA5A5] tabular-nums">
-                {rollToast.total}
-              </span>
+          <div className="bg-[#1C1917]/95 dark:bg-[#161A22]/95 text-white border border-[#3B3632] dark:border-[#394356] rounded-xl px-3.5 py-2.5 shadow-2xl backdrop-blur-sm space-y-2">
+            <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setRollToast(null)}
-                aria-label="Fechar resultado"
-                className="text-white/60 hover:text-white cursor-pointer px-1 text-sm"
+                onClick={() => {
+                  setRollToast(null);
+                  setDiceTrayOpen(true);
+                }}
+                className="min-w-0 flex-1 text-left cursor-pointer"
+                title="Toque para abrir o histórico de rolagens"
               >
-                ×
+                <p className="text-xs font-semibold truncate text-white">{rollToast.label}</p>
+                <p className="font-mono text-[11px] text-white/70 truncate">
+                  {rollToast.detail ?? `${rollToast.formula} [${rollToast.rolls.join(', ')}]`}
+                </p>
               </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="font-mono text-2xl font-bold text-[#FCA5A5] tabular-nums">
+                  {rollToast.total}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRollToast(null)}
+                  aria-label="Fechar resultado"
+                  className="text-white/60 hover:text-white cursor-pointer px-1 text-sm"
+                >
+                  ×
+                </button>
+              </div>
             </div>
+            {rollToast.action && activeCharacter && (
+              <div className="flex justify-end pt-1 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const act = rollToast.action!;
+                    handleUpdateActive((p) => ({
+                      ...p,
+                      activeToggles: {
+                        ...(p.activeToggles ?? {}),
+                        [act.toggleKey]: act.value,
+                      },
+                    }));
+                    setRollToast(null);
+                  }}
+                  className="px-2.5 py-1 rounded-full bg-[#15803D] hover:bg-[#166534] text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  {rollToast.action.label}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}
