@@ -39,7 +39,7 @@ const TURN_ECONOMY = [
     title: 'Reação (máx. 1 por rodada)',
     items: [
       'Ataque de Oportunidade quando um inimigo sai do seu alcance sem Desengajar.',
-      'Magias/efeitos com gatilho específico (ex.: Escudo Arcano, Contra-Mágica).',
+      'Magias/efeitos com gatilho específico (ex.: Égide, Contra-Mágica).',
     ],
   },
   {

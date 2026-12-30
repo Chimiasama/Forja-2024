@@ -64,7 +64,7 @@ export const EFA_DRAGONMARK_FEATS: Feat[] = [
       'Intuição Selvagem. Quando realizar um teste de Inteligência (Natureza) ou Sabedoria (Adestrar Animais), pode rolar 1d4 e adicionar o resultado ao teste.',
       'Conexão Primal. Você sempre tem as magias Amizade Animal e Falar com Animais preparadas. Pode conjurar cada uma uma vez sem gastar um espaço de magia (recupera ao terminar um Descanso Longo) e também com quaisquer espaços de magia. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração (escolha ao selecionar este talento).',
       'Conexões Monstruosas. Quando atingir o 3º nível de personagem, você pode escolher uma Monstruosidade como alvo de Amizade Animal ou Falar com Animais se o valor de Inteligência da criatura for 3 ou inferior.',
-      'Magias da Marca. Se possuir a característica Conjuração ou Magia de Pacto, as magias abaixo são adicionadas à sua lista de magias:\n• 1º círculo: Comando, Encontrar Familiar\n• 2º círculo: Sentido Feral, Acalmar Emoções\n• 3º círculo: Sinal de Esperança, Invocar Animais\n• 4º círculo: Aura de Vida, Dominar Fera\n• 5º círculo: Despertar',
+      'Magias da Marca. Se possuir a característica Conjuração ou Magia de Pacto, as magias abaixo são adicionadas à sua lista de magias:\n• 1º círculo: Comando, Encontrar Familiar\n• 2º círculo: Sentido Feral, Acalmar Emoções\n• 3º círculo: Sinal de Esperança, Invocar Animais\n• 4º círculo: Aura de Devoção, Dominar Fera\n• 5º círculo: Despertar',
     ],
   },
   {
@@ -79,7 +79,7 @@ export const EFA_DRAGONMARK_FEATS: Feat[] = [
     benefits: [
       'Intuição Médica. Quando realizar um teste de Sabedoria (Medicina) ou um teste de atributo usando Kit de Herbalismo, pode rolar 1d4 e adicionar o resultado ao teste.',
       'Toque Curativo. Você sempre tem a magia Curar Ferimentos preparada. Pode conjurá-la uma vez sem gastar um espaço de magia (recupera ao terminar um Descanso Longo) e também com quaisquer espaços de magia de círculo apropriado. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração (escolha ao selecionar este talento). No 3º nível de personagem, você também sempre tem a magia Restauração Menor preparada e pode conjurá-la da mesma forma.',
-      'Magias da Marca. Se possuir a característica Conjuração ou Magia de Pacto, as magias abaixo são adicionadas à sua lista de magias:\n• 1º círculo: Vitalidade Vazia, Palavra Curativa\n• 2º círculo: Vigor Arcano, Oração Curativa\n• 3º círculo: Aura de Vitalidade, Palavra Curativa em Massa\n• 4º círculo: Aura de Vida, Aura de Pureza\n• 5º círculo: Restauração Maior',
+      'Magias da Marca. Se possuir a característica Conjuração ou Magia de Pacto, as magias abaixo são adicionadas à sua lista de magias:\n• 1º círculo: Vitalidade Vazia, Palavra Curativa\n• 2º círculo: Vigor Arcano, Oração Curativa\n• 3º círculo: Aura de Vitalidade, Palavra Curativa em Massa\n• 4º círculo: Aura de Devoção, Aura de Pureza\n• 5º círculo: Restauração Maior',
     ],
   },
   {
@@ -151,10 +151,10 @@ export const EFA_DRAGONMARK_FEATS: Feat[] = [
     sourceStatus: 'doc',
     prerequisiteText: 'Campanha de Eberron, não pode possuir outro talento de Marca do Dragão',
     summary:
-      'Soma 1d4 em Intuição e Percepção, prepara Escudo Arcano, permite trocar de lugar como Reação para absorver um ataque (BP×/Descanso Longo) e expande a lista de magias.',
+      'Soma 1d4 em Intuição e Percepção, prepara Égide, permite trocar de lugar como Reação para absorver um ataque (BP×/Descanso Longo) e expande a lista de magias.',
     benefits: [
       'Intuição da Sentinela. Quando realizar um teste de Sabedoria (Intuição ou Percepção), pode rolar 1d4 e adicionar o resultado ao teste.',
-      'Escudo do Guardião. Você sempre tem a magia Escudo Arcano preparada. Pode conjurá-la uma vez sem gastar um espaço de magia (recupera ao terminar um Descanso Longo) e também com quaisquer espaços de magia que possua. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração (escolha ao selecionar este talento).',
+      'Escudo do Guardião. Você sempre tem a magia Égide preparada. Pode conjurá-la uma vez sem gastar um espaço de magia (recupera ao terminar um Descanso Longo) e também com quaisquer espaços de magia que possua. Inteligência, Sabedoria ou Carisma é seu atributo de conjuração (escolha ao selecionar este talento).',
       'Guardião Vigilante. Quando uma criatura que você possa ver a até 1,5 m de você for atingida por uma jogada de ataque, você pode usar uma Reação para trocar de lugar com ela, sofrendo o ataque no lugar dela. Você pode usar esta característica um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo.',
       'Magias da Marca. Se possuir a característica Conjuração ou Magia de Pacto, as magias abaixo são adicionadas à sua lista de magias:\n• 1º círculo: Duelo Compelido, Escudo da Fé\n• 2º círculo: Vínculo de Proteção, Zona da Verdade\n• 3º círculo: Contramagia, Proteção Contra Energia\n• 4º círculo: Proteção Contra a Morte, Defensor da Fé\n• 5º círculo: Mão de Bigby',
     ],

@@ -148,7 +148,7 @@ export function SheetCombatTab({
               },
               {
                 key: 'ca-escudo-arcano',
-                label: 'Escudo Arcano (+5)',
+                label: 'Égide (+5)',
                 title: 'Reação: +5 na CA até o início do próximo turno.',
                 disabled: false,
               },

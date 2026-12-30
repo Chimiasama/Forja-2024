@@ -161,7 +161,7 @@ describe('Fases 11 a 15 — Talentos, Antecedentes, Criaturas, Equipamentos e Ma
     expect(mat.costGp).toBe(200);
     expect(mat.consumed).toBe(true);
 
-    const summon = getScalableSummonStats('invocar-fera', 'Invocar Fera', 4);
+    const summon = getScalableSummonStats('invocar-fera', 'Convocar Fera', 4);
     expect(summon?.ac).toBe(15); // 11 + 4
     expect(summon?.hp).toBe(40); // 30 + (4-2)*5
     expect(summon?.attacks).toBe(2);

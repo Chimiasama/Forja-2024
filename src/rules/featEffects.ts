@@ -318,7 +318,7 @@ export const FEAT_AUTO_SPELLS: Record<string, { label: string; spells: { level: 
   },
   'efa-marca-sentinela': {
     label: 'Marca da Sentinela',
-    spells: [{ level: 1, name: 'Escudo Arcano' }],
+    spells: [{ level: 1, name: 'Égide' }],
   },
   'efa-marca-sombra': {
     label: 'Marca da Sombra',

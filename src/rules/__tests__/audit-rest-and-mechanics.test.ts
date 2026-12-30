@@ -66,7 +66,7 @@ describe('Auditoria — Descanso Curto/Longo, Multiclasse e Grimório', () => {
     expect(getWizardGrimoireCopyCost(3, true)).toEqual({ goldGp: 75, hours: 3 });
   });
 
-  it('aplica magias de CA (Armadura Arcana, Escudo da Fé, Escudo Arcano, Velocidade e Pele de Árvore)', () => {
+  it('aplica magias de CA (Armadura Arcana, Escudo da Fé, Égide, Velocidade e Pele de Árvore)', () => {
     const base = createBlankCharacter();
     base.classId = 'mago';
     base.level = 3;
@@ -86,7 +86,7 @@ describe('Auditoria — Descanso Curto/Longo, Multiclasse e Grimório', () => {
     };
     expect(computeCharacter(withMageArmor).armorClass).toBe(16);
 
-    // Cumulativas: Escudo da Fé (+2) + Escudo Arcano (+5) + Velocidade (+2) = 16 + 9 = 25
+    // Cumulativas: Escudo da Fé (+2) + Égide (+5) + Velocidade (+2) = 16 + 9 = 25
     const withStack = {
       ...base,
       activeToggles: {

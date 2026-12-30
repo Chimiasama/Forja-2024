@@ -176,7 +176,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     byLevel: [
       { level: 3, spells: ['Auxílio', 'Bênção', 'Curar Ferimentos', 'Restauração Menor'] },
       { level: 5, spells: ['Palavra Curativa em Massa', 'Revivificar'] },
-      { level: 7, spells: ['Aura de Vida', 'Proteção Contra a Morte'] },
+      { level: 7, spells: ['Aura de Devoção', 'Proteção Contra a Morte'] },
       { level: 9, spells: ['Curar Ferimentos em Massa', 'Restauração Maior'] },
     ],
   },
@@ -351,7 +351,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'efa-artilheiro': {
     sourceLabel: 'Artilheiro (EFA)',
     byLevel: [
-      { level: 3, spells: ['Escudo Arcano', 'Onda Trovejante'] },
+      { level: 3, spells: ['Égide', 'Onda Trovejante'] },
       { level: 5, spells: ['Raio Ardente', 'Despedaçar'] },
       { level: 9, spells: ['Bola de Fogo', 'Muralha de Vento'] },
       { level: 13, spells: ['Tempestade Glacial', 'Muralha de Fogo'] },
@@ -361,7 +361,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'efa-ferreiro-batalha': {
     sourceLabel: 'Ferreiro de Batalha (EFA)',
     byLevel: [
-      { level: 3, spells: ['Heroísmo', 'Escudo Arcano'] },
+      { level: 3, spells: ['Heroísmo', 'Égide'] },
       { level: 5, spells: ['Destruição Radiante', 'Vínculo de Proteção'] },
       { level: 9, spells: ['Aura de Vitalidade', 'Invocar Saraivada'] },
       { level: 13, spells: ['Aura de Pureza', 'Escudo Ardente'] },
@@ -421,7 +421,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     byLevel: [
       { level: 3, spells: ['Fogo das Fadas', 'Sono', 'Raio Lunar', 'Ver o Invisível'] },
       { level: 5, spells: ['Aura de Vitalidade', 'Pequeno Refúgio de Leomund'] },
-      { level: 7, spells: ['Aura de Vida', 'Invisibilidade Maior'] },
+      { level: 7, spells: ['Aura de Devoção', 'Invisibilidade Maior'] },
       { level: 9, spells: ['Círculo de Poder', 'Despistar'] },
     ],
   },
@@ -441,7 +441,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     byLevel: [
       { level: 3, spells: ['Mãos Flamejantes', 'Curar Ferimentos', 'Esfera Flamejante', 'Raio Ardente'] },
       { level: 5, spells: ['Crescimento de Plantas', 'Revivificar'] },
-      { level: 7, spells: ['Aura de Vida', 'Escudo Ardente'] },
+      { level: 7, spells: ['Aura de Devoção', 'Escudo Ardente'] },
       { level: 9, spells: ['Coluna de Chamas', 'Curar Ferimentos em Massa'] },
     ],
   },
@@ -544,7 +544,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'xge-lamina-amaldicoada': {
     sourceLabel: 'Lâmina Amaldiçoada (XGE)',
     byLevel: [
-      { level: 3, spells: ['Escudo Arcano', 'Destruição Colérica', 'Turvar', 'Destruição Radiante'] },
+      { level: 3, spells: ['Égide', 'Destruição Colérica', 'Turvar', 'Destruição Radiante'] },
       { level: 5, spells: ['Piscar', 'Arma Elemental'] },
       { level: 7, spells: ['Assassino Fantasmagórico', 'Destruição Atordoante'] },
       { level: 9, spells: ['Destruição Banidora', 'Cone de Frio'] },
@@ -593,7 +593,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     byLevel: [
       { level: 3, spells: ['Chicote de Espinhos', 'Pele-Casca', 'Crescer Espinhos'] },
       { level: 5, spells: ['Crescimento de Plantas', 'Revivificar'] },
-      { level: 7, spells: ['Aura de Vida', 'Brotos de Paliçada'] },
+      { level: 7, spells: ['Aura de Devoção', 'Brotos de Paliçada'] },
       { level: 9, spells: ['Girassol Solar', 'Passo Arbóreo'] },
     ],
   },

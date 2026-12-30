@@ -418,7 +418,7 @@ export const DNDU_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magias de Círculo (Sementes)',
           description:
-            'Você aprende o truque Chicote de Espinhos (thorn whip), que não pode ser substituído ao subir de nível nesta classe. Nos níveis 3, 5, 7 e 9, você sempre tem preparadas as magias abaixo (que contam como magias de Druida para você):\n\n• Nível 3: Pele de Árvore, Crescer Espinhos\n• Nível 5: Crescimento Vegetal, Revivificar\n• Nível 7: Aura de Vida, Brotos de Paliçada (stockade sprouts — D&DU)\n• Nível 9: Flor Solar (sun flower — D&DU), Caminhar em Árvores',
+            'Você aprende o truque Chicote de Espinhos (thorn whip), que não pode ser substituído ao subir de nível nesta classe. Nos níveis 3, 5, 7 e 9, você sempre tem preparadas as magias abaixo (que contam como magias de Druida para você):\n\n• Nível 3: Pele de Árvore, Crescer Espinhos\n• Nível 5: Crescimento Vegetal, Revivificar\n• Nível 7: Aura de Devoção, Brotos de Paliçada (stockade sprouts — D&DU)\n• Nível 9: Flor Solar (sun flower — D&DU), Caminhar em Árvores',
         },
         {
           id: 'dndu-dru-cs-3b',

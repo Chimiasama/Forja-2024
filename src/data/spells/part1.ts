@@ -641,7 +641,7 @@ export const SPELLS_PART_1: Spell[] = [
   },
   {
     "id": "aura-de-vida",
-    "name": "Aura de Vida",
+    "name": "Aura de Devoção",
     "level": 4,
     "school": "Abjuração",
     "castingTime": "Ação",

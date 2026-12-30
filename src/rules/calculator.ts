@@ -640,7 +640,7 @@ export function computeCharacter(character: Character): ComputedCharacter {
   }
   if (character.activeToggles?.['ca-escudo-arcano']) {
     armorClass += 5;
-    armorClassFormula += ' + Escudo Arcano (+5)';
+    armorClassFormula += ' + Égide (+5)';
   }
   if (character.activeToggles?.['ca-velocidade']) {
     armorClass += 2;

@@ -3094,11 +3094,11 @@ export const SPELLS_PART_3: Spell[] = [
     "source": "Livro do Jogador 2024 (págs. 311–343)",
     "sourceStatus": "doc",
     "summary": "Teleporta você e até 8 aliados voluntários para outro plano de existência.",
-    "description": "Você e até oito criaturas voluntárias que dão as mãos em um círculo são transportadas para um plano de existência diferente. Você pode especificar um destino-alvo em termos gerais, como a Cidade de Latão no Plano Elemental do Fogo ou o palácio de Dispater no segundo nível dos Nove Infernos, e você aparece dentro ou perto desse destino, conforme determinado pelo Mestre.\n\nO Transporte via Plantas e Passo Arbóreo transformam as árvores em uma rede de transporte.\n\nComo alternativa, se você souber a sequência de símbolos de um círculo de teleporte em outro plano de existência, esta magia pode levá-lo a esse círculo. Se o círculo de teleporte for pequeno demais para caber todas as criaturas que você transportou, elas aparecem nos espaços desocupados mais próximos ao círculo."
+    "description": "Você e até oito criaturas voluntárias que dão as mãos em um círculo são transportadas para um plano de existência diferente. Você pode especificar um destino-alvo em termos gerais, como a Cidade de Latão no Plano Elemental do Fogo ou o palácio de Dispater no segundo nível dos Nove Infernos, e você aparece dentro ou perto desse destino, conforme determinado pelo Mestre.\n\nO Teleporte via Plantas e Passo Arbóreo transformam as árvores em uma rede de transporte.\n\nComo alternativa, se você souber a sequência de símbolos de um círculo de teleporte em outro plano de existência, esta magia pode levá-lo a esse círculo. Se o círculo de teleporte for pequeno demais para caber todas as criaturas que você transportou, elas aparecem nos espaços desocupados mais próximos ao círculo."
   },
   {
     "id": "transporte-via-plantas",
-    "name": "Transporte via Plantas",
+    "name": "Teleporte via Plantas",
     "level": 6,
     "school": "Invocação",
     "castingTime": "Ação",

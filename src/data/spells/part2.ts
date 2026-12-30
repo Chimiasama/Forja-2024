@@ -229,7 +229,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "escudo-arcano",
-    "name": "Escudo Arcano",
+    "name": "Égide",
     "level": 1,
     "school": "Abjuração",
     "castingTime": "Reação (ao ser atingido por ataque ou alvo de Mísseis Mágicos)",
@@ -1696,7 +1696,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocar-fera",
-    "name": "Invocar Fera",
+    "name": "Convocar Fera",
     "level": 2,
     "school": "Invocação",
     "castingTime": "Ação",
