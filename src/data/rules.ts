@@ -166,3 +166,15 @@ export const TRINKETS_100: string[] = [
   'Uma caixa com uma minhoca viva de duas cabeças',
   'Uma urna de metal contendo as cinzas de um herói',
 ];
+
+/**
+ * Tabela oficial Dádivas de Faéria (1d6) — Guardião, Andarilho Feérico (PHB 2024 PT-BR).
+ */
+export const DADIVAS_DE_FAERIA: { roll: number; text: string }[] = [
+  { roll: 1, text: 'Borboletas ilusórias flutuam ao seu redor enquanto você faz um descanso curto ou longo.' },
+  { roll: 2, text: 'Flores brotam no seu cabelo a cada pôr do sol.' },
+  { roll: 3, text: 'Você cheira levemente a canela, lavanda, noz-moscada ou outra erva ou tempero reconfortante.' },
+  { roll: 4, text: 'Sua sombra dança enquanto ninguém estiver olhando diretamente para ela.' },
+  { roll: 5, text: 'Chifres ou galhadas brotam da sua cabeça.' },
+  { roll: 6, text: 'A cor da sua pele e do seu cabelo muda a cada pôr do sol.' },
+];

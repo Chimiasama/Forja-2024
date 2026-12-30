@@ -11,6 +11,7 @@ import {
   Subclass,
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
+import { DADIVAS_DE_FAERIA } from '../../data/rules';
 import { SourceBookId, isSourceEnabled } from '../../data/sources';
 import {
   ABILITY_LABELS,
@@ -92,6 +93,7 @@ export function SheetSpellsTab({
   const [surgeRoll, setSurgeRoll] = useState<{ roll: number; effect: string } | null>(null);
   const [showSurgeTable, setShowSurgeTable] = useState(false);
   const [orderRoll, setOrderRoll] = useState<{ roll: number; text: string } | null>(null);
+  const [feyGiftRoll, setFeyGiftRoll] = useState<{ roll: number; text: string } | null>(null);
   const [showAllMetamagic, setShowAllMetamagic] = useState(false);
   const [showAllInvocations, setShowAllInvocations] = useState(false);
   const [grimoirePickId, setGrimoirePickId] = useState('');
@@ -1699,6 +1701,56 @@ export function SheetSpellsTab({
                 )}
               </div>
             )}
+          </div>
+        );
+      })()}
+
+      {/* Dádivas de Faéria (Guardião — Andarilho Feérico) */}
+      {(() => {
+        const rangerEntry = getEffectiveClassEntries(character).find((e) => e.classId === 'guardiao');
+        const isFeyWanderer =
+          rangerEntry?.subclassId === 'andarilho-feerico' ||
+          (cls?.id === 'guardiao' && subclass?.id === 'andarilho-feerico');
+        if (!isFeyWanderer) return null;
+        return (
+          <div className="p-3 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">
+                Dádivas de Faéria (1d6)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const roll = Math.floor(Math.random() * 6) + 1;
+                  const entry = DADIVAS_DE_FAERIA.find((d) => d.roll === roll);
+                  if (entry) setFeyGiftRoll(entry);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-medium cursor-pointer"
+              >
+                <Dices className="w-3 h-3" />
+                Rolar 1d6
+              </button>
+            </div>
+            <ul className="space-y-1 text-[11px]">
+              {DADIVAS_DE_FAERIA.map((d) => {
+                const active = feyGiftRoll?.roll === d.roll;
+                return (
+                  <li
+                    key={d.roll}
+                    className={`flex items-baseline gap-2 px-2 py-1 rounded ${
+                      active
+                        ? 'bg-[#7F1D1D]/10 dark:bg-[#F87171]/15 font-medium text-[#1C1917] dark:text-[#F1F5F9]'
+                        : 'text-[#57534E] dark:text-[#94A3B8]'
+                    }`}
+                  >
+                    <span className="font-mono font-semibold text-[#7F1D1D] dark:text-[#F87171] w-3 shrink-0">
+                      {d.roll}
+                    </span>
+                    <span>{d.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         );
       })()}

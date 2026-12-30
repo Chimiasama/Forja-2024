@@ -132,7 +132,7 @@ export function getAvailableCompanions(
         speed: '3 m, Voo 18 m',
         attackBonus: proficiencyBonus + wisMod,
         damageNote: `1d4 + 3 + ${wisMod} Cortante`,
-        summary: 'Sobrevôo (não provoca Ataque de Oportunidade ao voar).',
+        summary: 'Sobrevoo (não provoca Ataque de Oportunidade ao voar).',
       },
       {
         id: 'fera-primal-mar',
