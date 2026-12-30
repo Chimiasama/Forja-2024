@@ -239,7 +239,7 @@ export const ARTIFICER_CLASS: CharacterClass = {
           level: 3,
           name: 'Magias de Ferreiro de Batalha',
           description:
-            'Quando você atinge um nível de Artífice especificado na tabela Magias de Ferreiro de Batalha, você passa a ter sempre preparadas as magias listadas (elas não contam no seu limite de magias preparadas, mas contam como magias de Artífice para você).\n\n• Nível 3: Heroísmo, Égide\n• Nível 5: Destruição Radiante, Vínculo de Proteção\n• Nível 9: Aura de Vitalidade, Invocar Saraivada\n• Nível 13: Aura de Pureza, Escudo Ardente\n• Nível 17: Destruição Banidora, Curar Ferimentos em Massa',
+            'Quando você atinge um nível de Artífice especificado na tabela Magias de Ferreiro de Batalha, você passa a ter sempre preparadas as magias listadas (elas não contam no seu limite de magias preparadas, mas contam como magias de Artífice para você).\n\n• Nível 3: Heroísmo, Égide\n• Nível 5: Destruição Reluzente, Vínculo de Proteção\n• Nível 9: Aura de Vitalidade, Invocar Saraivada\n• Nível 13: Aura de Pureza, Escudo Ardente\n• Nível 17: Destruição Banidora, Curar Ferimentos em Massa',
         },
         {
           id: 'art-fb-3-ready',

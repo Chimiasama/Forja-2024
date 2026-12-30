@@ -1458,7 +1458,7 @@ export const SPELLS_PART_2: Spell[] = [
   },
   {
     "id": "invocacao-instantanea-de-drawmij",
-    "name": "Invocação Instantânea de Drawmij",
+    "name": "Convocação Instantânea de Drawmij",
     "level": 6,
     "school": "Invocação",
     "castingTime": "1 minuto",

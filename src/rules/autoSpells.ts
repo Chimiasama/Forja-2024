@@ -362,7 +362,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     sourceLabel: 'Ferreiro de Batalha (EFA)',
     byLevel: [
       { level: 3, spells: ['Heroísmo', 'Égide'] },
-      { level: 5, spells: ['Destruição Radiante', 'Vínculo de Proteção'] },
+      { level: 5, spells: ['Destruição Reluzente', 'Vínculo de Proteção'] },
       { level: 9, spells: ['Aura de Vitalidade', 'Invocar Saraivada'] },
       { level: 13, spells: ['Aura de Pureza', 'Escudo Ardente'] },
       { level: 17, spells: ['Destruição Banidora', 'Curar Ferimentos em Massa'] },
@@ -544,7 +544,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
   'xge-lamina-amaldicoada': {
     sourceLabel: 'Lâmina Amaldiçoada (XGE)',
     byLevel: [
-      { level: 3, spells: ['Égide', 'Destruição Colérica', 'Turvar', 'Destruição Radiante'] },
+      { level: 3, spells: ['Égide', 'Destruição Colérica', 'Turvar', 'Destruição Reluzente'] },
       { level: 5, spells: ['Piscar', 'Arma Elemental'] },
       { level: 7, spells: ['Assassino Fantasmagórico', 'Destruição Atordoante'] },
       { level: 9, spells: ['Destruição Banidora', 'Cone de Frio'] },
@@ -610,7 +610,7 @@ export const SUBCLASS_ALWAYS_PREPARED_SPELLS: Record<
     sourceLabel: 'Juramento do Dinamismo (D&DU)',
     byLevel: [
       { level: 3, spells: ['Faísca Súbita de Radic', 'Onda Trovejante'] },
-      { level: 5, spells: ['Destruição Radiante', 'Descarga de Dor'] },
+      { level: 5, spells: ['Destruição Reluzente', 'Descarga de Dor'] },
       { level: 9, spells: ['Flecha Relâmpago', 'Relâmpago'] },
       { level: 13, spells: ['Clarão Sagrado', 'Radiação Nauseante'] },
       { level: 17, spells: ['Onda Destrutiva', 'Dedos de Relâmpago'] },

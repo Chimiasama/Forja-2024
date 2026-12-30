@@ -2841,7 +2841,7 @@ export const SPELLS_PART_1: Spell[] = [
   },
   {
     "id": "destruicao-radiante",
-    "name": "Destruição Radiante",
+    "name": "Destruição Reluzente",
     "level": 2,
     "school": "Transmutação",
     "castingTime": "Ação Bônus",

@@ -1853,7 +1853,7 @@ export const COMPENDIUM_SUBCLASSES_BY_CLASS: Record<string, Subclass[]> = {
           level: 3,
           name: 'Magias da Lâmina Amaldiçoada',
           description:
-            'As magias abaixo são adicionadas à lista de magias de Bruxo para você:\n• 1º círculo: Escudo Arcano, Destruição Colérica\n• 2º círculo: Turvar, Destruição Radiante\n• 3º círculo: Piscar, Arma Elemental\n• 4º círculo: Assassino Fantasmagórico, Destruição Atordoante\n• 5º círculo: Destruição Banidora, Cone de Frio',
+            'As magias abaixo são adicionadas à lista de magias de Bruxo para você:\n• 1º círculo: Escudo Arcano, Destruição Colérica\n• 2º círculo: Turvar, Destruição Reluzente\n• 3º círculo: Piscar, Arma Elemental\n• 4º círculo: Assassino Fantasmagórico, Destruição Atordoante\n• 5º círculo: Destruição Banidora, Cone de Frio',
         },
         {
           id: 'bru-lam-3-curse',
