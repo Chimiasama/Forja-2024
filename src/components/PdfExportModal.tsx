@@ -14,6 +14,12 @@ import {
 import { saveFileOffline } from '../utils/storage';
 import { blobToBase64, getForjaNative, hasNativeFileBridge, parseBridgeResult } from '../utils/nativeBridge';
 import { useBackHandler } from '../hooks/useBackButton';
+import {
+  THEME_PALETTES,
+  THEME_PALETTE_MAP,
+  type ThemePalette,
+  isValidThemePalette,
+} from '../data/themes';
 
 interface PdfExportModalProps {
   open: boolean;
@@ -32,6 +38,9 @@ export function PdfExportModal({
 }: PdfExportModalProps) {
   const [template, setTemplate] = useState<PdfTemplateId>('completa-grimorio');
   const [paperTheme, setPaperTheme] = useState<PdfPaperTheme>('classic');
+  const [accentTheme, setAccentTheme] = useState<ThemePalette>(() =>
+    isValidThemePalette(character.sheetTheme) ? character.sheetTheme : 'limpo'
+  );
   const [includeGrimoire, setIncludeGrimoire] = useState(true);
   const [includeSpellCards, setIncludeSpellCards] = useState(false);
   const [includeSpellCardBacks, setIncludeSpellCardBacks] = useState(false);
@@ -67,6 +76,7 @@ export function PdfExportModal({
       if (!cancelled) setLoadedSpells(list);
     });
     setIncludeGrimoire(computed.spellcasting.hasSpellcasting);
+    setAccentTheme(isValidThemePalette(character.sheetTheme) ? character.sheetTheme : 'limpo');
     const hasCombatRefs =
       computed.weaponAttacks.some((atk) => atk.isMastered) ||
       computed.activeFeats.some((f) => f.category === 'Estilo de Luta');
@@ -74,7 +84,7 @@ export function PdfExportModal({
     return () => {
       cancelled = true;
     };
-  }, [open, computed.spellcasting.hasSpellcasting, computed.weaponAttacks, computed.activeFeats]);
+  }, [open, character.sheetTheme, computed.spellcasting.hasSpellcasting, computed.weaponAttacks, computed.activeFeats]);
 
   useEffect(() => {
     setReadyPdf((prev) => {
@@ -82,7 +92,7 @@ export function PdfExportModal({
       return null;
     });
     setDownloadHint(null);
-  }, [template, paperTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, spellCardSize, includeLineageSpells, includeCombatReferencePage, includeBlankNotesPage]);
+  }, [template, paperTheme, accentTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, spellCardSize, includeLineageSpells, includeCombatReferencePage, includeBlankNotesPage]);
 
   useEffect(() => {
     if (!open) return;
@@ -194,6 +204,7 @@ export function PdfExportModal({
         {
           template,
           paperTheme,
+          accentTheme,
           includeGrimoire,
           includeSpellCards,
           includeSpellCardBacks: includeSpellCards && includeSpellCardBacks,
@@ -437,6 +448,37 @@ export function PdfExportModal({
                     Tom creme de livro
                   </span>
                 </button>
+              </div>
+              <div className="pt-1.5 space-y-1">
+                <label
+                  htmlFor="pdf-accent-theme-select"
+                  className="flex items-center gap-1.5 text-[11px] font-semibold text-[#57534E] dark:text-[#94A3B8]"
+                >
+                  <span
+                    className="w-3 h-3 rounded-full ring-1 ring-black/15 dark:ring-white/20 shrink-0"
+                    style={{ backgroundColor: THEME_PALETTE_MAP[accentTheme].swatch }}
+                  />
+                  <span>Cor / tema do PDF</span>
+                </label>
+                <select
+                  id="pdf-accent-theme-select"
+                  value={accentTheme}
+                  onChange={(e) => {
+                    if (isValidThemePalette(e.target.value)) {
+                      setAccentTheme(e.target.value);
+                    }
+                  }}
+                  className="w-full px-2.5 py-2 rounded-lg border border-[#D8D3C8] dark:border-[#333D4F] bg-white dark:bg-[#12161D] text-xs font-medium text-[#1C1917] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#7F1D1D]/40 dark:focus:ring-[#DC4C46]/40 cursor-pointer"
+                >
+                  {THEME_PALETTES.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label} — {p.group}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-[#78716C] dark:text-[#64748B]">
+                  Você pode imprimir com outro tema (ex.: Élfico para um druida) mesmo mantendo o app no Padrão Limpo.
+                </p>
               </div>
             </div>
 

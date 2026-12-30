@@ -11,6 +11,7 @@
 }
 
 :root,
+html[data-palette='limpo'],
 html[data-palette='forja'] {
   --forja-accent: #7F1D1D;
   --forja-accent-hover: #651717;
@@ -28,94 +29,63 @@ html[data-palette='forja'] {
   --forja-bg-dark: #0F1115;
 }
 
-html[data-palette='pergaminho'] {
-  --forja-accent: #854D0E;
-  --forja-accent-hover: #713F12;
-  --forja-accent-bright: #B45309;
-  --forja-accent-bright-hover: #92400E;
-  --forja-accent-border: #D97706;
-  --forja-accent-soft: #FBBF24;
-  --forja-accent-softer: #FCD34D;
-  --forja-surface-light: #FBF6EA;
-  --forja-surface-light-alt: #F6ECD4;
-  --forja-surface-dark: #2A2112;
-  --forja-ring: rgba(180, 83, 9, 0.35);
-  --forja-glow: rgba(180, 83, 9, 0.16);
-  --forja-bg-light: #F7F1E3;
-  --forja-bg-dark: #15120E;
-}
-
-html[data-palette='arcano'] {
-  --forja-accent: #3730A3;
-  --forja-accent-hover: #312E81;
-  --forja-accent-bright: #4F46E5;
-  --forja-accent-bright-hover: #4338CA;
-  --forja-accent-border: #818CF8;
-  --forja-accent-soft: #818CF8;
-  --forja-accent-softer: #A5B4FC;
-  --forja-surface-light: #F3F4FC;
-  --forja-surface-light-alt: #E9ECFA;
-  --forja-surface-dark: #1B1E36;
-  --forja-ring: rgba(99, 102, 241, 0.35);
-  --forja-glow: rgba(67, 56, 202, 0.18);
-  --forja-bg-light: #F1F2F8;
-  --forja-bg-dark: #0D101B;
-}
-
-html[data-palette='elfico'] {
-  --forja-accent: #14532D;
-  --forja-accent-hover: #104224;
-  --forja-accent-bright: #15803D;
-  --forja-accent-bright-hover: #166534;
-  --forja-accent-border: #4ADE80;
-  --forja-accent-soft: #4ADE80;
-  --forja-accent-softer: #86EFAC;
-  --forja-surface-light: #F1F8F3;
-  --forja-surface-light-alt: #E5F3EA;
-  --forja-surface-dark: #12261B;
-  --forja-ring: rgba(22, 163, 74, 0.35);
-  --forja-glow: rgba(20, 83, 45, 0.18);
-  --forja-bg-light: #F0F4F1;
-  --forja-bg-dark: #0D1411;
-}
-
-/* Aplicação dinâmica das paletas D&D sobre os tokens de acento sem afetar impressão/PDF */
+/* Aplicação dinâmica das 14 paletas D&D sobre os tokens de acento sem afetar impressão/PDF */
 @media screen {
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .bg-\[\#7F1D1D\] {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .bg-\[\#7F1D1D\] {
     background-color: var(--forja-accent) !important;
   }
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .hover\:bg-\[\#651717\]:hover {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .hover\:bg-\[\#651717\]:hover {
     background-color: var(--forja-accent-hover) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:bg-\[\#B8322E\] {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:bg-\[\#B8322E\] {
     background-color: var(--forja-accent-bright) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:hover\:bg-\[\#9E2824\]:hover {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:hover\:bg-\[\#9E2824\]:hover {
     background-color: var(--forja-accent-bright-hover) !important;
   }
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .text-\[\#7F1D1D\] {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .text-\[\#7F1D1D\] {
     color: var(--forja-accent) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:text-\[\#F87171\] {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:text-\[\#F87171\] {
     color: var(--forja-accent-soft) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:text-\[\#FCA5A5\] {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:text-\[\#FCA5A5\] {
     color: var(--forja-accent-softer) !important;
   }
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .border-\[\#7F1D1D\] {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .border-\[\#7F1D1D\] {
     border-color: var(--forja-accent) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:border-\[\#DC4C46\] {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:border-\[\#DC4C46\] {
     border-color: var(--forja-accent-border) !important;
   }
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .bg-\[\#FAF5F5\] {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .bg-\[\#FAF5F5\] {
     background-color: var(--forja-surface-light) !important;
   }
-  html:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .bg-\[\#F9F0F0\] {
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .bg-\[\#F9F0F0\] {
     background-color: var(--forja-surface-light-alt) !important;
   }
-  html.dark:is([data-palette='pergaminho'], [data-palette='arcano'], [data-palette='elfico']) .dark\:bg-\[\#2A191B\] {
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:bg-\[\#2A191B\] {
     background-color: var(--forja-surface-dark) !important;
+  }
+  html[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .accent-\[\#7F1D1D\] {
+    accent-color: var(--forja-accent) !important;
+  }
+  html.dark[data-palette]:not([data-palette='forja']):not([data-palette='limpo']) .dark\:accent-\[\#DC4C46\] {
+    accent-color: var(--forja-accent-border) !important;
+  }
+  .forja-app-canvas {
+    background-color: var(--forja-bg-light);
+    background-image: radial-gradient(ellipse 85% 55% at 50% -10%, var(--forja-glow), transparent 72%);
+  }
+  html.dark .forja-app-canvas {
+    background-color: var(--forja-bg-dark);
+    background-image: radial-gradient(ellipse 85% 50% at 50% -6%, var(--forja-glow), transparent 72%);
+  }
+  .forja-app-header {
+    background-color: color-mix(in srgb, var(--forja-bg-light) 92%, transparent);
+  }
+  html.dark .forja-app-header {
+    background-color: color-mix(in srgb, var(--forja-bg-dark) 92%, transparent);
   }
 }
 

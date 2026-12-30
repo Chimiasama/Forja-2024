@@ -69,7 +69,7 @@ export async function generateCharacterPdf(
     format: 'a4',
     compress: true,
   });
-  const palette = getPalette(options.paperTheme);
+  const palette = getPalette(options.paperTheme, options.accentTheme);
 
   switch (options.template) {
     case 'oficial-2024':

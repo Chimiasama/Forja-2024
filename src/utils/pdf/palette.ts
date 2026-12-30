@@ -6,6 +6,11 @@ import {
   formatHitDicePool,
   getEffectiveClassEntries,
 } from '../../rules/multiclass';
+import {
+  THEME_PALETTE_MAP,
+  type ThemePalette,
+  isValidThemePalette,
+} from '../../data/themes';
 
 export type PdfTemplateId =
   | 'oficial-2024'
@@ -20,6 +25,7 @@ export type SpellCardSize = 'mtg' | 'tarot';
 export interface PdfExportOptions {
   template: PdfTemplateId;
   paperTheme: PdfPaperTheme;
+  accentTheme?: ThemePalette;
   includeGrimoire: boolean;
   includeSpellCards?: boolean;
   includeSpellCardBacks?: boolean;
@@ -89,7 +95,17 @@ export interface Palette {
   accentText: [number, number, number];
 }
 
-export function getPalette(theme: PdfPaperTheme): Palette {
+export function getPalette(theme: PdfPaperTheme, accentTheme?: ThemePalette): Palette {
+  const accentMeta =
+    accentTheme && isValidThemePalette(accentTheme) ? THEME_PALETTE_MAP[accentTheme] : undefined;
+  const accent: [number, number, number] = accentMeta ? accentMeta.pdfAccent : [127, 29, 29];
+  const accentSoftClassic: [number, number, number] = accentMeta
+    ? accentMeta.pdfAccentSoft
+    : [248, 238, 238];
+  const accentSoftParchment: [number, number, number] = accentMeta
+    ? accentMeta.pdfAccentSoft
+    : [242, 226, 222];
+
   if (theme === 'parchment') {
     return {
       bg: [248, 243, 232],
@@ -98,9 +114,9 @@ export function getPalette(theme: PdfPaperTheme): Palette {
       ink: [36, 28, 22],
       muted: [104, 88, 72],
       border: [196, 178, 150],
-      accent: [127, 29, 29],
-      accentSoft: [242, 226, 222],
-      accentText: [127, 29, 29],
+      accent,
+      accentSoft: accentSoftParchment,
+      accentText: accent,
     };
   }
   return {
@@ -110,9 +126,9 @@ export function getPalette(theme: PdfPaperTheme): Palette {
     ink: [24, 24, 27],
     muted: [88, 88, 96],
     border: [204, 206, 212],
-    accent: [127, 29, 29],
-    accentSoft: [248, 238, 238],
-    accentText: [127, 29, 29],
+    accent,
+    accentSoft: accentSoftClassic,
+    accentText: accent,
   };
 }
 

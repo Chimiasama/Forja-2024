@@ -26,6 +26,14 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SOURCE_BOOK_LIST, SourceBookId } from './data/sources';
+import {
+  THEME_PALETTES,
+  type ThemeGroup,
+  type ThemePalette,
+  applyThemePaletteVars,
+  isValidThemePalette,
+} from './data/themes';
+import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { exitAppNative, useBackFallback, useBackHandler } from './hooks/useBackButton';
 
 const COMPENDIUM_SOURCES_KEY = 'forja2024_compendium_sources';
@@ -65,13 +73,12 @@ type ViewId =
 const THEME_KEY = 'forja2024_theme_v1';
 const PALETTE_KEY = 'forja2024_palette_v1';
 
-type ThemePalette = 'forja' | 'pergaminho' | 'arcano' | 'elfico';
-
-const PALETTES: { id: ThemePalette; label: string; desc: string; swatch: string }[] = [
-  { id: 'forja', label: 'Forja Carmesim', desc: 'Obsidiana & dragão', swatch: '#B8322E' },
-  { id: 'pergaminho', label: 'Pergaminho', desc: 'Ouro & livro antigo', swatch: '#B45309' },
-  { id: 'arcano', label: 'Grimório Arcano', desc: 'Noite & índigo astral', swatch: '#6366F1' },
-  { id: 'elfico', label: 'Floresta Élfica', desc: 'Musgo & esmeralda', swatch: '#16A34A' },
+const THEME_GROUPS: ThemeGroup[] = [
+  'Padrão',
+  'Elementais',
+  'Natureza & Feérico',
+  'Classes & Poder',
+  'Sombrio & Cósmico',
 ];
 
 const NAV_ITEMS: { id: ViewId; label: string }[] = [
@@ -140,13 +147,13 @@ export default function App() {
   const [palette, setPalette] = useState<ThemePalette>(() => {
     try {
       const saved = localStorage.getItem(PALETTE_KEY);
-      if (saved === 'forja' || saved === 'pergaminho' || saved === 'arcano' || saved === 'elfico') {
+      if (isValidThemePalette(saved)) {
         return saved;
       }
     } catch {
-      // default forja
+      // default limpo
     }
-    return 'forja';
+    return 'limpo';
   });
   const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
   const paletteMenuRef = useRef<HTMLDivElement>(null);
@@ -265,7 +272,6 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.dataset.palette = palette;
     try {
       localStorage.setItem(PALETTE_KEY, palette);
     } catch {
@@ -295,6 +301,15 @@ export default function App() {
   }, [activeId, storageReady]);
 
   const activeCharacter = characters.find((c) => c.id === activeId) ?? characters[0];
+
+  const effectivePalette: ThemePalette =
+    view === 'planner' && activeCharacter && isValidThemePalette(activeCharacter.sheetTheme)
+      ? activeCharacter.sheetTheme
+      : palette;
+
+  useEffect(() => {
+    applyThemePaletteVars(effectivePalette);
+  }, [effectivePalette]);
 
   const handleUpdateActive = (updater: (c: Character) => Character) => {
     if (!activeCharacter) return;
@@ -375,12 +390,7 @@ export default function App() {
       if (settings?.theme === 'light' || settings?.theme === 'dark') {
         setTheme(settings.theme);
       }
-      if (
-        settings?.palette === 'forja' ||
-        settings?.palette === 'pergaminho' ||
-        settings?.palette === 'arcano' ||
-        settings?.palette === 'elfico'
-      ) {
+      if (isValidThemePalette(settings?.palette)) {
         setPalette(settings.palette);
       }
       if (settings?.accessibility) {
@@ -430,11 +440,13 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh w-full max-w-full overflow-x-clip relative bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
+    <div className="min-h-dvh w-full max-w-full overflow-x-clip relative forja-app-canvas bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
+      {/* Decoração vetorial integrada do tema ativo (sem interação e oculta na impressão) */}
+      <ThemeBackdrop palette={effectivePalette} />
       {/* Conteúdo principal */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 w-full max-w-full">
         {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
-        <header className="sticky top-0 z-30 bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
+        <header className="sticky top-0 z-30 forja-app-header backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
           <div className="w-full px-4 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-4">
             <button
               type="button"
@@ -502,37 +514,90 @@ export default function App() {
                   <Palette className="w-4 h-4" />
                 </button>
                 {paletteMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl p-2 z-50 space-y-1">
-                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-                      Tema D&amp;D
+                  <div className="absolute right-0 mt-2 w-72 max-h-[72vh] overflow-y-auto slim-scroll bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl p-2 z-50 space-y-2">
+                    <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                      Tema do aplicativo (14 opções)
                     </div>
-                    {PALETTES.map((p) => {
-                      const active = palette === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => {
-                            setPalette(p.id);
-                            setPaletteMenuOpen(false);
-                          }}
-                          className={`w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#EFEDE7] dark:bg-[#232A37] font-semibold text-[#1C1917] dark:text-white'
-                              : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] text-[#57534E] dark:text-[#CBD5E1]'
-                          }`}
+
+                    {view === 'planner' && activeCharacter && (
+                      <div className="mx-1 p-2 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-1">
+                        <label
+                          htmlFor="active-sheet-theme-select"
+                          className="block text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]"
                         >
-                          <span
-                            className="w-4 h-4 rounded-full shrink-0 ring-2 ring-black/10 dark:ring-white/15"
-                            style={{ backgroundColor: p.swatch }}
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-xs leading-tight">{p.label}</span>
-                            <span className="block text-[10px] opacity-75">{p.desc}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
+                          Tema desta ficha
+                        </label>
+                        <select
+                          id="active-sheet-theme-select"
+                          value={
+                            isValidThemePalette(activeCharacter.sheetTheme)
+                              ? activeCharacter.sheetTheme
+                              : ''
+                          }
+                          onChange={(e) => {
+                            const next = e.target.value;
+                            handleUpdateActive((c) => ({
+                              ...c,
+                              sheetTheme: isValidThemePalette(next) ? next : undefined,
+                            }));
+                          }}
+                          className="w-full px-2 py-1.5 rounded-md border border-[#DCD7CD] dark:border-[#333D4F] bg-white dark:bg-[#161A22] text-xs font-medium text-[#1C1917] dark:text-[#F1F5F9] cursor-pointer"
+                        >
+                          <option value="">Seguir tema do app</option>
+                          {THEME_PALETTES.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                        <p className="text-[10px] text-[#78716C] dark:text-[#64748B] leading-snug">
+                          Escolha um tema só para esta ficha (ou “Padrão Limpo”).
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      {THEME_GROUPS.map((group) => {
+                        const groupItems = THEME_PALETTES.filter((p) => p.group === group);
+                        if (groupItems.length === 0) return null;
+                        return (
+                          <div key={group} className="space-y-0.5">
+                            <div className="px-2 py-0.5 text-[10px] font-semibold text-[#78716C] dark:text-[#64748B]">
+                              {group}
+                            </div>
+                            {groupItems.map((p) => {
+                              const active = palette === p.id;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setPalette(p.id);
+                                    setPaletteMenuOpen(false);
+                                  }}
+                                  className={`w-full px-2 py-1.5 rounded-lg flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#EFEDE7] dark:bg-[#232A37] font-semibold text-[#1C1917] dark:text-white'
+                                      : 'hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] text-[#57534E] dark:text-[#CBD5E1]'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-5 h-5 rounded-full shrink-0 ring-2 ring-black/10 dark:ring-white/15"
+                                    style={{
+                                      background: `linear-gradient(135deg, ${p.swatch} 50%, ${p.swatchSecondary} 50%)`,
+                                    }}
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-xs leading-tight">{p.label}</span>
+                                    <span className="block text-[10px] opacity-75 truncate">{p.desc}</span>
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
                     <div className="pt-1 mt-1 border-t border-[#E5E2DA] dark:border-[#262D3B]">
                       <button
                         type="button"

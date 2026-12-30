@@ -462,6 +462,8 @@ export interface Character {
   notes: string;
   backstory: string;
   portraitDataUrl?: string;
+  /** Tema visual exclusivo desta ficha (undefined = segue o tema do app; 'limpo' = sem ornamentos). */
+  sheetTheme?: string;
 
   speciesId: string;
   lineageId?: string;
