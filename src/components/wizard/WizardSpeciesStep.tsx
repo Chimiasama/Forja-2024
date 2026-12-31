@@ -47,13 +47,6 @@ export function WizardSpeciesStep({
   const selectedLineage =
     species?.lineages?.find((l) => l.id === character.lineageId) ??
     (species?.lineages?.length === 1 ? species.lineages[0] : undefined);
-  const hasChoices = Boolean(
-    species &&
-      ((species.lineages && species.lineages.length > 0) ||
-        species.sizes.length > 1 ||
-        species.extraSkillChoiceCount ||
-        species.extraOriginFeatCount)
-  );
 
   return (
     <div className="space-y-5">
@@ -63,36 +56,6 @@ export function WizardSpeciesStep({
           Em D&amp;D 2024, a espécie não soma atributos — os bônus (+2/+1 ou +1/+1/+1) vêm do Antecedente.
         </span>
       </p>
-
-      {/* Atalho superior para a espécie selecionada */}
-      {species && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F9F0F0] dark:bg-[#2A191B] border border-[#7F1D1D]/35 dark:border-[#DC4C46]/40 text-xs">
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <span className="text-[#57534E] dark:text-[#CBD5E1]">Selecionado: </span>
-            <strong className="text-[#1C1917] dark:text-white">{species.name}</strong>
-            <SourceBadge source={species.source} />
-            {selectedLineage && (
-              <>
-                <span className="mx-1 text-[#A8A29E]">·</span>
-                <span className="text-[#7F1D1D] dark:text-[#FCA5A5] font-medium">{selectedLineage.name}</span>
-              </>
-            )}
-            <span className="mx-1.5 text-[#A8A29E]">·</span>
-            <span className="font-mono text-[#57534E] dark:text-[#CBD5E1]">
-              {species.sizes.length > 1 && character.wizardSizeChosen === false
-                ? 'Tamanho pendente'
-                : character.chosenSize}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => selectedPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
-            className="text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] underline underline-offset-2 cursor-pointer shrink-0"
-          >
-            {hasChoices ? `Editar escolhas de ${species.name}` : `Ver traços de ${species.name}`}
-          </button>
-        </div>
-      )}
 
       <SourceLegend />
 

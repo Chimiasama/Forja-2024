@@ -37,8 +37,9 @@ function hasValidBaseAbilities(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const abilities = value as Record<string, unknown>;
   return REQUIRED_ABILITY_KEYS.every((key) => {
-    const score = abilities[key];
-    return typeof score === 'number' && Number.isFinite(score) && score >= 1 && score <= 30;
+    const rawVal = abilities[key];
+    const num = Number(rawVal);
+    return rawVal !== undefined && rawVal !== null && Number.isFinite(num) && num >= 1 && num <= 30;
   });
 }
 

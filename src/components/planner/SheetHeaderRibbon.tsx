@@ -275,134 +275,143 @@ export function SheetHeaderRibbon({
           className="no-print pointer-events-none select-none absolute -top-5 -right-2.5 sm:-top-7 sm:-right-5 w-16 sm:w-24 z-10 drop-shadow-sm"
         />
       )}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-4">
-        {/* Identidade + Nível */}
-        <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
-          {character.portraitDataUrl ? (
-            <button
-              type="button"
-              onClick={() => setPortraitLightboxOpen(true)}
-              title="Ver retrato (ou ajustar/trocar)"
-              aria-label="Ver retrato do personagem"
-              className="w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg overflow-hidden shrink-0 ring-1 ring-black/15 dark:ring-white/15 hover:ring-[#7F1D1D] dark:hover:ring-[#DC4C46] transition-all cursor-zoom-in"
-            >
-              <img
-                src={character.portraitDataUrl}
-                alt={`Retrato de ${character.name || 'personagem'}`}
-                className="w-full h-full object-cover"
+      <div className="relative z-20 space-y-2.5">
+        {/* Linha Principal de Identidade e Controles */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          {/* Foto + Nome */}
+          <div className="flex items-center gap-3 min-w-0">
+            {character.portraitDataUrl ? (
+              <button
+                type="button"
+                onClick={() => setPortraitLightboxOpen(true)}
+                title="Ver retrato (ou ajustar/trocar)"
+                aria-label="Ver retrato do personagem"
+                className="w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg overflow-hidden shrink-0 ring-1 ring-black/15 dark:ring-white/15 hover:ring-[#7F1D1D] dark:hover:ring-[#DC4C46] transition-all cursor-zoom-in"
+              >
+                <img
+                  src={character.portraitDataUrl}
+                  alt={`Retrato de ${character.name || 'personagem'}`}
+                  className="w-full h-full object-cover"
+                />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPortraitCropOpen(true)}
+                title="Adicionar retrato do personagem"
+                aria-label="Adicionar retrato do personagem"
+                className="no-print w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg border border-dashed border-[#C9C3B6] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-[#78716C] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#F87171] flex flex-col items-center justify-center gap-0.5 shrink-0 transition-colors cursor-pointer"
+              >
+                <ImagePlus className="w-4 h-4" />
+                <span className="text-[9px] font-medium">Foto</span>
+              </button>
+            )}
+
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-snug break-words min-w-0">
+                {character.name || 'Sem nome'}
+              </h1>
+              <button
+                type="button"
+                onClick={openNameModal}
+                title="Editar nome do personagem"
+                aria-label="Editar nome do personagem"
+                className="no-print shrink-0 p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#FCA5A5] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Grupo de Controles: Nível + Descanso + Dados */}
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#EFEDE7] dark:border-[#232A37]">
+            {/* Seletor de Nível */}
+            <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print shrink-0">
+              <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">
+                Nível
+              </span>
+              <button
+                type="button"
+                disabled={character.level <= 1}
+                onClick={onOpenLevelDown}
+                title="Reduzir nível (exige confirmação)"
+                aria-label="Reduzir nível"
+                className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] disabled:opacity-40 cursor-pointer"
+              >
+                −
+              </button>
+              <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] w-6 text-center tabular-nums">
+                {character.level}
+              </span>
+              <button
+                type="button"
+                disabled={character.level >= 20}
+                onClick={onLevelUp}
+                title="Subir para o próximo nível (guiado / multiclasse)"
+                className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 shrink-0"
+              >
+                <TrendingUp className="w-3 h-3" />
+                Subir
+              </button>
+            </div>
+
+            {/* Ações de Mesa: Descanso e Dados */}
+            <div className="flex items-center gap-1.5 no-print shrink-0">
+              {/* Menu de Descanso */}
+              <div ref={restMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setRestMenuOpen((o) => !o)}
+                  aria-expanded={restMenuOpen}
+                  title="Realizar descanso curto ou longo"
+                  className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[11px] sm:text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
+                >
+                  <Moon className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+                  Descanso
+                </button>
+                {restMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-56 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-xl py-1 z-40 text-xs space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onShortRest();
+                        setRestMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+                    >
+                      <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">Descanso Curto (1h)</span>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Gastar DVs de vida e renovar recursos</span>
+                    </button>
+                    <div className="border-t border-[#E5E2DA] dark:border-[#262D3B]" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLongRest();
+                        setRestMenuOpen(false);
+                      }}
+                      className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+                    >
+                      <span className="font-bold text-[#7F1D1D] dark:text-[#F87171]">Descanso Longo (8h)</span>
+                      <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Recuperar todos PVs, magias e metade dos DVs</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <DiceTray
+                logs={rollLogs}
+                onAddRoll={onRoll}
+                onClearLogs={onClearRolls}
+                open={diceTrayOpen}
+                onOpenChange={onDiceTrayOpenChange}
               />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setPortraitCropOpen(true)}
-              title="Adicionar retrato do personagem"
-              aria-label="Adicionar retrato do personagem"
-              className="no-print w-12 h-16 sm:w-14 sm:h-[4.65rem] rounded-lg border border-dashed border-[#C9C3B6] dark:border-[#333C4F] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] text-[#78716C] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#F87171] flex flex-col items-center justify-center gap-0.5 shrink-0 transition-colors cursor-pointer"
-            >
-              <ImagePlus className="w-4 h-4" />
-              <span className="text-[9px] font-medium">Foto</span>
-            </button>
-          )}
-          <div className="flex items-center gap-2 min-w-0 flex-1 w-full sm:w-auto sm:min-w-[14rem] sm:max-w-md">
-            <h1 className="font-display text-xl sm:text-3xl leading-snug font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate min-w-0">
-              {character.name || 'Sem nome'}
-            </h1>
-            <button
-              type="button"
-              onClick={openNameModal}
-              title="Editar nome do personagem"
-              aria-label="Editar nome do personagem"
-              className="no-print shrink-0 p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#7F1D1D] dark:hover:text-[#FCA5A5] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer transition-colors"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
+            </div>
           </div>
-
-          <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print">
-            <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">
-              Nível
-            </span>
-            <button
-              type="button"
-              disabled={character.level <= 1}
-              onClick={onOpenLevelDown}
-              title="Reduzir nível (exige confirmação)"
-              aria-label="Reduzir nível"
-              className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] disabled:opacity-40 cursor-pointer"
-            >
-              −
-            </button>
-            <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] w-6 text-center tabular-nums">
-              {character.level}
-            </span>
-            <button
-              type="button"
-              disabled={character.level >= 20}
-              onClick={onLevelUp}
-              title="Subir para o próximo nível (guiado / multiclasse)"
-              className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
-            >
-              <TrendingUp className="w-3 h-3" />
-              Subir
-            </button>
-          </div>
-
-          <span className="text-xs text-[#57534E] dark:text-[#94A3B8] truncate">
-            {species?.name ?? '—'} · {classSummaryText} · {background?.name ?? '—'} · DV: {hitDicePoolText}
-          </span>
         </div>
 
-        {/* Ações de mesa (compacto: apenas Descanso e Dados; Exportar/Backup/Editar ficam no topo) */}
-        <div className="flex items-center gap-1.5 no-print">
-          {/* Menu de Descanso Unificado */}
-          <div ref={restMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setRestMenuOpen((o) => !o)}
-              aria-expanded={restMenuOpen}
-              title="Realizar descanso curto ou longo"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-            >
-              <Moon className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
-              Descanso
-            </button>
-            {restMenuOpen && (
-              <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-56 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-xl py-1 z-40 text-xs space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onShortRest();
-                    setRestMenuOpen(false);
-                  }}
-                  className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                >
-                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">Descanso Curto (1h)</span>
-                  <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Gastar DVs de vida e renovar recursos</span>
-                </button>
-                <div className="border-t border-[#E5E2DA] dark:border-[#262D3B]" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    onLongRest();
-                    setRestMenuOpen(false);
-                  }}
-                  className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                >
-                  <span className="font-bold text-[#7F1D1D] dark:text-[#F87171]">Descanso Longo (8h)</span>
-                  <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Recuperar todos PVs, magias e metade dos DVs</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          <DiceTray
-            logs={rollLogs}
-            onAddRoll={onRoll}
-            onClearLogs={onClearRolls}
-            open={diceTrayOpen}
-            onOpenChange={onDiceTrayOpenChange}
-          />
+        {/* Subtítulo: Espécie · Classe · Antecedente · DV */}
+        <div className="text-xs text-[#57534E] dark:text-[#CBD5E1] font-medium leading-relaxed break-words">
+          {species?.name ?? '—'} · {classSummaryText} · {background?.name ?? '—'} · DV: {hitDicePoolText}
         </div>
       </div>
 

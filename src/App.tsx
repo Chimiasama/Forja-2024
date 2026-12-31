@@ -499,22 +499,45 @@ export default function App() {
     imported: Character[],
     kind: 'character' | 'roster',
     settings?: AppBackupSettings
-  ) => {
-    const withFreshIds = imported.map((c) => ({
-      ...c,
-      id: `char-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      updatedAt: new Date().toISOString(),
-    }));
-    if (kind === 'roster') {
-      setCharacters((prev) => [...withFreshIds, ...prev]);
-      setActiveId(withFreshIds[0]?.id ?? '');
-      if (settings?.theme === 'light' || settings?.theme === 'dark') {
+  ): { addedCount: number; updatedCount: number; activeIdToSet: string } => {
+    let addedCount = 0;
+    let updatedCount = 0;
+    let activeIdToSet = '';
+
+    const normalizedList = imported.map((item) => normalizeCharacter(item));
+    activeIdToSet = normalizedList[0]?.id ?? '';
+
+    setCharacters((prev) => {
+      const nextMap = new Map<string, Character>();
+      for (const c of prev) {
+        nextMap.set(c.id, c);
+      }
+
+      for (const normChar of normalizedList) {
+        if (nextMap.has(normChar.id)) {
+          nextMap.set(normChar.id, normChar);
+          updatedCount++;
+        } else {
+          nextMap.set(normChar.id, normChar);
+          addedCount++;
+        }
+      }
+
+      return Array.from(nextMap.values());
+    });
+
+    if (activeIdToSet) {
+      setActiveId(activeIdToSet);
+    }
+
+    if (kind === 'roster' && settings) {
+      if (settings.theme === 'light' || settings.theme === 'dark') {
         setTheme(settings.theme);
       }
-      if (isValidThemePalette(settings?.palette)) {
+      if (isValidThemePalette(settings.palette)) {
         setPalette(settings.palette);
       }
-      if (settings?.accessibility) {
+      if (settings.accessibility) {
         setA11y({
           textScale:
             settings.accessibility.textScale === 'large' ||
@@ -527,11 +550,11 @@ export default function App() {
           colorBlindSafe: Boolean(settings.accessibility.colorBlindSafe),
         });
       }
-    } else if (withFreshIds[0]) {
-      setCharacters((prev) => [withFreshIds[0], ...prev]);
-      setActiveId(withFreshIds[0].id);
+    } else if (kind === 'character') {
       setView('planner');
     }
+
+    return { addedCount, updatedCount, activeIdToSet };
   };
 
   const handleExportSingleJson = (id: string) => {
@@ -572,38 +595,69 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setImportFeedback(null);
+
+    if (file.size === 0) {
+      setImportFeedback({
+        kind: 'err',
+        text: 'O arquivo selecionado está vazio (0 bytes).',
+      });
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const raw = JSON.parse(String(reader.result));
+        const textStr = String(reader.result ?? '').trim();
+        if (!textStr) {
+          setImportFeedback({
+            kind: 'err',
+            text: 'O arquivo selecionado não contém texto válido.',
+          });
+          return;
+        }
+        const raw = JSON.parse(textStr);
         const validation = validateAndParseBackup(raw);
         if (!validation.ok) {
           setImportFeedback({ kind: 'err', text: validation.error });
           return;
         }
         const parsed = validation.result;
-        handleImportCharacters(parsed.characters, parsed.kind, parsed.settings);
+        const { addedCount, updatedCount } = handleImportCharacters(
+          parsed.characters,
+          parsed.kind,
+          parsed.settings
+        );
+
         const dateSuffix = parsed.exportedAt
           ? ` · exportado em ${formatBackupDate(parsed.exportedAt)}`
           : '';
+        const totalCount = addedCount + updatedCount;
+        const countSummary =
+          parsed.kind === 'roster'
+            ? `${totalCount} ${totalCount === 1 ? 'ficha' : 'fichas'}${
+                updatedCount > 0 ? ` (${updatedCount} atualizada${updatedCount > 1 ? 's' : ''})` : ''
+              }`
+            : `Ficha '${parsed.characters[0]?.name || 'personagem'}'`;
+
         setImportFeedback({
           kind: 'ok',
           text:
             parsed.kind === 'roster'
-              ? `Backup importado (${parsed.characters.length} ${parsed.characters.length === 1 ? 'ficha' : 'fichas'}, v${parsed.schemaVersion}${dateSuffix}).`
-              : `Ficha importada com sucesso (v${parsed.schemaVersion}${dateSuffix}).`,
+              ? `Backup importado (${countSummary}, v${parsed.schemaVersion}${dateSuffix}).`
+              : `${countSummary} ${updatedCount > 0 ? 'atualizada' : 'importada'} com sucesso (v${parsed.schemaVersion}${dateSuffix}).`,
         });
       } catch {
         setImportFeedback({
           kind: 'err',
-          text: 'Não foi possível ler o arquivo JSON. Verifique se não está corrompido.',
+          text: 'Não foi possível ler o arquivo JSON. O arquivo pode estar corrompido ou incompleto.',
         });
       }
     };
     reader.onerror = () => {
       setImportFeedback({
         kind: 'err',
-        text: 'Falha ao abrir o arquivo selecionado no dispositivo.',
+        text: 'Falha ao abrir o arquivo no dispositivo. Tente novamente.',
       });
     };
     reader.readAsText(file);
@@ -785,7 +839,7 @@ export default function App() {
                       <input
                         ref={backupFileInputRef}
                         type="file"
-                        accept="application/json,.json"
+                        accept=".json,application/json,text/plain,application/octet-stream,*/*"
                         className="hidden"
                         onChange={handleBackupFileChange}
                       />
