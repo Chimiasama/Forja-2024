@@ -12,3 +12,4 @@ Este diretório reúne a documentação técnica, auditorias de regras e o roadm
 - [`10_auditoria_escolhas_legado_homebrew_especies.md`](10_auditoria_escolhas_legado_homebrew_especies.md) — Auditoria de escolhas de espécies e materiais legado/homebrew.
 - [`11_auditoria_talentos_antecedentes_magias_equip_criaturas.md`](11_auditoria_talentos_antecedentes_magias_equip_criaturas.md) — Auditoria de talentos, antecedentes, magias, equipamentos e criaturas.
 - [`12_artes_status_e_pendentes.md`](12_artes_status_e_pendentes.md) — Mapeamento completo das artes concluídas e checklist das **23 subclasses `dndu-*` pendentes** (pronto para geração no Google AI Studio).
+- [`13_guia_artes_temas_e_pdf.md`](13_guia_artes_temas_e_pdf.md) — Guia técnico e direção de arte dos **14 temas visuais** (prioridade: usabilidade/skins do app em claro & escuro; fase 2: PDFs A4 pintados com margens seguras).
