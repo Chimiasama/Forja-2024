@@ -7,11 +7,11 @@ import {
   CONTENT_W,
   MARGIN,
   Palette,
-  SAFE_BOTTOM,
   drawCard,
   drawCheckbox,
   drawSectionHeader,
   fitSingleLine,
+  getSafeBottom,
   paintPageBackground,
   pdfSafe,
 } from '../palette';
@@ -177,16 +177,17 @@ export function renderTacticalPf2eSheet(
   }
   ry += resH + 2.5;
 
-  if (computed.spellcasting.hasSpellcasting && ry < SAFE_BOTTOM - 32) {
+  const safeBottom = getSafeBottom(p, 'sheet');
+  if (computed.spellcasting.hasSpellcasting && ry < safeBottom - 32) {
     ry = drawSpellcastingHeaderBar(doc, p, computed, rightX, ry, rightW);
     ry = drawSpellSlotsPanel(doc, p, character, computed, rightX, ry, rightW);
   }
 
   // Referência rápida de Death Saves & Condições
-  if (ry < SAFE_BOTTOM - 14) {
+  if (ry < safeBottom - 14) {
     ry = drawDeathSavesBox(doc, p, character, rightX, ry, rightW);
   }
-  if (ry < SAFE_BOTTOM - 16) {
+  if (ry < safeBottom - 16) {
     ry = drawTrainingBox(doc, p, character, computed, rightX, ry, rightW);
   }
 

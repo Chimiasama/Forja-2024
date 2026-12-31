@@ -14,6 +14,7 @@ import {
 import { getThemeSkin } from '../themeSkins';
 
 export type PdfTemplateId =
+  | 'ilustrada'
   | 'oficial-2024'
   | 'completa-grimorio'
   | 'tatica-pf2e'
@@ -46,6 +47,15 @@ export interface PdfTemplateMeta {
 }
 
 export const PDF_TEMPLATES: PdfTemplateMeta[] = [
+  {
+    id: 'ilustrada',
+    name: 'Ilustrada Integrada (Arte + Grimório)',
+    subtitle: 'Dados dentro das molduras pintadas',
+    inspiredBy: 'Fichas ilustradas Floresta & Geleira',
+    description:
+      'Desenha todos os dados do personagem diretamente dentro dos quadros pintados (escudo de CA, 6 placas de atributo, perícias com marcador temático, armas, equipamento e recursos). Exclusivo em Floresta Élfica e Geleira; demais temas usam a edição Oficial emoldurada.',
+    pagesHint: '1+ páginas',
+  },
   {
     id: 'oficial-2024',
     name: 'Oficial D&D 2024 (2 páginas)',
@@ -84,6 +94,8 @@ export const PDF_TEMPLATES: PdfTemplateMeta[] = [
   },
 ];
 
+export type PdfPageBgMode = 'sheet' | 'grimoire' | 'plain';
+
 export interface Palette {
   bg: [number, number, number];
   cardBg: [number, number, number];
@@ -94,21 +106,45 @@ export interface Palette {
   accent: [number, number, number];
   accentSoft: [number, number, number];
   accentText: [number, number, number];
-  /** Fundo A4 pintado (JPEG data URL) renderizado atrás de todos os cards e textos. */
+  /** Fundo A4 pintado (JPEG data URL) renderizado atrás de páginas de ficha. */
   bgImageDataUrl?: string;
-  /** Estilo ornamental vetorial nas bordas dos cards e cabeçalhos. */
-  decorStyle?: 'elfico';
+  /** Versão A4 mais leve e ampla renderizada atrás do Grimório, notas e referência. */
+  grimoireBgImageDataUrl?: string;
+  /** Escudo ilustrado transparente (PNG data URL) exibido no slot de CA nas fichas temáticas. */
+  acShieldDataUrl?: string;
+  /** Estilo ornamental vetorial nas bordas dos cards e cabeçalhos (todos os 13 temas não-limpos). */
+  decorStyle?: ThemePalette;
+}
+
+const PAINTED_PAGE_STATE = new WeakMap<jsPDF, Map<number, { mode: PdfPageBgMode; startIdx: number }>>();
+
+function getPaintedPageMap(doc: jsPDF): Map<number, { mode: PdfPageBgMode; startIdx: number }> {
+  let map = PAINTED_PAGE_STATE.get(doc);
+  if (!map) {
+    map = new Map();
+    PAINTED_PAGE_STATE.set(doc, map);
+  }
+  return map;
+}
+
+export function getPagePaintMode(doc: jsPDF, pageNumber: number): PdfPageBgMode {
+  return getPaintedPageMap(doc).get(pageNumber)?.mode ?? 'plain';
 }
 
 export function getPalette(
   theme: PdfPaperTheme,
   accentTheme?: ThemePalette,
-  bgImageDataUrl?: string
+  bgImageDataUrl?: string,
+  grimoireBgImageDataUrl?: string,
+  acShieldDataUrl?: string
 ): Palette {
   const accentMeta =
     accentTheme && isValidThemePalette(accentTheme) ? THEME_PALETTE_MAP[accentTheme] : undefined;
   const skin = accentTheme ? getThemeSkin(accentTheme) : undefined;
-  const decorStyle = accentTheme === 'elfico' ? 'elfico' : undefined;
+  const decorStyle =
+    accentTheme && accentTheme !== 'limpo' && isValidThemePalette(accentTheme)
+      ? accentTheme
+      : undefined;
   const accent: [number, number, number] = accentMeta ? accentMeta.pdfAccent : [127, 29, 29];
   const accentSoftClassic: [number, number, number] = accentMeta
     ? accentMeta.pdfAccentSoft
@@ -129,20 +165,24 @@ export function getPalette(
       accentSoft: accentSoftParchment,
       accentText: accent,
       bgImageDataUrl,
+      grimoireBgImageDataUrl,
+      acShieldDataUrl,
       decorStyle,
     };
   }
   return {
     bg: [255, 255, 255],
-    cardBg: skin && bgImageDataUrl ? skin.pdfCardBgRgb : [255, 255, 255],
+    cardBg: skin && (bgImageDataUrl || grimoireBgImageDataUrl) ? skin.pdfCardBgRgb : [255, 255, 255],
     softBg: [244, 244, 246],
     ink: [24, 24, 27],
     muted: [88, 88, 96],
-    border: skin && bgImageDataUrl ? skin.pdfCardBorderRgb : [204, 206, 212],
+    border: skin && (bgImageDataUrl || grimoireBgImageDataUrl) ? skin.pdfCardBorderRgb : [204, 206, 212],
     accent,
     accentSoft: accentSoftClassic,
     accentText: accent,
     bgImageDataUrl,
+    grimoireBgImageDataUrl,
+    acShieldDataUrl,
     decorStyle,
   };
 }
@@ -184,15 +224,94 @@ export const CONTENT_W = PAGE_W - MARGIN * 2;
 export const FOOTER_Y = PAGE_H - 6.5;
 export const SAFE_BOTTOM = PAGE_H - 13;
 
-export function paintPageBackground(doc: jsPDF, p: Palette) {
+/**
+ * Limite inferior útil em coordenadas locais (antes da escala uniforme de 0.94):
+ * - Páginas de ficha pintadas (`sheet`): y=270 => 257.8mm reais (deixa os bichos/flores de canto 100% livres).
+ * - Páginas de grimório/notas pintadas (`grimoire`): y=277 => 267.9mm reais.
+ * - Páginas `plain` / `limpo`: 284mm.
+ */
+export function getSafeBottom(p: Palette, mode: PdfPageBgMode = 'sheet'): number {
+  if (mode === 'sheet' && p.bgImageDataUrl) return PAGE_H - 27;
+  if (mode === 'grimoire' && (p.grimoireBgImageDataUrl || p.bgImageDataUrl)) return PAGE_H - 20;
+  return SAFE_BOTTOM;
+}
+
+/**
+ * Recuo lateral (mm, coordenadas locais) do banner superior para encaixá-lo exatamente
+ * entre as ilustrações de canto (fada/grilo, corvo/lua, fênix/salamandra, etc.) sem sobrepô-las.
+ */
+export function getBannerSideInset(p: Palette, mode: PdfPageBgMode = 'sheet'): number {
+  if (mode === 'plain' || !p.decorStyle) return 0;
+  if (mode === 'grimoire') {
+    return p.grimoireBgImageDataUrl || p.bgImageDataUrl ? 14 : 0;
+  }
+  if (!p.bgImageDataUrl) return 0;
+  if (p.decorStyle === 'horror') return 28;
+  if (p.decorStyle === 'elfico' || p.decorStyle === 'pergaminho') return 24;
+  return 18;
+}
+
+export function paintPageBackground(doc: jsPDF, p: Palette, mode: PdfPageBgMode = 'sheet') {
   doc.setFillColor(...p.bg);
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
-  if (p.bgImageDataUrl) {
+
+  const chosenImg =
+    mode === 'plain'
+      ? undefined
+      : mode === 'grimoire'
+        ? p.grimoireBgImageDataUrl ?? p.bgImageDataUrl
+        : p.bgImageDataUrl;
+  const alias = mode === 'grimoire' && p.grimoireBgImageDataUrl ? 'forja-theme-grimoire-bg' : 'forja-theme-bg';
+
+  let painted = false;
+  if (chosenImg) {
     try {
-      doc.addImage(p.bgImageDataUrl, 'JPEG', 0, 0, PAGE_W, PAGE_H, 'forja-theme-bg', 'FAST');
+      doc.addImage(chosenImg, 'JPEG', 0, 0, PAGE_W, PAGE_H, alias, 'FAST');
+      painted = true;
     } catch {
       // fallback seguro: mantém o fundo sólido caso o ambiente não suporte addImage
     }
+  }
+
+  const pageNum = doc.getCurrentPageInfo().pageNumber;
+  const pages = (doc.internal as unknown as { pages?: Record<number, string[]> }).pages;
+  if (painted && pages && Array.isArray(pages[pageNum])) {
+    getPaintedPageMap(doc).set(pageNum, { mode, startIdx: pages[pageNum].length });
+  } else {
+    getPaintedPageMap(doc).set(pageNum, { mode: 'plain', startIdx: -1 });
+  }
+}
+
+/**
+ * Envolve o conteúdo vetorial desenhado após `paintPageBackground` em uma transformação PDF
+ * uniforme (`scale = 0.94`, zero distorção em fontes/círculos) posicionada para aproveitar
+ * quase toda a largura útil da folha (x: 15.7–194.3mm) preservando as ilustrações de canto.
+ * Páginas de cartas de recorte (`plain`) ficam intactas em escala 1:1 física.
+ */
+export function applyPaintedPageFraming(doc: jsPDF): void {
+  const internal = doc.internal as unknown as {
+    pages?: Record<number, string[]>;
+    pageSize: { getWidth: () => number; getHeight: () => number };
+    scaleFactor: number;
+  };
+  const pages = internal.pages;
+  if (!pages) return;
+  const sf = internal.scaleFactor || 72 / 25.4;
+  const pwPt = internal.pageSize.getWidth() * sf;
+  const phMm = internal.pageSize.getHeight();
+  const phPt = phMm * sf;
+
+  for (const [pageNum, entry] of getPaintedPageMap(doc).entries()) {
+    if (entry.mode === 'plain' || entry.startIdx < 0) continue;
+    const stream = pages[pageNum];
+    if (!Array.isArray(stream) || stream.length <= entry.startIdx) continue;
+    const scale = 0.94;
+    // Alinha o topo logo acima das ilustrações de canto: sheet (4mm do topo) · grimoire (7.5mm do topo)
+    const topShiftMm = entry.mode === 'grimoire' ? 7.5 : 4.0;
+    const tx = ((pwPt * (1 - scale)) / 2).toFixed(4);
+    const ty = (phPt * (1 - scale) - topShiftMm * sf).toFixed(4);
+    stream.splice(entry.startIdx, 0, `q ${scale.toFixed(4)} 0 0 ${scale.toFixed(4)} ${tx} ${ty} cm`);
+    stream.push('Q');
   }
 }
 
@@ -289,6 +408,31 @@ function drawBotanicalLeaf(
   doc.ellipse(cx + dx * 0.55, cy + dy * 0.55, Math.abs(dx) * 0.65 + 0.35, Math.abs(dy) * 0.65 + 0.25, 'FD');
 }
 
+function drawCornerDiamond(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  r: number,
+  fill: [number, number, number]
+) {
+  doc.setFillColor(...fill);
+  doc.setDrawColor(...fill);
+  doc.setLineWidth(0.1);
+  doc.lines(
+    [
+      [r, r],
+      [-r, r],
+      [-r, -r],
+      [r, -r],
+    ],
+    cx,
+    cy - r,
+    [1, 1],
+    'F',
+    true
+  );
+}
+
 export function drawSectionHeader(
   doc: jsPDF,
   p: Palette,
@@ -298,19 +442,88 @@ export function drawSectionHeader(
   title: string,
   rightText?: string
 ): number {
-  if (p.decorStyle === 'elfico') {
+  const ds = p.decorStyle;
+  if (ds === 'elfico') {
     doc.setFillColor(...p.accent);
     doc.roundedRect(x, y, w, 5.2, 1.0, 1.0, 'F');
-    // Galho fino dourado/musgo na base do cabeçalho
     doc.setDrawColor(168, 192, 134);
     doc.setLineWidth(0.28);
     doc.line(x + 1.2, y + 5.2, x + w - 1.2, y + 5.2);
-    // Pequenas folhas decorativas nas extremidades (fora do texto)
     drawBotanicalLeaf(doc, x + 0.2, y + 0.4, -0.7, -0.4, [110, 152, 86]);
     drawBotanicalLeaf(doc, x + w - 0.2, y + 0.4, 0.7, -0.4, [110, 152, 86]);
     doc.setFillColor(218, 184, 98);
     doc.circle(x + 0.8, y + 5.1, 0.42, 'F');
     doc.circle(x + w - 0.8, y + 5.1, 0.42, 'F');
+  } else if (ds === 'gelo') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 0.5, 0.5, 'F');
+    doc.setDrawColor(186, 224, 248);
+    doc.setLineWidth(0.26);
+    doc.line(x + 1.0, y + 0.45, x + w - 1.0, y + 0.45);
+    doc.line(x + 1.0, y + 4.95, x + w - 1.0, y + 4.95);
+    drawCornerDiamond(doc, x + 0.7, y + 2.6, 0.55, [224, 244, 255]);
+    drawCornerDiamond(doc, x + w - 0.7, y + 2.6, 0.55, [224, 244, 255]);
+  } else if (ds === 'fogo' || ds === 'dragao') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 0.7, 0.7, 'F');
+    const trim: [number, number, number] = ds === 'dragao' ? [218, 174, 86] : [248, 178, 92];
+    doc.setDrawColor(...trim);
+    doc.setLineWidth(0.3);
+    doc.line(x + 0.9, y + 5.15, x + w - 0.9, y + 5.15);
+    drawCornerDiamond(doc, x + 0.8, y + 2.6, 0.5, trim);
+    drawCornerDiamond(doc, x + w - 0.8, y + 2.6, 0.5, trim);
+  } else if (ds === 'forja') {
+    doc.setFillColor(...p.accent);
+    doc.rect(x, y, w, 5.2, 'F');
+    doc.setDrawColor(196, 152, 114);
+    doc.setLineWidth(0.28);
+    doc.rect(x + 0.3, y + 0.3, w - 0.6, 4.6, 'S');
+    // Rebites nos cantos da barra
+    doc.setFillColor(220, 184, 146);
+    doc.circle(x + 1.0, y + 1.0, 0.28, 'F');
+    doc.circle(x + 1.0, y + 4.2, 0.28, 'F');
+    doc.circle(x + w - 1.0, y + 1.0, 0.28, 'F');
+    doc.circle(x + w - 1.0, y + 4.2, 0.28, 'F');
+  } else if (ds === 'celestial' || ds === 'pergaminho') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 0.9, 0.9, 'F');
+    const gold: [number, number, number] = ds === 'celestial' ? [238, 212, 142] : [214, 182, 112];
+    doc.setDrawColor(...gold);
+    doc.setLineWidth(0.24);
+    doc.line(x + 1.2, y + 0.45, x + w - 1.2, y + 0.45);
+    doc.line(x + 1.2, y + 4.95, x + w - 1.2, y + 4.95);
+    doc.setFillColor(...gold);
+    doc.circle(x + 0.9, y + 2.6, 0.36, 'F');
+    doc.circle(x + w - 0.9, y + 2.6, 0.36, 'F');
+  } else if (ds === 'arcano' || ds === 'multidimensional' || ds === 'aberracao') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 0.7, 0.7, 'F');
+    const glint: [number, number, number] =
+      ds === 'aberracao' ? [162, 232, 224] : ds === 'multidimensional' ? [196, 224, 255] : [224, 206, 146];
+    doc.setDrawColor(...glint);
+    doc.setLineWidth(0.24);
+    doc.line(x + 1.4, y + 5.1, x + w - 1.4, y + 5.1);
+    drawCornerDiamond(doc, x + 0.95, y + 2.6, 0.48, glint);
+    drawCornerDiamond(doc, x + w - 0.95, y + 2.6, 0.48, glint);
+  } else if (ds === 'fadas') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 1.4, 1.4, 'F');
+    doc.setDrawColor(246, 208, 224);
+    doc.setLineWidth(0.24);
+    doc.line(x + 1.6, y + 5.1, x + w - 1.6, y + 5.1);
+    doc.setFillColor(255, 236, 244);
+    doc.circle(x + 1.0, y + 2.6, 0.38, 'F');
+    doc.circle(x + w - 1.0, y + 2.6, 0.38, 'F');
+  } else if (ds === 'horror' || ds === 'sombra') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 0.5, 0.5, 'F');
+    const rim: [number, number, number] = ds === 'horror' ? [220, 142, 162] : [188, 202, 220];
+    doc.setDrawColor(...rim);
+    doc.setLineWidth(0.24);
+    doc.line(x + 1.0, y + 5.1, x + w - 1.0, y + 5.1);
+    doc.setFillColor(...rim);
+    drawCornerDiamond(doc, x + 0.85, y + 2.6, 0.42, rim);
+    drawCornerDiamond(doc, x + w - 0.85, y + 2.6, 0.42, rim);
   } else {
     doc.setFillColor(...p.accent);
     doc.rect(x, y, w, 5.2, 'F');
@@ -341,10 +554,12 @@ export function drawCard(
 ) {
   doc.setFillColor(...(fill ?? p.cardBg));
   doc.setDrawColor(...p.border);
-  doc.setLineWidth(p.decorStyle === 'elfico' ? 0.42 : 0.25);
+  doc.setLineWidth(p.decorStyle ? 0.4 : 0.25);
   doc.roundedRect(x, y, w, h, 1.2, 1.2, 'FD');
 
-  if (p.decorStyle === 'elfico' && w >= 18 && h >= 10) {
+  if (!p.decorStyle || w < 18 || h < 10) return;
+
+  if (p.decorStyle === 'elfico') {
     // Moldura dupla sutil em tom casca-de-árvore
     doc.setDrawColor(118, 92, 62);
     doc.setLineWidth(0.18);
@@ -390,7 +605,154 @@ export function drawCard(
     doc.circle(x + w - 0.1, y + 0.1, 0.38, 'F');
     doc.circle(x + 0.1, y + h - 0.1, 0.38, 'F');
     doc.circle(x + w - 0.1, y + h - 0.1, 0.38, 'F');
+    return;
   }
+
+  // Moldura dupla sutil + assinatura ornamental própria para os outros 12 temas
+  const ds = p.decorStyle;
+  doc.setDrawColor(...p.accent);
+  doc.setLineWidth(0.14);
+  doc.roundedRect(x + 0.55, y + 0.55, w - 1.1, h - 1.1, ds === 'fadas' ? 1.3 : 0.85, ds === 'fadas' ? 1.3 : 0.85, 'S');
+
+  const corners: [number, number, number, number][] = [
+    [x, y, 1, 1],
+    [x + w, y, -1, 1],
+    [x, y + h, 1, -1],
+    [x + w, y + h, -1, -1],
+  ];
+
+  doc.setDrawColor(...p.accent);
+  doc.setLineWidth(0.26);
+
+  if (ds === 'gelo') {
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(...p.accent);
+      doc.line(cx, cy + dy * 3.1, cx + dx * 0.45, cy + dy * 0.45);
+      doc.line(cx + dx * 0.45, cy + dy * 0.45, cx + dx * 3.1, cy);
+      drawCornerDiamond(doc, cx + dx * 0.25, cy + dy * 0.25, 0.52, [132, 188, 224]);
+    }
+  } else if (ds === 'fogo' || ds === 'dragao') {
+    const rim: [number, number, number] = ds === 'dragao' ? [184, 134, 46] : [218, 122, 46];
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(...p.accent);
+      doc.line(cx, cy + dy * 3.2, cx, cy);
+      doc.line(cx, cy, cx + dx * 3.2, cy);
+      doc.setDrawColor(...rim);
+      doc.line(cx + dx * 0.4, cy + dy * 1.9, cx + dx * 1.9, cy + dy * 0.4);
+      drawCornerDiamond(doc, cx + dx * 0.2, cy + dy * 0.2, 0.48, rim);
+    }
+  } else if (ds === 'forja') {
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(112, 86, 68);
+      doc.setLineWidth(0.32);
+      doc.line(cx, cy + dy * 3.0, cx, cy);
+      doc.line(cx, cy, cx + dx * 3.0, cy);
+      doc.setFillColor(168, 128, 92);
+      doc.circle(cx + dx * 1.15, cy + dy * 1.15, 0.34, 'F');
+    }
+  } else if (ds === 'celestial' || ds === 'pergaminho') {
+    const gold: [number, number, number] = ds === 'celestial' ? [196, 162, 74] : [162, 124, 58];
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(...gold);
+      doc.line(cx, cy + dy * 3.2, cx, cy);
+      doc.line(cx, cy, cx + dx * 3.2, cy);
+      doc.line(cx + dx * 0.7, cy + dy * 2.1, cx + dx * 2.1, cy + dy * 0.7);
+      doc.setFillColor(...gold);
+      doc.circle(cx + dx * 0.2, cy + dy * 0.2, 0.38, 'F');
+    }
+  } else if (ds === 'fadas') {
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(178, 108, 142);
+      doc.line(cx, cy + dy * 2.8, cx + dx * 0.5, cy + dy * 0.5);
+      doc.line(cx + dx * 0.5, cy + dy * 0.5, cx + dx * 2.8, cy);
+      doc.setFillColor(216, 134, 168);
+      doc.circle(cx + dx * 0.15, cy + dy * 0.15, 0.42, 'F');
+      doc.setFillColor(148, 186, 122);
+      doc.circle(cx + dx * 1.5, cy + dy * 0.1, 0.28, 'F');
+      doc.circle(cx + dx * 0.1, cy + dy * 1.5, 0.28, 'F');
+    }
+  } else if (ds === 'horror') {
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(74, 52, 58);
+      doc.setLineWidth(0.28);
+      doc.line(cx, cy + dy * 3.2, cx, cy);
+      doc.line(cx, cy, cx + dx * 3.2, cy);
+      doc.line(cx + dx * 0.1, cy + dy * 2.2, cx + dx * 1.2, cy + dy * 1.6);
+      doc.line(cx + dx * 2.2, cy + dy * 0.1, cx + dx * 1.6, cy + dy * 1.2);
+      doc.setFillColor(138, 28, 56);
+      doc.circle(cx + dx * 0.25, cy + dy * 0.25, 0.45, 'F');
+    }
+  } else if (ds === 'aberracao') {
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.setDrawColor(56, 126, 118);
+      doc.line(cx, cy + dy * 3.0, cx + dx * 0.4, cy + dy * 1.1);
+      doc.line(cx + dx * 0.4, cy + dy * 1.1, cx + dx * 1.1, cy + dy * 0.4);
+      doc.line(cx + dx * 1.1, cy + dy * 0.4, cx + dx * 3.0, cy);
+      doc.setFillColor(146, 108, 182);
+      doc.circle(cx + dx * 0.2, cy + dy * 0.2, 0.36, 'F');
+    }
+  } else {
+    // arcano, multidimensional, sombra
+    const arm = 2.6;
+    for (const [cx, cy, dx, dy] of corners) {
+      doc.line(cx, cy + dy * arm, cx, cy);
+      doc.line(cx, cy, cx + dx * arm, cy);
+      if (ds === 'sombra') {
+        doc.setFillColor(...p.accent);
+        doc.circle(cx + dx * 0.15, cy + dy * 0.15, 0.34, 'F');
+      } else {
+        drawCornerDiamond(doc, cx + dx * 0.15, cy + dy * 0.15, 0.44, p.accent);
+      }
+    }
+  }
+}
+
+/** Desenha um escudo heráldico vetorial temático (usado como fallback quando a imagem PNG não estiver disponível). */
+export function drawThemeShieldVector(
+  doc: jsPDF,
+  p: Palette,
+  cx: number,
+  topY: number,
+  w: number,
+  h: number
+) {
+  const hw = w / 2;
+  const pts: [number, number][] = [
+    [hw, h * 0.13],
+    [-hw * 0.08, h * 0.56],
+    [-hw * 0.92, h * 0.31],
+    [-hw * 0.92, -h * 0.31],
+    [-hw * 0.08, -h * 0.56],
+    [hw, -h * 0.13],
+  ];
+  doc.setFillColor(...p.accent);
+  doc.setDrawColor(...p.ink);
+  doc.setLineWidth(0.35);
+  doc.lines(pts, cx, topY, [1, 1], 'FD', true);
+
+  // Face interna em pergaminho
+  const iw = w * 0.78;
+  const ih = h * 0.8;
+  const ihw = iw / 2;
+  const iTop = topY + h * 0.1;
+  doc.setFillColor(...p.cardBg);
+  doc.setDrawColor(...p.border);
+  doc.setLineWidth(0.24);
+  doc.lines(
+    [
+      [ihw, ih * 0.13],
+      [-ihw * 0.08, ih * 0.56],
+      [-ihw * 0.92, ih * 0.31],
+      [-ihw * 0.92, -ih * 0.31],
+      [-ihw * 0.08, -ih * 0.56],
+      [ihw, -ih * 0.13],
+    ],
+    cx,
+    iTop,
+    [1, 1],
+    'FD',
+    true
+  );
 }
 
 export function drawProfCircle(

@@ -4,11 +4,11 @@ import {
   CONTENT_W,
   MARGIN,
   Palette,
-  SAFE_BOTTOM,
   drawCard,
   drawSectionHeader,
   fitSingleLine,
   fitWrappedText,
+  getSafeBottom,
   paintPageBackground,
   pdfSafe,
 } from '../palette';
@@ -43,7 +43,8 @@ export function renderOfficial2024Sheet(
   const leftW = 62;
   const rightX = MARGIN + leftW + 3;
   const rightW = CONTENT_W - leftW - 3;
-  const bodyMaxH = SAFE_BOTTOM - y;
+  const safeBottom = getSafeBottom(p, 'sheet');
+  const bodyMaxH = safeBottom - y;
 
   drawAbilityWithGroupedSkillsColumn(doc, p, computed, MARGIN, y, leftW, bodyMaxH - 12);
 
@@ -51,7 +52,7 @@ export function renderOfficial2024Sheet(
   ry = drawDeathSavesBox(doc, p, character, rightX, ry, rightW);
   ry = drawWeaponsTable(doc, p, computed, rightX, ry, rightW, 6);
   ry = drawTrainingBox(doc, p, character, computed, rightX, ry, rightW);
-  drawCompactFeaturesBox(doc, p, character, computed, rightX, ry, rightW, SAFE_BOTTOM - ry);
+  drawCompactFeaturesBox(doc, p, character, computed, rightX, ry, rightW, safeBottom - ry);
 
   // PÁGINA 2 (VERSO)
   doc.addPage();
@@ -141,7 +142,7 @@ export function renderOfficial2024Sheet(
   y2 = drawCoinsAndAttunement(doc, p, character, MARGIN, y2, CONTENT_W);
 
   // Equipamento + História lado a lado no espaço restante
-  const remainH = Math.max(36, SAFE_BOTTOM - y2);
+  const remainH = Math.max(36, safeBottom - y2);
   const halfW = (CONTENT_W - 3) / 2;
 
   let ey = drawSectionHeader(doc, p, MARGIN, y2, halfW, `Equipamento (${computed.encumbrance.totalCarriedKg.toFixed(1)} / ${computed.encumbrance.carryingCapacityKg.toFixed(1)} kg)`);

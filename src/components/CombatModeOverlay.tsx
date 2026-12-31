@@ -14,6 +14,7 @@ import {
   getConditionRollModifiers,
 } from '../rules/calculator';
 import { CharacterResource } from '../rules/resources';
+import { useThemeSkin } from '../utils/themeSkins';
 import { QuickRulesDrawer } from './QuickRulesDrawer';
 
 interface CombatModeOverlayProps {
@@ -60,6 +61,7 @@ export function CombatModeOverlay({
   onTogglePactSlot,
   onAdjustResource,
 }: CombatModeOverlayProps) {
+  const themeSkin = useThemeSkin();
   const [hpInput, setHpInput] = useState('5');
   const [concDmg, setConcDmg] = useState('10');
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -189,7 +191,7 @@ export function CombatModeOverlay({
 
         {/* KPIs grandes */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 tabular-nums">
-          <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 space-y-1.5 col-span-2 sm:col-span-1">
+          <div className="theme-card-framed bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 space-y-1.5 col-span-2 sm:col-span-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
               Pontos de Vida
             </span>
@@ -212,13 +214,29 @@ export function CombatModeOverlay({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 flex flex-col justify-between">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] flex items-center gap-1">
-              <Shield className="w-3 h-3" /> CA
-            </span>
-            <span className="font-mono text-3xl font-bold text-[#1C1917] dark:text-white">
-              {computed.armorClass}
-            </span>
+          <div className="theme-card-framed bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 flex flex-col items-center justify-center">
+            {themeSkin?.acShield ? (
+              <div className="theme-ac-shield-img !w-[4.75rem] !h-[5.25rem]" aria-label={`Classe de Armadura ${computed.armorClass}`}>
+                <img src={themeSkin.acShield} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
+                <span className="shield-label relative z-10 text-[8.5px] font-extrabold uppercase tracking-wider leading-none mb-0.5">
+                  CA
+                </span>
+                <span className="shield-plaque !min-w-[2.15rem] !px-1.5 !py-0">
+                  <span className="shield-value font-mono text-lg font-extrabold leading-tight tabular-nums">
+                    {computed.armorClass}
+                  </span>
+                </span>
+              </div>
+            ) : (
+              <div className="w-full flex flex-col justify-between h-full">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] flex items-center gap-1">
+                  <Shield className="w-3 h-3" /> CA
+                </span>
+                <span className="font-mono text-3xl font-bold text-[#1C1917] dark:text-white">
+                  {computed.armorClass}
+                </span>
+              </div>
+            )}
           </div>
 
           <button
@@ -227,7 +245,7 @@ export function CombatModeOverlay({
               const cond = getConditionRollModifiers(computed, 'initiative');
               onRollD20('Iniciativa', computed.initiative, cond);
             }}
-            className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] rounded-xl p-3.5 flex flex-col justify-between text-left cursor-pointer"
+            className="theme-card-framed bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] hover:border-[#7F1D1D] dark:hover:border-[#DC4C46] rounded-xl p-3.5 flex flex-col justify-between text-left cursor-pointer"
           >
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171] flex items-center gap-1">
               <Dices className="w-3 h-3" /> Iniciativa
@@ -237,7 +255,7 @@ export function CombatModeOverlay({
             </span>
           </button>
 
-          <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 flex flex-col justify-between">
+          <div className="theme-card-framed bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 flex flex-col justify-between">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
               Deslocamento
             </span>
@@ -248,7 +266,7 @@ export function CombatModeOverlay({
         </section>
 
         {/* Dano / Cura rápido */}
-        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-3">
+        <section className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="number"
@@ -397,7 +415,7 @@ export function CombatModeOverlay({
         </section>
 
         {/* Controle de Turno / Economia de Ações */}
-        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 space-y-2.5">
+        <section className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h2 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
@@ -549,7 +567,7 @@ export function CombatModeOverlay({
         </section>
 
         {/* Ataques */}
-        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5">
+        <section className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5">
           <h2 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">Ataques</h2>
           {(() => {
             const combatToggles = resources.filter(

@@ -6,14 +6,16 @@ import { WEAPON_MASTERY_SHORT_LABELS } from '../../../rules/constants';
 import {
   CONTENT_W,
   MARGIN,
-  PAGE_W,
   PT_TO_MM,
   Palette,
+  PdfPageBgMode,
   drawCard,
   drawCheckbox,
   drawProfCircle,
   drawSectionHeader,
+  drawThemeShieldVector,
   fitSingleLine,
+  getBannerSideInset,
   getCharacterMeta,
   pdfSafe,
 } from '../palette';
@@ -23,18 +25,24 @@ export function drawTopBanner(
   p: Palette,
   character: Character,
   computed: ComputedCharacter,
-  badge?: string
+  badge?: string,
+  mode: PdfPageBgMode = 'sheet'
 ): number {
   const meta = getCharacterMeta(character, computed);
   const h = 23;
-  drawCard(doc, p, MARGIN, MARGIN, CONTENT_W, h, p.softBg);
+  const sideInset = getBannerSideInset(p, mode);
+  const bx = MARGIN + sideInset;
+  const bw = CONTENT_W - sideInset * 2;
+  const rightEdge = bx + bw;
+
+  drawCard(doc, p, bx, MARGIN, bw, h, p.softBg);
 
   // Faixa lateral de destaque
   doc.setFillColor(...p.accent);
-  doc.rect(MARGIN, MARGIN, 2.2, h, 'F');
+  doc.rect(bx, MARGIN, 2.2, h, 'F');
 
   // Retrato do personagem (opcional)
-  let textLeft = MARGIN + 5;
+  let textLeft = bx + 5;
   if (character.portraitDataUrl && character.portraitDataUrl.startsWith('data:image/')) {
     try {
       const fmt = character.portraitDataUrl.startsWith('data:image/png')
@@ -44,33 +52,34 @@ export function drawTopBanner(
           : 'JPEG';
       const imgH = h - 3;
       const imgW = imgH * 0.75; // 3:4
-      doc.addImage(character.portraitDataUrl, fmt, MARGIN + 3.6, MARGIN + 1.5, imgW, imgH);
+      doc.addImage(character.portraitDataUrl, fmt, bx + 3.6, MARGIN + 1.5, imgW, imgH);
       doc.setDrawColor(...p.border);
       doc.setLineWidth(0.25);
-      doc.rect(MARGIN + 3.6, MARGIN + 1.5, imgW, imgH, 'S');
-      textLeft = MARGIN + 3.6 + imgW + 3;
+      doc.rect(bx + 3.6, MARGIN + 1.5, imgW, imgH, 'S');
+      textLeft = bx + 3.6 + imgW + 3;
     } catch {
       // ignora silenciosamente se o formato não for suportado pelo jsPDF
     }
   }
 
   // Tag do canto direito (calcula largura primeiro para reservar espaço do nome)
-  const bannerRightEdge = PAGE_W - MARGIN - 3;
-  const maxNameW = badge ? PAGE_W - MARGIN - 36 - textLeft : bannerRightEdge - textLeft;
+  const bannerRightEdge = rightEdge - 3;
+  const badgeW = sideInset >= 24 ? 26 : 31;
+  const maxNameW = badge ? rightEdge - (badgeW + 5) - textLeft : bannerRightEdge - textLeft;
   const maxInfoW = bannerRightEdge - textLeft;
 
   if (badge) {
     doc.setFillColor(...p.accent);
-    doc.roundedRect(PAGE_W - MARGIN - 34, MARGIN + 3.5, 31, 6.2, 1, 1, 'F');
-    const badgeFit = fitSingleLine(doc, badge.toUpperCase(), 28.5, 6.2, 4.6, 'bold');
+    doc.roundedRect(rightEdge - badgeW - 3, MARGIN + 3.5, badgeW, 6.2, 1, 1, 'F');
+    const badgeFit = fitSingleLine(doc, badge.toUpperCase(), badgeW - 2.5, 6.0, 4.4, 'bold');
     doc.setTextColor(255, 255, 255);
-    doc.text(badgeFit.text, PAGE_W - MARGIN - 18.5, MARGIN + 7.7, {
+    doc.text(badgeFit.text, rightEdge - 3 - badgeW / 2, MARGIN + 7.7, {
       align: 'center',
     });
   }
 
   // Nome
-  const nameFit = fitSingleLine(doc, character.name || 'Sem Nome', maxNameW, 16, 9.5, 'bold');
+  const nameFit = fitSingleLine(doc, character.name || 'Sem Nome', maxNameW, 15.5, 9.0, 'bold');
   doc.setTextColor(...p.ink);
   doc.text(nameFit.text, textLeft, MARGIN + 8.5);
 
@@ -79,8 +88,8 @@ export function drawTopBanner(
     doc,
     `${meta.classSummary} · Nível ${character.level} · ${character.xp.toLocaleString('pt-BR')} XP`,
     maxInfoW,
-    8,
-    5.6,
+    7.8,
+    5.4,
     'normal'
   );
   doc.setTextColor(...p.muted);
@@ -93,7 +102,7 @@ export function drawTopBanner(
     `Alinhamento: ${character.alignment || '—'}`,
     `Jogador: ${character.playerName || '—'}`,
   ];
-  const infoFit = fitSingleLine(doc, infoParts.join('   |   '), maxInfoW, 7.2, 5.0, 'normal');
+  const infoFit = fitSingleLine(doc, infoParts.join('   |   '), maxInfoW, 7.0, 4.8, 'normal');
   doc.setTextColor(...p.muted);
   doc.text(infoFit.text, textLeft, MARGIN + 19.2);
 
@@ -179,8 +188,60 @@ export function drawCombatStrip(
     doc.line(startX + lblW + 1, yBase + 0.4, startX + lblW + 1 + blankW, yBase + 0.4);
   };
 
-  // 0: CA
-  drawSimpleCard(0, 'CA', String(computed.armorClass), 'Classe Arm.', true);
+  // 0: CA (escudo ilustrado temático ou vetorial nos 13 temas; card limpo no Padrão Limpo)
+  if (p.decorStyle) {
+    const bx = MARGIN;
+    const cx = bx + bw / 2;
+    const shieldH = h + 2.4;
+    const shieldW = shieldH * 0.84;
+    const shieldTop = y - 1.2;
+    let drewImg = false;
+    if (p.acShieldDataUrl) {
+      try {
+        doc.addImage(
+          p.acShieldDataUrl,
+          'PNG',
+          cx - shieldW / 2,
+          shieldTop,
+          shieldW,
+          shieldH,
+          `forja-shield-${p.decorStyle}`,
+          'FAST'
+        );
+        drewImg = true;
+      } catch {
+        drewImg = false;
+      }
+    }
+    if (!drewImg) {
+      drawThemeShieldVector(doc, p, cx, shieldTop + 0.4, shieldW * 0.9, shieldH * 0.92);
+    }
+    // Micro-rótulo CA no topo da face interna
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.2);
+    doc.setTextColor(...p.accentText);
+    doc.text('CA', cx, y + 4.3, { align: 'center' });
+
+    // Placa central estilo mockup para contraste máximo do valor
+    const plaqueW = Math.min(bw * 0.48, 11.4);
+    const plaqueH = 6.2;
+    doc.setFillColor(...p.cardBg);
+    doc.setDrawColor(...p.border);
+    doc.setLineWidth(0.28);
+    doc.roundedRect(cx - plaqueW / 2, y + 5.2, plaqueW, plaqueH, 0.9, 0.9, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.8);
+    doc.setTextColor(...p.ink);
+    doc.text(pdfSafe(String(computed.armorClass)), cx, y + 9.8, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(4.4);
+    doc.setTextColor(...p.muted);
+    doc.text('ARMADURA', cx, y + 13.7, { align: 'center' });
+  } else {
+    drawSimpleCard(0, 'CA', String(computed.armorClass), 'Classe Arm.', true);
+  }
   // 1: INICIATIVA
   drawSimpleCard(1, 'INICIATIVA', formatModifier(computed.initiative), 'Bônus');
   // 2: DESLOCAMENTO
@@ -640,6 +701,54 @@ export function drawTrainingBox(
   return cy + h + 2.5;
 }
 
+/**
+ * Gera um resumo curto e legível (1ª frase completa ou recorte limpo em limite de palavra)
+ * para o quadrante compacto da página 1, evitando fontes microscópicas.
+ * O texto integral continua disponível nas páginas seguintes (Completa + Grimório).
+ */
+function summarizeCompactText(input: string | undefined, maxChars = 118): string {
+  if (!input) return '';
+  const cleaned = pdfSafe(input).replace(/\s+/g, ' ').trim();
+  if (!cleaned || cleaned.length <= maxChars) return cleaned;
+
+  // Tenta encerrar no fim da primeira frase completa (ignora abreviações comuns como Nv., p., ex.)
+  const sentenceRegex = /[^.!?]+[.!?]+/g;
+  let candidate = '';
+  let match: RegExpExecArray | null;
+  while ((match = sentenceRegex.exec(cleaned)) !== null) {
+    const chunk = match[0].trim();
+    const next = candidate ? `${candidate} ${chunk}` : chunk;
+    if (next.length >= 28 && next.length <= maxChars) {
+      // Não para em abreviação curta como "Nv." ou "p."
+      if (/\b(?:Nv|p|ex|máx|mín|aprox|cat|alt)\.\s*$/i.test(chunk)) {
+        candidate = next;
+        continue;
+      }
+      return next;
+    }
+    if (!candidate && chunk.length > maxChars) {
+      break;
+    }
+    if (next.length > maxChars && candidate.length >= 28) {
+      return candidate;
+    }
+    candidate = next;
+  }
+
+  // Fallback limpo: corta na última vírgula/ponto-e-vírgula/espaço antes do limite
+  const slice = cleaned.slice(0, maxChars);
+  const punctCut = Math.max(slice.lastIndexOf('; '), slice.lastIndexOf(': '));
+  if (punctCut >= Math.floor(maxChars * 0.55)) {
+    return `${slice.slice(0, punctCut).trimEnd()}...`;
+  }
+  const spaceCut = slice.lastIndexOf(' ');
+  const trimmed = (spaceCut > 24 ? slice.slice(0, spaceCut) : slice)
+    .replace(/[,;:\s-]+$/, '')
+    .replace(/\s+(?:a|o|e|as|os|de|do|da|dos|das|em|no|na|nos|nas|com|por|para|que|se|um|uma|ao|à)$/i, '')
+    .replace(/[,;:\s-]+$/, '');
+  return `${trimmed}...`;
+}
+
 export function drawCompactFeaturesBox(
   doc: jsPDF,
   p: Palette,
@@ -648,7 +757,8 @@ export function drawCompactFeaturesBox(
   x: number,
   y: number,
   w: number,
-  h: number
+  h: number,
+  options?: { hasFullDetailsPage?: boolean }
 ): number {
   let cy = drawSectionHeader(
     doc,
@@ -656,17 +766,18 @@ export function drawCompactFeaturesBox(
     x,
     y,
     w,
-    'Características de Classe, Espécie & Talentos'
+    'Características de Classe, Espécie & Talentos',
+    options?.hasFullDetailsPage ? 'resumo · integral na pág. 2+' : 'resumo'
   );
   const boxH = Math.max(20, h - 5.2);
   drawCard(doc, p, x, cy, w, boxH);
 
-  const innerX = x + 2.2;
-  const maxLineW = w - 4.4;
+  const innerX = x + 2.4;
+  const maxLineW = w - 4.8;
   const hardMaxY = cy + boxH - 2.2;
   const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
 
-  const groups: { title: string; items: { name: string; sub?: string }[] }[] = [
+  const rawGroups: { title: string; items: { name: string; sub?: string }[] }[] = [
     {
       title: 'Talentos',
       items: computed.activeFeats.map((f) => ({ name: f.name, sub: f.summary })),
@@ -685,6 +796,8 @@ export function drawCompactFeaturesBox(
         })),
     },
   ].filter((g) => g.items.length > 0);
+
+  const totalItems = rawGroups.reduce((sum, g) => sum + g.items.length, 0);
 
   type LaidOutItem = {
     inline: boolean;
@@ -706,29 +819,30 @@ export function drawCompactFeaturesBox(
     groups: { title: string; items: LaidOutItem[] }[];
   };
 
-  const buildPlan = (fontSize: number): LayoutPlan => {
-    const headerSize = Math.max(4.8, fontSize + 0.2);
-    const lineH = fontSize * PT_TO_MM * 1.3;
-    const itemGap = Math.max(0.45, fontSize * 0.14);
-    const groupHeaderStep = headerSize * PT_TO_MM * 1.35 + 0.4;
-    const groupGap = Math.max(0.5, fontSize * 0.18);
+  const buildPlan = (fontSize: number, maxSummaryChars: number): LayoutPlan => {
+    const headerSize = Math.max(6.2, fontSize);
+    const lineH = fontSize * PT_TO_MM * 1.32;
+    const itemGap = Math.max(0.7, fontSize * 0.14);
+    const groupHeaderStep = headerSize * PT_TO_MM * 1.38 + 0.55;
+    const groupGap = Math.max(0.95, fontSize * 0.19);
     let totalHeight = 0;
 
-    const laidOutGroups = groups.map((g) => {
+    const laidOutGroups = rawGroups.map((g) => {
       totalHeight += groupHeaderStep;
       const items: LaidOutItem[] = g.items.map((item) => {
         const safeName = pdfSafe(item.name).replace(/\s+/g, ' ').trim();
-        const safeSub = item.sub ? pdfSafe(item.sub).replace(/\s+/g, ' ').trim() : '';
-        const prefix = safeSub ? `${safeName} - ` : safeName;
+        const safeSub =
+          maxSummaryChars > 0 ? summarizeCompactText(item.sub, maxSummaryChars) : '';
+        const prefix = safeSub ? `• ${safeName}: ` : `• ${safeName}`;
 
         doc.setFontSize(fontSize);
         doc.setFont('helvetica', 'bold');
         const prefixW = doc.getTextWidth(prefix);
 
-        if (!safeSub || prefixW >= maxLineW - 18) {
+        if (!safeSub || prefixW >= maxLineW - 22) {
           const nameLines = doc.splitTextToSize(prefix, maxLineW) as string[];
           doc.setFont('helvetica', 'normal');
-          const restLines = safeSub ? (doc.splitTextToSize(safeSub, maxLineW) as string[]) : [];
+          const restLines = safeSub ? (doc.splitTextToSize(safeSub, maxLineW - 2) as string[]) : [];
           totalHeight += (nameLines.length + restLines.length) * lineH + itemGap;
           return {
             inline: false,
@@ -744,7 +858,7 @@ export function drawCompactFeaturesBox(
         const firstCandidates = doc.splitTextToSize(safeSub, maxLineW - prefixW) as string[];
         const firstSub = firstCandidates[0] ?? '';
         const remainder = safeSub.slice(firstSub.length).trimStart();
-        const restLines = remainder ? (doc.splitTextToSize(remainder, maxLineW) as string[]) : [];
+        const restLines = remainder ? (doc.splitTextToSize(remainder, maxLineW - 2) as string[]) : [];
         totalHeight += (1 + restLines.length) * lineH + itemGap;
         return {
           inline: true,
@@ -771,35 +885,43 @@ export function drawCompactFeaturesBox(
     };
   };
 
-  // Escolhe a maior fonte em que 100% do conteúdo caiba dentro da caixa
-  const startY = cy + 3.8;
-  const availH = Math.max(10, hardMaxY - startY + 0.5);
-  const scaleSteps = [6.2, 5.8, 5.4, 5.0, 4.6, 4.2];
-  let plan = buildPlan(scaleSteps[0]);
+  // Prioriza legibilidade: nunca cai abaixo de 6.6pt! Primeiro encurta os resumos, mantendo texto nítido.
+  const startY = cy + 4.1;
+  const availH = Math.max(10, hardMaxY - startY + 0.4);
+  const attempts: [number, number][] = [
+    [7.2, 145],
+    [7.0, 120],
+    [6.8, 100],
+    [6.6, 85],
+    [6.6, 60],
+  ];
+  let plan = buildPlan(attempts[0][0], attempts[0][1]);
   if (plan.totalHeight > availH) {
-    for (let i = 1; i < scaleSteps.length; i += 1) {
-      const candidate = buildPlan(scaleSteps[i]);
+    for (let i = 1; i < attempts.length; i += 1) {
+      const candidate = buildPlan(attempts[i][0], attempts[i][1]);
       plan = candidate;
       if (candidate.totalHeight <= availH) break;
     }
   }
 
   const fitsAll = plan.totalHeight <= availH;
-  const noteSafeY = fitsAll ? hardMaxY + 0.3 : hardMaxY - 2.8;
+  const noteSafeY = fitsAll ? hardMaxY + 0.3 : hardMaxY - 3.6;
   let ry = startY;
+  let renderedItems = 0;
   let truncated = false;
 
   const markTruncated = () => {
     if (truncated) return;
     truncated = true;
+    const remaining = Math.max(1, totalItems - renderedItems);
+    const tailMsg = options?.hasFullDetailsPage
+      ? `(+${remaining} ${remaining === 1 ? 'item continua' : 'itens continuam'} nas págs. seguintes com texto integral)`
+      : `(+${remaining} ${remaining === 1 ? 'item' : 'itens'} · use "Completa + Grimório" para o texto integral)`;
     doc.setFont('helvetica', 'italic');
-    doc.setFontSize(5.4);
+    doc.setFontSize(6.0);
     doc.setTextColor(...p.muted);
-    doc.text(
-      pdfSafe('(... consulte o modelo Completa + Grimório para descrições integrais)'),
-      innerX,
-      hardMaxY
-    );
+    const tailFit = fitSingleLine(doc, tailMsg, maxLineW, 6.0, 5.2, 'italic');
+    doc.text(tailFit.text, innerX, hardMaxY);
     ry = hardMaxY + 10;
   };
 
@@ -816,7 +938,11 @@ export function drawCompactFeaturesBox(
     ry += plan.groupHeaderStep;
 
     for (const item of g.items) {
-      if (ry > noteSafeY) {
+      const itemLines = item.inline
+        ? 1 + item.restLines.length
+        : item.nameLines.length + item.restLines.length;
+      const itemH = itemLines * plan.lineH;
+      if (ry + Math.min(itemH, plan.lineH) > noteSafeY) {
         markTruncated();
         break;
       }
@@ -851,10 +977,11 @@ export function drawCompactFeaturesBox(
           markTruncated();
           break;
         }
-        doc.text(ln, innerX, ry);
+        doc.text(ln, innerX + 2, ry);
         ry += plan.lineH;
       }
       if (truncated) break;
+      renderedItems += 1;
       ry += plan.itemGap;
     }
     ry += plan.groupGap;

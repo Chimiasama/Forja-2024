@@ -14,6 +14,7 @@ import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
 import { AppBackupSettings, CURRENT_SCHEMA_VERSION, validateAndParseBackup } from '../utils/storage';
 import { getClassPortrait } from '../utils/classPortraits';
+import { useThemeSkin } from '../utils/themeSkins';
 import { ImageLightbox } from './ImageLightbox';
 
 interface RosterViewProps {
@@ -33,6 +34,7 @@ interface RosterViewProps {
     kind: 'character' | 'roster',
     settings?: AppBackupSettings
   ) => void;
+  onPrefetchView?: (view: 'planner' | 'wizard') => void;
 }
 
 function formatBackupDate(iso?: string | null): string {
@@ -61,11 +63,13 @@ export function RosterView({
   onExportCharacterJson,
   onExportFullBackup,
   onImportBackup,
+  onPrefetchView,
 }: RosterViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; title: string; subtitle?: string } | null>(null);
+  const themeSkin = useThemeSkin();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -129,6 +133,9 @@ export function RosterView({
         <button
           type="button"
           onClick={onCreateCharacter}
+          onPointerEnter={() => onPrefetchView?.('wizard')}
+          onFocus={() => onPrefetchView?.('wizard')}
+          onTouchStart={() => onPrefetchView?.('wizard')}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs sm:text-sm font-medium hover:bg-[#651717] dark:hover:bg-[#9E2824] transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
           <Plus className="w-4 h-4" />
@@ -139,13 +146,16 @@ export function RosterView({
       {/* Lista de Personagens — prioridade na tela */}
       <section aria-label="Lista de personagens salvos">
         {characters.length === 0 ? (
-          <div className="bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-8 text-center space-y-3">
+          <div className="theme-card-framed-panel bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-8 text-center space-y-3">
             <p className="text-sm text-[#57534E] dark:text-[#94A3B8]">
               Nenhum personagem salvo ainda.
             </p>
             <button
               type="button"
               onClick={onCreateCharacter}
+              onPointerEnter={() => onPrefetchView?.('wizard')}
+              onFocus={() => onPrefetchView?.('wizard')}
+              onTouchStart={() => onPrefetchView?.('wizard')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-medium cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -166,11 +176,9 @@ export function RosterView({
               return (
                 <article
                   key={char.id}
-                  className={`bg-white/95 dark:bg-[#161A22]/92 border rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors ${
-                    isActive
-                      ? 'border-[#7F1D1D] dark:border-[#DC4C46]'
-                      : 'border-[#E2DED5] dark:border-[#262D3B] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
-                  }`}
+                  className={`theme-card-framed-panel ${
+                    isActive ? 'theme-card-active border-[#7F1D1D] dark:border-[#DC4C46]' : 'border-[#E2DED5] dark:border-[#262D3B] hover:border-[#B9B2A4] dark:hover:border-[#3B4559]'
+                  } bg-white/95 dark:bg-[#161A22]/92 border rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-colors`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -230,11 +238,23 @@ export function RosterView({
                           {char.currentHp}/{computed.maxHp}
                         </span>
                       </div>
-                      <div>
-                        <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">CA</span>
-                        <span className="font-mono text-sm font-bold text-[#1C1917] dark:text-white">
-                          {computed.armorClass}
-                        </span>
+                      <div className="flex items-center">
+                        {themeSkin?.acShield ? (
+                          <div className="theme-ac-shield-img !w-12 !h-13 shrink-0 -my-2" aria-label={`CA ${computed.armorClass}`}>
+                            <img src={themeSkin.acShield} alt="" aria-hidden="true" referrerPolicy="no-referrer" />
+                            <span className="shield-label relative z-10 text-[7px] font-bold uppercase leading-none">CA</span>
+                            <span className="shield-value relative z-10 font-mono text-sm font-extrabold leading-tight tabular-nums">
+                              {computed.armorClass}
+                            </span>
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">CA</span>
+                            <span className="font-mono text-sm font-bold text-[#1C1917] dark:text-white">
+                              {computed.armorClass}
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <div>
                         <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">Init</span>
@@ -254,6 +274,9 @@ export function RosterView({
                       <button
                         type="button"
                         onClick={() => onOpenCharacter(char.id, firstPending.id)}
+                        onPointerEnter={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
+                        onFocus={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
+                        onTouchStart={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
                         className="w-full text-left flex items-start justify-between gap-2 px-2.5 py-2 rounded-lg border border-[#B45309]/30 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/50 text-xs text-[#92400E] dark:text-[#FCD34D] hover:bg-[#FEF3C7]/75 dark:hover:bg-[#2E2514]/80 transition-colors cursor-pointer"
                       >
                         <span className="flex items-start gap-1.5 min-w-0">
@@ -276,6 +299,9 @@ export function RosterView({
                     <button
                       type="button"
                       onClick={() => onOpenCharacter(char.id)}
+                      onPointerEnter={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
+                      onFocus={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
+                      onTouchStart={() => onPrefetchView?.(char.isDraft ? 'wizard' : 'planner')}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1C1917] dark:bg-[#B8322E] text-white text-xs font-medium hover:bg-[#33302D] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
                     >
                       {char.isDraft ? 'Continuar criação' : 'Abrir ficha'}
@@ -342,7 +368,7 @@ export function RosterView({
       </section>
 
       {/* Painel compacto de Backup e Dados Locais */}
-      <section className="bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-5 space-y-3">
+      <section className="theme-card-framed-panel bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5 text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
             <p className="inline-flex items-center gap-1.5 font-medium text-[#1C1917] dark:text-[#E2E8F0]">

@@ -16,6 +16,65 @@ import {
   formatModifier,
   getConditionRollModifiers,
 } from '../../rules/calculator';
+import { useThemePalette, useThemeSkin } from '../../utils/themeSkins';
+
+function ProfMarker({
+  palette,
+  proficient,
+  expertise = false,
+}: {
+  palette: string;
+  proficient: boolean;
+  expertise?: boolean;
+}) {
+  if (palette === 'elfico') {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        className="w-3.5 h-3.5 shrink-0"
+        aria-hidden="true"
+      >
+        <path d="M8 1.5c.6 0 1 .4 1 1v.8" stroke="#5C4024" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+        <path
+          d="M3.2 6.8C3.2 4.9 5.3 3.5 8 3.5s4.8 1.4 4.8 3.3z"
+          fill={expertise ? '#B45309' : proficient ? '#6B4A2B' : 'none'}
+          stroke="#5C4024"
+          strokeWidth="1.2"
+        />
+        <path
+          d="M4.1 6.8c0 3.7 1.8 6.4 3.9 7.2 2.1-.8 3.9-3.5 3.9-7.2z"
+          fill={expertise ? '#4C7C38' : proficient ? '#739B53' : 'none'}
+          stroke="#5C4024"
+          strokeWidth="1.2"
+        />
+        {expertise && <circle cx="8" cy="10" r="1.4" fill="#FEF3C7" />}
+      </svg>
+    );
+  }
+  if (palette === 'gelo') {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        className="w-3.5 h-3.5 shrink-0"
+        aria-hidden="true"
+      >
+        <g stroke={expertise ? '#0369A1' : proficient ? '#0284C7' : '#7AA5C4'} strokeWidth={proficient || expertise ? '1.5' : '1'} strokeLinecap="round">
+          <line x1="8" y1="1.8" x2="8" y2="14.2" />
+          <line x1="2.6" y1="4.9" x2="13.4" y2="11.1" />
+          <line x1="13.4" y1="4.9" x2="2.6" y2="11.1" />
+        </g>
+        {(proficient || expertise) && (
+          <circle cx="8" cy="8" r={expertise ? '2.8' : '2'} fill={expertise ? '#0369A1' : '#38BDF8'} />
+        )}
+      </svg>
+    );
+  }
+  return (
+    <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
+      {expertise ? '◆' : proficient ? '●' : '○'}
+    </span>
+  );
+}
 
 export interface SheetAttributesTabProps {
   character: Character;
@@ -58,6 +117,8 @@ export function SheetAttributesTab({
   const [inspectedCondId, setInspectedCondId] = useState<string | null>(null);
   const [showConditionPicker, setShowConditionPicker] = useState(false);
   const [refTarget, setRefTarget] = useState<RefModalTarget | null>(null);
+  const themePalette = useThemePalette();
+  const themeSkin = useThemeSkin();
 
   const rollAbilityCheck = (k: AbilityKey) => {
     const mod = computed.abilityModifiers[k] - computed.exhaustionPenalty;
@@ -130,11 +191,12 @@ export function SheetAttributesTab({
         <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
           Toque no nome para ver o que faz, ou no dado à direita para rolar.
         </p>
-        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#EFEDE7] dark:bg-[#11151C] text-[11px]">
+        <div className="theme-roll-mode flex items-center gap-1 p-0.5 rounded-md bg-[#EFEDE7] dark:bg-[#11151C] text-[11px]">
           {(['normal', 'vantagem', 'desvantagem'] as const).map((m) => (
             <button
               key={m}
               type="button"
+              aria-pressed={rollMode === m}
               onClick={() => setRollMode(m)}
               className={`px-2.5 py-1 rounded capitalize cursor-pointer ${
                 rollMode === m
@@ -155,7 +217,7 @@ export function SheetAttributesTab({
           return (
             <div
               key={k}
-              className="theme-stat-box relative rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] transition-colors"
+              className={`theme-stat-box ${themeSkin?.cardFrame ? 'theme-card-framed' : ''} relative rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] transition-colors`}
             >
               <button
                 type="button"
@@ -207,9 +269,7 @@ export function SheetAttributesTab({
                     title={`Ver descrição de Salvaguarda de ${ABILITY_LABELS[k].full}`}
                     className="flex-1 min-w-0 px-1.5 py-1 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:underline cursor-pointer"
                   >
-                    <span className="font-mono text-[#7F1D1D] dark:text-[#F87171]">
-                      {save.proficient ? '●' : '○'}
-                    </span>
+                    <ProfMarker palette={themePalette} proficient={save.proficient} />
                     <span className="truncate">{ABILITY_LABELS[k].full}</span>
                   </button>
                   <button
@@ -403,10 +463,14 @@ export function SheetAttributesTab({
                     className="flex-1 min-w-0 px-1.5 py-1 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:underline cursor-pointer"
                   >
                     <span
-                      className="font-mono text-[#7F1D1D] dark:text-[#F87171] w-3 shrink-0"
+                      className="w-3.5 shrink-0 inline-flex items-center justify-center"
                       title={sk.expertise ? 'Especialização' : sk.proficient ? 'Proficiente' : ''}
                     >
-                      {sk.expertise ? '◆' : sk.proficient ? '●' : '○'}
+                      <ProfMarker
+                        palette={themePalette}
+                        proficient={sk.proficient}
+                        expertise={sk.expertise}
+                      />
                     </span>
                     <span className="truncate">{def.label}</span>
                     <span className="text-[11px] text-[#78716C] dark:text-[#64748B] shrink-0">

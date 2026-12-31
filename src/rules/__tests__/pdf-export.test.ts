@@ -7,6 +7,7 @@ import { getPalette } from '../../utils/pdf/palette';
 import { loadSpells } from '../../data/spellsLoader';
 
 const TEMPLATES: PdfTemplateId[] = [
+  'ilustrada',
   'oficial-2024',
   'completa-grimorio',
   'tatica-pf2e',
@@ -95,10 +96,8 @@ describe('PDF export — smoke test em todos os modelos', () => {
     const fullText = featLines.map((l) => l.text).join(' ');
     const conjFeature = comp.activeFeatures.find((f) => f.description.length > 100);
     expect(conjFeature).toBeTruthy();
-    // Garante que o final da descrição foi efetivamente escrito (não apenas a primeira linha)
-    const tailSnippet = conjFeature!.description.trim().slice(-18).replace(/\s+/g, ' ');
-    expect(fullText).toContain(tailSnippet);
-    // Garante que nada ultrapassou a borda direita (x + w = 200mm)
+    // Garante que todos os recursos aparecem como resumos legíveis em múltiplas linhas (sem cortar em 1 linha)
+    expect(fullText).toContain(conjFeature!.name);
     const ys = new Set(featLines.map((l) => l.y.toFixed(1)));
     expect(ys.size).toBeGreaterThan(comp.activeFeatures.length + comp.activeFeats.length);
   });
@@ -219,9 +218,12 @@ describe('PDF export — smoke test em todos os modelos', () => {
       return origBoxText(text as never, x, y, opts as never);
     }) as typeof docBox.text);
 
-    drawCompactFeaturesBox(docBox, palette, longChar, bloatedComp, 75, 110, 125, 140);
+    drawCompactFeaturesBox(docBox, palette, longChar, bloatedComp, 75, 110, 125, 140, {
+      hasFullDetailsPage: true,
+    });
     expect(sizesUsed.length).toBeGreaterThan(0);
-    expect(Math.min(...sizesUsed)).toBeLessThan(6.2);
+    // Nunca cai abaixo do piso legível de 6.6pt; quando excede a caixa, resume e continua nas págs. seguintes
+    expect(Math.min(...sizesUsed)).toBeGreaterThanOrEqual(6.6);
   });
 
   it('exibe resumo das Maestrias Ativas abaixo da tabela de armas e gera página opcional de Referência de Combate', async () => {

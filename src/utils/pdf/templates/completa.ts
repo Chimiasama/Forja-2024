@@ -9,11 +9,11 @@ import {
   PAGE_W,
   PT_TO_MM,
   Palette,
-  SAFE_BOTTOM,
   drawCard,
   drawSectionHeader,
   fitSingleLine,
   fitWrappedText,
+  getSafeBottom,
   paintPageBackground,
   pdfSafe,
 } from '../palette';
@@ -37,14 +37,15 @@ export function renderFeaturesAndFeatsPages(
   let y = startNewPage('Características & Talentos');
   const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
 
+  const safeBottom = getSafeBottom(p, 'sheet');
   const ensureSpace = (needed: number) => {
-    if (y + needed > SAFE_BOTTOM) {
+    if (y + needed > safeBottom) {
       y = startNewPage('Características (cont.)');
     }
   };
 
   const pageBodyTop = MARGIN + 23 + 3;
-  const maxPageCardH = SAFE_BOTTOM - pageBodyTop;
+  const maxPageCardH = safeBottom - pageBodyTop;
 
   const drawFeatureBlock = (title: string, subtitle: string | undefined, body: string, bullets?: string[]) => {
     const measure = (bodySize: number) => {
@@ -76,7 +77,7 @@ export function renderFeaturesAndFeatsPages(
       }
     }
 
-    if (y + layout.cardH > SAFE_BOTTOM && y > pageBodyTop + 2) {
+    if (y + layout.cardH > safeBottom && y > pageBodyTop + 2) {
       y = startNewPage('Características (cont.)');
     }
 
@@ -95,7 +96,7 @@ export function renderFeaturesAndFeatsPages(
       doc.text(titleFit.text, MARGIN + 3, cardTop + 4.2);
     };
 
-    if (y + layout.cardH <= SAFE_BOTTOM) {
+    if (y + layout.cardH <= safeBottom) {
       drawCard(doc, p, MARGIN, y, CONTENT_W, layout.cardH);
       drawHeader(y);
 
@@ -137,7 +138,7 @@ export function renderFeaturesAndFeatsPages(
       if (part > 0) {
         y = startNewPage('Características (cont.)');
       }
-      const availH = SAFE_BOTTOM - y;
+      const availH = safeBottom - y;
       let usedH = 8.2 + 1.8;
       let end = cursor;
       while (end < queue.length) {
@@ -266,6 +267,7 @@ export function renderInventoryAndLorePage(
   character: Character,
   computed: ComputedCharacter
 ) {
+  const safeBottom = getSafeBottom(p, 'sheet');
   doc.addPage();
   paintPageBackground(doc, p);
   let y = drawTopBanner(doc, p, character, computed, 'Equipamento & História');
@@ -291,7 +293,7 @@ export function renderInventoryAndLorePage(
   for (const container of character.containers) {
     const items = character.inventoryItems.filter((it) => it.containerId === container.id);
     if (items.length === 0) continue;
-    if (y > SAFE_BOTTOM - 22) {
+    if (y > safeBottom - 22) {
       doc.addPage();
       paintPageBackground(doc, p);
       y = drawTopBanner(doc, p, character, computed, 'Equipamento (cont.)');
@@ -309,7 +311,7 @@ export function renderInventoryAndLorePage(
     y += 5.2;
 
     for (let i = 0; i < items.length; i += 1) {
-      if (y > SAFE_BOTTOM - 8) {
+      if (y > safeBottom - 8) {
         doc.addPage();
         paintPageBackground(doc, p);
         y = drawTopBanner(doc, p, character, computed, 'Equipamento (cont.)');
@@ -346,9 +348,9 @@ export function renderInventoryAndLorePage(
   }
 
   // História & Notas
-  if (y < SAFE_BOTTOM - 26) {
+  if (y < safeBottom - 26) {
     y += 1.5;
-    const rem = SAFE_BOTTOM - y;
+    const rem = safeBottom - y;
     const half = (CONTENT_W - 3) / 2;
     const cardBodyH = rem - 5.2;
 
@@ -401,15 +403,16 @@ export function renderBlankNotesPage(
   character: Character,
   computed: ComputedCharacter
 ) {
+  const safeBottom = getSafeBottom(p, 'grimoire');
   doc.addPage();
-  paintPageBackground(doc, p);
-  let y = drawTopBanner(doc, p, character, computed, 'Notas & Diário');
+  paintPageBackground(doc, p, 'grimoire');
+  let y = drawTopBanner(doc, p, character, computed, 'Notas & Diário', 'grimoire');
   y = drawSectionHeader(doc, p, MARGIN, y, CONTENT_W, 'Anotações de Sessão, NPCs, Missões & Tesouro');
-  drawCard(doc, p, MARGIN, y, CONTENT_W, SAFE_BOTTOM - y);
+  drawCard(doc, p, MARGIN, y, CONTENT_W, safeBottom - y);
   doc.setDrawColor(...p.border);
   doc.setLineWidth(0.18);
   let ly = y + 8;
-  while (ly < SAFE_BOTTOM - 4) {
+  while (ly < safeBottom - 4) {
     doc.line(MARGIN + 4, ly, PAGE_W - MARGIN - 4, ly);
     ly += 7.2;
   }
@@ -424,16 +427,17 @@ export function renderCombatReferencePage(
   character: Character,
   computed: ComputedCharacter
 ) {
+  const safeBottom = getSafeBottom(p, 'grimoire');
   const startNewPage = (badge: string) => {
     doc.addPage();
-    paintPageBackground(doc, p);
-    return drawTopBanner(doc, p, character, computed, badge);
+    paintPageBackground(doc, p, 'grimoire');
+    return drawTopBanner(doc, p, character, computed, badge, 'grimoire');
   };
 
   let y = startNewPage('Referência · Combate');
   const pageBodyTop = MARGIN + 23 + 3;
   const ensureSpace = (needed: number) => {
-    if (y + needed > SAFE_BOTTOM && y > pageBodyTop + 2) {
+    if (y + needed > safeBottom && y > pageBodyTop + 2) {
       y = startNewPage('Referência (cont.)');
     }
   };
@@ -482,13 +486,13 @@ export function renderCombatReferencePage(
     doc.setFontSize(bodySize);
     doc.setTextColor(...p.ink);
     for (const ln of bodyLines) {
-      if (ty > SAFE_BOTTOM - 2) break;
+      if (ty > safeBottom - 2) break;
       doc.text(ln, MARGIN + 3, ty);
       ty += bodyLineH;
     }
     doc.setFontSize(bulletSize);
     for (const bl of bulletLines) {
-      if (ty > SAFE_BOTTOM - 2) break;
+      if (ty > safeBottom - 2) break;
       doc.text(bl, MARGIN + 4.5, ty);
       ty += bulletLineH;
     }

@@ -237,7 +237,7 @@ export function RulesGlossaryBrowser({
             {filteredEntries.map((entry) => (
               <article
                 key={entry.id}
-                className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2"
+                className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC]">
@@ -630,7 +630,7 @@ export function RulesGlossaryBrowser({
 
 function TableCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5">
+    <div className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5">
       <h3 className="text-xs font-bold uppercase tracking-wider text-[#1C1917] dark:text-[#F1F5F9]">
         {title}
       </h3>

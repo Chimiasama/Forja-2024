@@ -27,36 +27,43 @@ export function ThemeBackdrop({ palette, showCorners = false }: ThemeBackdropPro
         <img
           src={skin.pageBg}
           alt=""
-          className="w-full h-full object-cover object-center opacity-50 dark:opacity-15 dark:brightness-75 dark:contrast-125"
+          referrerPolicy="no-referrer"
+          className="w-full h-full object-cover object-center opacity-55 dark:opacity-[0.16] dark:brightness-75 dark:contrast-125 dark:saturate-75 transition-opacity duration-200"
         />
-        {/* Vinheta suave para manter o centro ainda mais limpo para leitura */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 to-transparent dark:via-[#0D1411]/35" />
+        {/* Vinheta adaptada à cor do tema ativo (sem tom verde fixo) */}
+        <div
+          className="absolute inset-0 theme-backdrop-scrim"
+        />
         {showCorners && skin.cornerTl && (
           <img
             src={skin.cornerTl}
             alt=""
-            className="absolute top-14 sm:top-16 -left-2 w-24 sm:w-32 lg:w-44 opacity-85 dark:opacity-50 drop-shadow-sm"
+            referrerPolicy="no-referrer"
+            className="absolute top-14 sm:top-16 -left-2 w-24 sm:w-32 lg:w-44 opacity-90 dark:opacity-55 drop-shadow-sm"
           />
         )}
         {showCorners && skin.cornerTr && (
           <img
             src={skin.cornerTr}
             alt=""
-            className="absolute top-14 sm:top-16 -right-2 w-24 sm:w-32 lg:w-44 opacity-85 dark:opacity-50 drop-shadow-sm"
+            referrerPolicy="no-referrer"
+            className="absolute top-14 sm:top-16 -right-2 w-24 sm:w-32 lg:w-44 opacity-90 dark:opacity-55 drop-shadow-sm"
           />
         )}
         {showCorners && skin.cornerBl && (
           <img
             src={skin.cornerBl}
             alt=""
-            className="absolute bottom-0 left-0 w-28 sm:w-40 lg:w-48 opacity-85 dark:opacity-50 drop-shadow-sm"
+            referrerPolicy="no-referrer"
+            className="absolute bottom-0 left-0 w-28 sm:w-40 lg:w-48 opacity-90 dark:opacity-55 drop-shadow-sm"
           />
         )}
         {showCorners && skin.cornerBr && (
           <img
             src={skin.cornerBr}
             alt=""
-            className="absolute bottom-0 right-0 w-28 sm:w-40 lg:w-48 opacity-85 dark:opacity-50 drop-shadow-sm"
+            referrerPolicy="no-referrer"
+            className="absolute bottom-0 right-0 w-28 sm:w-40 lg:w-48 opacity-90 dark:opacity-55 drop-shadow-sm"
           />
         )}
       </div>

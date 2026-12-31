@@ -242,7 +242,7 @@ export function CreaturesBrowser({ character }: CreaturesBrowserProps) {
 
       {/* Lista + Ficha da Criatura */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <aside className="lg:col-span-4 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
+        <aside className="lg:col-span-4 theme-card-framed-flush bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
           <div className="px-3.5 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] text-[11px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between">
             <span>Criaturas</span>
             <span className="font-mono">{filtered.length}</span>
@@ -300,7 +300,7 @@ export function CreaturesBrowser({ character }: CreaturesBrowserProps) {
           )}
         </aside>
 
-        <section className="lg:col-span-8 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6">
+        <section className="lg:col-span-8 theme-card-framed-sheet bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6">
           {activeCreature ? (
             <CreatureStatBlockCard creature={activeCreature} />
           ) : (

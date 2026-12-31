@@ -232,7 +232,7 @@ export function SpellsBrowser({
       </div>
 
       {showRules && (
-        <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+        <section className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
           <div className="space-y-2">
             <h2 className="font-bold uppercase tracking-wider text-[11px] text-[#1C1917] dark:text-[#F1F5F9]">
               Magias Preparadas por Classe
@@ -304,7 +304,7 @@ export function SpellsBrowser({
       )}
 
       {/* Busca + Filtros rápidos + Botão recolhível de filtros extras */}
-      <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 space-y-3">
+      <div className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[180px]">
             <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -461,7 +461,7 @@ export function SpellsBrowser({
         )}
       </div>
 
-      <div className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden divide-y divide-[#E2DED5] dark:divide-[#232A37]">
+      <div className="theme-card-framed-flush bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden divide-y divide-[#E2DED5] dark:divide-[#232A37]">
         {!spells && (
           <div className="px-5 py-10 text-center text-sm text-[#57534E] dark:text-[#94A3B8]">
             Carregando catálogo de magias...
@@ -805,11 +805,11 @@ export function FeatsBrowser({
           return (
             <article
               key={feat.id}
-              className={`bg-white dark:bg-[#161A22] border rounded-xl p-4 sm:p-5 space-y-2.5 ${
+              className={`theme-card-framed-panel ${
                 chosen
-                  ? 'border-[#7F1D1D] dark:border-[#DC4C46]'
+                  ? 'theme-card-active border-[#7F1D1D] dark:border-[#DC4C46]'
                   : 'border-[#E2DED5] dark:border-[#262D3B]'
-              }`}
+              } bg-white dark:bg-[#161A22] border rounded-xl p-4 sm:p-5 space-y-2.5`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

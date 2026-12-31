@@ -11,13 +11,13 @@ import {
   PAGE_W,
   PT_TO_MM,
   Palette,
-  SAFE_BOTTOM,
   SpellCardSize,
   drawCard,
   drawSectionHeader,
   fitSingleLine,
   formatSpellComponents,
   getCharacterMeta,
+  getSafeBottom,
   paintPageBackground,
   pdfSafe,
 } from './palette';
@@ -92,7 +92,7 @@ function renderGrimoireCoverPage(
   computed: ComputedCharacter,
   coverDataUrl: string
 ) {
-  paintPageBackground(doc, p);
+  paintPageBackground(doc, p, 'grimoire');
 
   // Moldura externa sutil para harmonizar com o tema do papel
   doc.setDrawColor(...p.accent);
@@ -230,10 +230,11 @@ export function renderGrimoirePages(
   const groups = buildGrimoireGroups(character, computed, includeLineageSpells);
   if (groups.length === 0 && !includeHeaderCover) return;
 
+  const safeBottom = getSafeBottom(p, 'grimoire');
   const newGrimoirePage = (badge: string) => {
     doc.addPage();
-    paintPageBackground(doc, p);
-    return drawTopBanner(doc, p, character, computed, badge);
+    paintPageBackground(doc, p, 'grimoire');
+    return drawTopBanner(doc, p, character, computed, badge, 'grimoire');
   };
 
   let y = 0;
@@ -242,8 +243,8 @@ export function renderGrimoirePages(
       renderGrimoireCoverPage(doc, p, character, computed, coverDataUrl);
       y = newGrimoirePage('Grimório de Magias');
     } else {
-      paintPageBackground(doc, p);
-      y = drawTopBanner(doc, p, character, computed, 'Grimório');
+      paintPageBackground(doc, p, 'grimoire');
+      y = drawTopBanner(doc, p, character, computed, 'Grimório', 'grimoire');
     }
   } else {
     y = newGrimoirePage('Grimório de Magias');
@@ -281,7 +282,7 @@ export function renderGrimoirePages(
 
   const spellTextInnerW = CONTENT_W - 5.6;
   const freshPageContentTop = MARGIN + 23 + 3 + 5.2 + 1.8; // banner + header + gap
-  const maxFreshCardH = SAFE_BOTTOM - freshPageContentTop;
+  const maxFreshCardH = safeBottom - freshPageContentTop;
   const spellBodySizes = [6.5, 6.1, 5.7, 5.3, 4.9, 4.5];
 
   const measureSpellCard = (
@@ -344,7 +345,7 @@ export function renderGrimoirePages(
   };
 
   for (const group of groups) {
-    if (y > SAFE_BOTTOM - 26) {
+    if (y > safeBottom - 26) {
       y = newGrimoirePage(`Grimório · ${group.label}`);
     }
     y = drawSectionHeader(
@@ -377,7 +378,7 @@ export function renderGrimoirePages(
         }
       }
 
-      if (y + layout.cardH > SAFE_BOTTOM && y > freshPageContentTop + 2) {
+      if (y + layout.cardH > safeBottom && y > freshPageContentTop + 2) {
         y = newGrimoirePage(`Grimório · ${group.label}`);
         y = drawSectionHeader(doc, p, MARGIN, y, CONTENT_W, `${group.label} (cont.)`);
         y += 1.8;
@@ -405,7 +406,7 @@ export function renderGrimoirePages(
         drawHeaderBar(cardTop, titleSuffix);
       };
 
-      if (y + layout.cardH <= SAFE_BOTTOM) {
+      if (y + layout.cardH <= safeBottom) {
         // Caso comum: magia cabe inteira na página atual
         startCard(y, layout.cardH);
 
@@ -473,7 +474,7 @@ export function renderGrimoirePages(
             y = drawSectionHeader(doc, p, MARGIN, y, CONTENT_W, `${group.label} (cont.)`);
             y += 1.8;
           }
-          const availH = SAFE_BOTTOM - y;
+          const availH = safeBottom - y;
           let usedH = layout.headerH + 2.6 + 2.0;
           let end = cursor;
           while (end < queue.length) {
@@ -571,7 +572,7 @@ export function renderSpellCardsPages(
 
   for (let i = 0; i < allSpells.length; i += perPage) {
     doc.addPage();
-    paintPageBackground(doc, palette);
+    paintPageBackground(doc, palette, 'plain');
 
     // Cabeçalho da folha de impressão (escala 100%)
     const pageIdx = Math.floor(i / perPage) + 1;
@@ -784,7 +785,7 @@ export function renderSpellCardsPages(
     // Folha de verso espelhada horizontalmente (impressão frente e verso pela borda longa)
     if (includeBacks) {
       doc.addPage();
-      paintPageBackground(doc, palette);
+      paintPageBackground(doc, palette, 'plain');
 
       const backHeaderY = isTarot ? 11.5 : 9.2;
       const backHdrStartX = isTarot ? MARGIN : startX;

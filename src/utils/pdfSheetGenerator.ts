@@ -7,8 +7,10 @@ import {
   MARGIN,
   PAGE_W,
   PdfExportOptions,
-  SAFE_BOTTOM,
+  applyPaintedPageFraming,
+  getPagePaintMode,
   getPalette,
+  getSafeBottom,
   paintPageBackground,
   pdfSafe,
 } from './pdf/palette';
@@ -38,6 +40,10 @@ import {
   renderInventoryAndLorePage,
 } from './pdf/templates/completa';
 import { renderTacticalPf2eSheet } from './pdf/templates/taticaPf2e';
+import {
+  hasIntegratedSheetLayout,
+  renderIntegratedIllustratedSheet,
+} from './pdf/templates/ilustrada';
 
 export {
   PDF_TEMPLATES,
@@ -54,16 +60,14 @@ export { buildGrimoireGroups, type GrimoireGroup } from './pdf/grimoirePages';
 import { getThemeSkin } from './themeSkins';
 import type { ThemePalette } from '../data/themes';
 
-const pdfBgCache = new Map<ThemePalette, string>();
+const pdfBgCache = new Map<string, string>();
 
-async function loadThemePdfBgDataUrl(accentTheme?: ThemePalette): Promise<string | undefined> {
-  if (!accentTheme) return undefined;
-  const cached = pdfBgCache.get(accentTheme);
+async function fetchAsDataUrl(url?: string): Promise<string | undefined> {
+  if (!url) return undefined;
+  const cached = pdfBgCache.get(url);
   if (cached) return cached;
-  const skin = getThemeSkin(accentTheme);
-  if (!skin?.pdfBgA4) return undefined;
   try {
-    const res = await fetch(skin.pdfBgA4);
+    const res = await fetch(url);
     if (!res.ok) return undefined;
     const blob = await res.blob();
     const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -72,11 +76,82 @@ async function loadThemePdfBgDataUrl(accentTheme?: ThemePalette): Promise<string
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(blob);
     });
-    pdfBgCache.set(accentTheme, dataUrl);
+    pdfBgCache.set(url, dataUrl);
     return dataUrl;
   } catch {
     return undefined;
   }
+}
+
+const pdfShieldCache = new Map<string, string>();
+
+async function fetchAsPngDataUrl(url?: string): Promise<string | undefined> {
+  if (!url) return undefined;
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return undefined;
+  const cached = pdfShieldCache.get(url);
+  if (cached) return cached;
+  try {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const img = new Image();
+      let settled = false;
+      const timer = window.setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error('AC shield load timeout'));
+        }
+      }, 2500);
+      img.onload = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        try {
+          const maxDim = 240;
+          const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || maxDim, img.naturalHeight || maxDim));
+          const cw = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
+          const ch = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas unavailable'));
+            return;
+          }
+          ctx.clearRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          resolve(canvas.toDataURL('image/png'));
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        reject(new Error('AC shield load failed'));
+      };
+      img.src = url;
+    });
+    pdfShieldCache.set(url, dataUrl);
+    return dataUrl;
+  } catch {
+    return undefined;
+  }
+}
+
+async function loadThemePdfBackgrounds(
+  accentTheme?: ThemePalette
+): Promise<{ sheet?: string; grimoire?: string; integrated?: string; acShield?: string }> {
+  if (!accentTheme) return {};
+  const skin = getThemeSkin(accentTheme);
+  if (!skin) return {};
+  const [sheet, grimoire, integrated, acShield] = await Promise.all([
+    fetchAsDataUrl(skin.pdfBgA4),
+    fetchAsDataUrl(skin.pdfGrimoireBgA4),
+    fetchAsDataUrl(skin.pdfSheetIntegrated),
+    fetchAsPngDataUrl(skin.acShield),
+  ]);
+  return { sheet, grimoire, integrated, acShield };
 }
 
 export function preloadPdfEngine(): void {
@@ -90,10 +165,10 @@ export async function generateCharacterPdf(
   options: PdfExportOptions,
   runtimeOptions?: { autoDownload?: boolean }
 ): Promise<{ filename: string; pageCount: number; blob: Blob }> {
-  const [{ jsPDF: JsPdfCtor }, , bgImageDataUrl] = await Promise.all([
+  const [{ jsPDF: JsPdfCtor }, , themeBgs] = await Promise.all([
     import('jspdf'),
     loadSpells(),
-    loadThemePdfBgDataUrl(options.accentTheme),
+    loadThemePdfBackgrounds(options.accentTheme),
   ]);
   const doc = new JsPdfCtor({
     orientation: 'portrait',
@@ -101,9 +176,37 @@ export async function generateCharacterPdf(
     format: 'a4',
     compress: true,
   });
-  const palette = getPalette(options.paperTheme, options.accentTheme, bgImageDataUrl);
+  const palette = getPalette(
+    options.paperTheme,
+    options.accentTheme,
+    themeBgs.sheet,
+    themeBgs.grimoire,
+    themeBgs.acShield
+  );
 
   switch (options.template) {
+    case 'ilustrada': {
+      const renderedIntegrated =
+        options.accentTheme &&
+        themeBgs.integrated &&
+        hasIntegratedSheetLayout(options.accentTheme) &&
+        renderIntegratedIllustratedSheet(
+          doc,
+          palette,
+          character,
+          computed,
+          options.accentTheme,
+          themeBgs.integrated
+        );
+      if (!renderedIntegrated) {
+        renderOfficial2024Sheet(doc, palette, character, computed);
+      }
+      if (options.includeGrimoire && computed.spellcasting.hasSpellcasting) {
+        renderGrimoirePages(doc, palette, character, computed, options.includeLineageSpellsInGrimoire, false);
+      }
+      break;
+    }
+
     case 'oficial-2024':
       renderOfficial2024Sheet(doc, palette, character, computed);
       if (options.includeGrimoire && computed.spellcasting.hasSpellcasting) {
@@ -120,7 +223,8 @@ export async function generateCharacterPdf(
         const leftW = 64;
         const rightX = MARGIN + leftW + 3;
         const rightW = CONTENT_W - leftW - 3;
-        drawAbilityWithGroupedSkillsColumn(doc, palette, computed, MARGIN, y, leftW, SAFE_BOTTOM - y - 12);
+        const safeBottom = getSafeBottom(palette, 'sheet');
+        drawAbilityWithGroupedSkillsColumn(doc, palette, computed, MARGIN, y, leftW, safeBottom - y - 12);
         let ry = y;
         ry = drawDeathSavesBox(doc, palette, character, rightX, ry, rightW);
         ry = drawWeaponsTable(doc, palette, computed, rightX, ry, rightW, 8);
@@ -129,7 +233,9 @@ export async function generateCharacterPdf(
           ry = drawSpellcastingHeaderBar(doc, palette, computed, rightX, ry, rightW);
           ry = drawSpellSlotsPanel(doc, palette, character, computed, rightX, ry, rightW);
         }
-        drawCompactFeaturesBox(doc, palette, character, computed, rightX, ry, rightW, SAFE_BOTTOM - ry);
+        drawCompactFeaturesBox(doc, palette, character, computed, rightX, ry, rightW, safeBottom - ry, {
+          hasFullDetailsPage: true,
+        });
       }
       // Página 2+: Vantagens, Características & Talentos
       renderFeaturesAndFeatsPages(doc, palette, character, computed);
@@ -190,32 +296,66 @@ export async function generateCharacterPdf(
     renderBlankNotesPage(doc, palette, character, computed);
   }
 
-  // Rodapé consistente com numeração Página X de Y
+  // Enquadra páginas pintadas dentro da margem segura antes de desenhar o rodapé
+  applyPaintedPageFraming(doc);
+
+  // Rodapé consistente com numeração Página X de Y (entre as ilustrações de canto nas páginas pintadas)
+  const usedIntegratedFirstPage = Boolean(
+    options.template === 'ilustrada' &&
+      options.accentTheme &&
+      themeBgs.integrated &&
+      hasIntegratedSheetLayout(options.accentTheme)
+  );
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i += 1) {
     doc.setPage(i);
-    if (palette.bgImageDataUrl) {
+    if (usedIntegratedFirstPage && i === 1) {
       doc.setFillColor(...palette.cardBg);
       doc.setDrawColor(...palette.border);
       doc.setLineWidth(0.2);
-      doc.roundedRect(MARGIN - 1, FOOTER_Y - 3.6, CONTENT_W + 2, 5.2, 1, 1, 'FD');
+      doc.roundedRect(68, 289.2, 74, 4.6, 1, 1, 'FD');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(5.2);
+      doc.setTextColor(...palette.muted);
+      doc.text(
+        pdfSafe(`Forja 2024 · ${character.name || 'Personagem'} · Pág. ${i}/${pageCount}`),
+        PAGE_W / 2,
+        292.4,
+        { align: 'center' }
+      );
+      continue;
+    }
+    const mode = getPagePaintMode(doc, i);
+    const wideCorner =
+      palette.decorStyle === 'elfico' ||
+      palette.decorStyle === 'pergaminho' ||
+      palette.decorStyle === 'horror';
+    const footInset =
+      mode === 'sheet' ? (wideCorner ? 46 : 36) : mode === 'grimoire' ? 26 : MARGIN;
+    const footW = PAGE_W - footInset * 2;
+    const footY = mode === 'sheet' ? 287.5 : mode === 'grimoire' ? 286.5 : FOOTER_Y;
+    if (mode !== 'plain') {
+      doc.setFillColor(...palette.cardBg);
+      doc.setDrawColor(...palette.border);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(footInset, footY - 3.6, footW, 5.1, 1, 1, 'FD');
     } else {
       doc.setDrawColor(...palette.border);
       doc.setLineWidth(0.2);
-      doc.line(MARGIN, FOOTER_Y - 2.5, PAGE_W - MARGIN, FOOTER_Y - 2.5);
+      doc.line(MARGIN, footY - 2.5, PAGE_W - MARGIN, footY - 2.5);
     }
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6);
+    doc.setFontSize(mode === 'sheet' ? 5.6 : 6);
     doc.setTextColor(...palette.muted);
     doc.text(
       pdfSafe(`Forja 2024 · ${character.name || 'Personagem'} (Nível ${character.level})`),
-      MARGIN + (palette.bgImageDataUrl ? 1 : 0),
-      FOOTER_Y
+      footInset + (mode !== 'plain' ? 2 : 0),
+      footY
     );
     doc.text(
       pdfSafe(`Página ${i} de ${pageCount}`),
-      PAGE_W - MARGIN - (palette.bgImageDataUrl ? 1 : 0),
-      FOOTER_Y,
+      footInset + footW - (mode !== 'plain' ? 2 : 0),
+      footY,
       { align: 'right' }
     );
   }

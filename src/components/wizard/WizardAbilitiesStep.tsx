@@ -136,11 +136,11 @@ export function WizardAbilitiesStep({
           return (
             <div
               key={k}
-              className={`p-4 rounded-xl border flex flex-col justify-between gap-3 tabular-nums ${
+              className={`theme-card-framed ${
                 isPrimary
-                  ? 'border-[#7F1D1D]/50 dark:border-[#DC4C46]/60 bg-[#FAF5F5]/60 dark:bg-[#221719]'
+                  ? 'theme-card-active border-[#7F1D1D]/50 dark:border-[#DC4C46]/60 bg-[#FAF5F5]/60 dark:bg-[#221719]'
                   : 'border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D]'
-              }`}
+              } p-4 rounded-xl border flex flex-col justify-between gap-3 tabular-nums`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

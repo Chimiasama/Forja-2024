@@ -119,7 +119,14 @@ export function PdfExportModal({
       template === 'grimorio-bolso' ||
       (includeGrimoire && computed.spellcasting.hasSpellcasting);
 
-    if (template === 'oficial-2024') {
+    if (template === 'ilustrada') {
+      const hasCustom = accentTheme === 'elfico' || accentTheme === 'gelo';
+      pages.push(
+        hasCustom
+          ? `Pág. 1 — Ficha ilustrada integrada (${THEME_PALETTE_MAP[accentTheme].label}): dados dentro dos quadros pintados, escudo de CA e perícias`
+          : 'Pág. 1–2 — Tema ainda sem folha integrada própria: usa a edição Oficial D&D 2024 emoldurada na arte do tema'
+      );
+    } else if (template === 'oficial-2024') {
       pages.push('Pág. 1 — Atributos e perícias agrupadas, combate, armas/maestrias, treinamento e recursos');
       pages.push('Pág. 2 — Espaços de magia, lista compacta, sintonização, moedas, equipamento e notas');
     } else if (template === 'completa-grimorio') {

@@ -35,29 +35,67 @@ import {
 } from './data/themes';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
 import { ThemePaletteContext } from './utils/themeSkins';
+import { loadSpells } from './data/spellsLoader';
 import { exitAppNative, useBackFallback, useBackHandler } from './hooks/useBackButton';
 
 const COMPENDIUM_SOURCES_KEY = 'forja2024_compendium_sources';
 const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
 
+// Loaders reaproveitados por React.lazy, pré-carregamento ocioso e prefetch ao passar o mouse/tocar
+const loadPlannerWorkspace = () => import('./components/PlannerWorkspace');
+const loadNewCharacterWizard = () => import('./components/NewCharacterWizard');
+const loadCompendiumBrowsers = () => import('./components/CompendiumBrowsers');
+const loadRulesGlossaryBrowser = () => import('./components/RulesGlossaryBrowser');
+const loadCompendiumLibrary = () => import('./components/CompendiumLibrary');
+
 const PlannerWorkspace = lazy(() =>
-  import('./components/PlannerWorkspace').then((m) => ({ default: m.PlannerWorkspace }))
+  loadPlannerWorkspace().then((m) => ({ default: m.PlannerWorkspace }))
 );
 const NewCharacterWizard = lazy(() =>
-  import('./components/NewCharacterWizard').then((m) => ({ default: m.NewCharacterWizard }))
+  loadNewCharacterWizard().then((m) => ({ default: m.NewCharacterWizard }))
 );
 const SpellsBrowser = lazy(() =>
-  import('./components/CompendiumBrowsers').then((m) => ({ default: m.SpellsBrowser }))
+  loadCompendiumBrowsers().then((m) => ({ default: m.SpellsBrowser }))
 );
 const FeatsBrowser = lazy(() =>
-  import('./components/CompendiumBrowsers').then((m) => ({ default: m.FeatsBrowser }))
+  loadCompendiumBrowsers().then((m) => ({ default: m.FeatsBrowser }))
 );
 const RulesGlossaryBrowser = lazy(() =>
-  import('./components/RulesGlossaryBrowser').then((m) => ({ default: m.RulesGlossaryBrowser }))
+  loadRulesGlossaryBrowser().then((m) => ({ default: m.RulesGlossaryBrowser }))
 );
 const CompendiumLibrary = lazy(() =>
-  import('./components/CompendiumLibrary').then((m) => ({ default: m.CompendiumLibrary }))
+  loadCompendiumLibrary().then((m) => ({ default: m.CompendiumLibrary }))
 );
+
+function prefetchView(viewId: ViewId) {
+  switch (viewId) {
+    case 'planner':
+      void loadPlannerWorkspace().catch(() => {});
+      void loadSpells().catch(() => {});
+      break;
+    case 'wizard':
+      void loadNewCharacterWizard().catch(() => {});
+      break;
+    case 'compendium':
+    case 'species':
+    case 'backgrounds':
+    case 'creatures':
+      void loadCompendiumLibrary().catch(() => {});
+      break;
+    case 'spells':
+      void loadCompendiumBrowsers().catch(() => {});
+      void loadSpells().catch(() => {});
+      break;
+    case 'feats':
+      void loadCompendiumBrowsers().catch(() => {});
+      break;
+    case 'rules':
+      void loadRulesGlossaryBrowser().catch(() => {});
+      break;
+    default:
+      break;
+  }
+}
 
 type ViewId =
   | 'roster'
@@ -95,6 +133,14 @@ const NAV_ITEMS: { id: ViewId; label: string }[] = [
 ];
 
 function ViewFallback() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setVisible(true), 180);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!visible) {
+    return <div className="min-h-[12rem]" aria-hidden="true" />;
+  }
   return (
     <div className="bg-white/90 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-10 text-center text-sm text-[#57534E] dark:text-[#94A3B8]">
       Carregando módulo...
@@ -211,6 +257,56 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // Pré-carrega os módulos das demais abas e o catálogo de magias em segundo plano
+  // assim que o app fica interativo, eliminando a espera na primeira troca de aba.
+  useEffect(() => {
+    if (!storageReady) return;
+    let cancelled = false;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const schedule = (fn: () => void, delayMs: number): (() => void) => {
+      let idleId: number | undefined;
+      const timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        if (win.requestIdleCallback) {
+          idleId = win.requestIdleCallback(() => {
+            if (!cancelled) fn();
+          }, { timeout: 1200 });
+        } else {
+          fn();
+        }
+      }, delayMs);
+      return () => {
+        window.clearTimeout(timerId);
+        if (idleId !== undefined && win.cancelIdleCallback) {
+          win.cancelIdleCallback(idleId);
+        }
+      };
+    };
+
+    const cancelWave1 = schedule(() => {
+      void loadPlannerWorkspace().catch(() => {});
+      void loadNewCharacterWizard().catch(() => {});
+    }, 180);
+    const cancelWave2 = schedule(() => {
+      void loadCompendiumLibrary().catch(() => {});
+      void loadCompendiumBrowsers().catch(() => {});
+      void loadRulesGlossaryBrowser().catch(() => {});
+    }, 650);
+    const cancelWave3 = schedule(() => {
+      void loadSpells().catch(() => {});
+    }, 1150);
+
+    return () => {
+      cancelled = true;
+      cancelWave1();
+      cancelWave2();
+      cancelWave3();
+    };
+  }, [storageReady]);
 
   useEffect(() => {
     if (!deletedToast) return;
@@ -448,7 +544,7 @@ export default function App() {
       {/* Conteúdo principal */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 w-full max-w-full">
         {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
-        <header className="sticky top-0 z-30 forja-app-header backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
+        <header className="sticky top-0 z-50 forja-app-header backdrop-blur-sm border-b border-[#E2DED5] dark:border-[#232A37] pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] no-print">
           <div className="w-full px-4 lg:px-6 h-13 sm:h-14 flex items-center justify-between gap-4">
             <button
               type="button"
@@ -480,6 +576,9 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setView(targetView)}
+                    onPointerEnter={() => prefetchView(targetView)}
+                    onFocus={() => prefetchView(targetView)}
+                    onTouchStart={() => prefetchView(targetView)}
                     className={`py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer border-b-2 ${
                       active
                         ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46]'
@@ -498,9 +597,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setGlobalSearchOpen(true)}
+                onPointerEnter={() => void loadSpells().catch(() => {})}
+                onFocus={() => void loadSpells().catch(() => {})}
+                onTouchStart={() => void loadSpells().catch(() => {})}
                 title="Busca global (Ctrl+K)"
                 aria-label="Busca global"
-                className="p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+                className="theme-icon-btn p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4" />
               </button>
@@ -511,7 +613,7 @@ export default function App() {
                   title="Tema visual D&D"
                   aria-label="Escolher tema visual"
                   aria-expanded={paletteMenuOpen}
-                  className="p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+                  className="theme-icon-btn p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
                 >
                   <Palette className="w-4 h-4" />
                 </button>
@@ -700,6 +802,9 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setView(targetView)}
+                  onPointerEnter={() => prefetchView(targetView)}
+                  onFocus={() => prefetchView(targetView)}
+                  onTouchStart={() => prefetchView(targetView)}
                   className={`whitespace-nowrap shrink-0 py-0.5 border-b-2 cursor-pointer transition-colors ${
                     active
                       ? 'text-[#7F1D1D] dark:text-[#F87171] border-[#7F1D1D] dark:border-[#DC4C46] font-semibold'
@@ -823,6 +928,7 @@ export default function App() {
                   onExportCharacterJson={handleExportSingleJson}
                   onExportFullBackup={handleExportFullBackup}
                   onImportBackup={handleImportCharacters}
+                  onPrefetchView={(v) => prefetchView(v)}
                 />
               )}
 

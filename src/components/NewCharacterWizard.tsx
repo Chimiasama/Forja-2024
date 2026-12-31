@@ -732,7 +732,7 @@ export function NewCharacterWizard({
   return (
     <div className="space-y-5 w-full">
       {/* Header + Stepper */}
-      <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden">
+      <section className="theme-card-framed-flush bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
@@ -924,7 +924,7 @@ export function NewCharacterWizard({
       )}
 
       {/* Step Content */}
-      <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6 space-y-6">
+      <section className="theme-card-framed-sheet bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 sm:p-6 space-y-6">
         {/* PASSO 1: ATRIBUTOS */}
         {step.id === 'atributos' && (
           <WizardAbilitiesStep

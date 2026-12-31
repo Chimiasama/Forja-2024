@@ -2242,7 +2242,7 @@ export function PlannerWorkspace({
         <aside
           className={`${
             mobileShowPlanner ? 'flex' : 'hidden lg:flex'
-          } lg:col-span-5 no-print bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden flex-col lg:max-h-[calc(100vh-12rem)]`}
+          } lg:col-span-5 theme-card-framed-flush no-print bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden flex-col lg:max-h-[calc(100vh-12rem)]`}
         >
           <div className="px-4 py-3 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-between gap-2 shrink-0">
             <div>
@@ -2912,12 +2912,12 @@ export function PlannerWorkspace({
         <section
           className={`${
             mobileShowPlanner ? 'hidden lg:flex' : 'flex'
-          } lg:col-span-7 theme-sheet-card relative bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden flex-col ${
-            themeSkin ? 'pb-16 sm:pb-24' : ''
+          } lg:col-span-7 theme-sheet-card ${themeSkin?.cardFrame ? 'theme-card-framed-sheet' : ''} relative bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-visible flex-col ${
+            themeSkin ? 'pb-20 sm:pb-24' : ''
           }`}
         >
           {/* Barra de Abas (desktop; no mobile/tablet a navegação fica apenas na barra inferior fixa) */}
-          <div className="hidden lg:flex border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] px-3 items-center gap-1 overflow-x-auto slim-scroll no-print">
+          <div className="hidden lg:flex rounded-t-[10px] border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] px-3 items-center gap-1 overflow-x-auto slim-scroll no-print">
             {SHEET_TABS.map((t) => {
               const active = tab === t.id;
               return (
@@ -3188,7 +3188,8 @@ export function PlannerWorkspace({
               src={themeSkin.cornerBl}
               alt=""
               aria-hidden="true"
-              className="no-print pointer-events-none select-none absolute bottom-0 left-1 w-28 sm:w-36 z-10 drop-shadow-sm"
+              referrerPolicy="no-referrer"
+              className="no-print pointer-events-none select-none absolute -bottom-2 -left-2 sm:-bottom-3 sm:-left-3 w-24 sm:w-32 lg:w-36 z-10 drop-shadow-sm"
             />
           )}
           {themeSkin?.cornerBr && (
@@ -3196,7 +3197,8 @@ export function PlannerWorkspace({
               src={themeSkin.cornerBr}
               alt=""
               aria-hidden="true"
-              className="no-print pointer-events-none select-none absolute bottom-0 right-1 w-28 sm:w-36 z-10 drop-shadow-sm"
+              referrerPolicy="no-referrer"
+              className="no-print pointer-events-none select-none absolute -bottom-2 -right-2 sm:-bottom-3 sm:-right-3 w-24 sm:w-32 lg:w-36 z-10 drop-shadow-sm"
             />
           )}
         </section>
@@ -3685,7 +3687,7 @@ export function PlannerWorkspace({
       {/* Barra inferior fixa para celular e tablet (acesso rápido com o polegar) */}
       <nav
         aria-label="Navegação rápida da ficha"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 no-print bg-[#F4F3EF]/95 dark:bg-[#0F1115]/95 backdrop-blur-sm border-t border-[#E2DED5] dark:border-[#232A37] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 no-print bg-[#F4F3EF]/98 dark:bg-[#0F1115]/98 backdrop-blur-sm border-t border-[#E2DED5] dark:border-[#232A37] px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-7 gap-0.5 max-w-xl mx-auto">
           {[

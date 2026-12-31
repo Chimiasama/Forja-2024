@@ -691,7 +691,7 @@ export function CompendiumLibrary({
       {tab === 'classes' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
           {/* Seletor compacto de classe no celular */}
-          <div className="lg:hidden bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 flex items-center gap-3">
+          <div className="lg:hidden theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-3 flex items-center gap-3">
             <label
               htmlFor="mobile-class-select"
               className="text-xs font-medium text-[#57534E] dark:text-[#94A3B8] whitespace-nowrap shrink-0"
@@ -712,7 +712,7 @@ export function CompendiumLibrary({
             </select>
           </div>
 
-          <aside className="hidden lg:block lg:col-span-3 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
+          <aside className="hidden lg:block lg:col-span-3 theme-card-framed-flush bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden lg:sticky lg:top-20">
             <div className="px-3.5 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] text-[11px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] bg-[#FAF9F6] dark:bg-[#12161D]">
               Selecione uma classe
             </div>
@@ -741,7 +741,7 @@ export function CompendiumLibrary({
             </div>
           </aside>
 
-          <section className="lg:col-span-9 min-w-0 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
+          <section className="lg:col-span-9 theme-card-framed-sheet min-w-0 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-6">
             {activeClass && <ClassFullDetail cls={activeClass} enabledSources={enabledSources} />}
           </section>
         </div>
@@ -768,7 +768,7 @@ export function CompendiumLibrary({
               return (
               <article
                 key={sp.id}
-                className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 space-y-3"
+                className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 space-y-3"
               >
                 <div className="flex items-start gap-4 border-b border-[#EFEDE7] dark:border-[#232A37] pb-3">
                   {portrait && (
@@ -877,7 +877,7 @@ export function CompendiumLibrary({
               return (
                 <article
                   key={bg.id}
-                  className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden text-xs flex flex-col"
+                  className="theme-card-framed-flush bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden text-xs flex flex-col"
                 >
                   {art && (
                     <button
