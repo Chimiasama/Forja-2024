@@ -96,6 +96,8 @@ export interface Palette {
   accentText: [number, number, number];
   /** Fundo A4 pintado (JPEG data URL) renderizado atrás de todos os cards e textos. */
   bgImageDataUrl?: string;
+  /** Estilo ornamental vetorial nas bordas dos cards e cabeçalhos. */
+  decorStyle?: 'elfico';
 }
 
 export function getPalette(
@@ -106,6 +108,7 @@ export function getPalette(
   const accentMeta =
     accentTheme && isValidThemePalette(accentTheme) ? THEME_PALETTE_MAP[accentTheme] : undefined;
   const skin = accentTheme ? getThemeSkin(accentTheme) : undefined;
+  const decorStyle = accentTheme === 'elfico' ? 'elfico' : undefined;
   const accent: [number, number, number] = accentMeta ? accentMeta.pdfAccent : [127, 29, 29];
   const accentSoftClassic: [number, number, number] = accentMeta
     ? accentMeta.pdfAccentSoft
@@ -126,6 +129,7 @@ export function getPalette(
       accentSoft: accentSoftParchment,
       accentText: accent,
       bgImageDataUrl,
+      decorStyle,
     };
   }
   return {
@@ -139,6 +143,7 @@ export function getPalette(
     accentSoft: accentSoftClassic,
     accentText: accent,
     bgImageDataUrl,
+    decorStyle,
   };
 }
 
@@ -270,6 +275,20 @@ export function fitWrappedText(
   return { fontSize: minSize, lines: clipped, lineH, truncated: lines.length > maxLines };
 }
 
+function drawBotanicalLeaf(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+  fill: [number, number, number]
+) {
+  doc.setFillColor(...fill);
+  doc.setDrawColor(62, 92, 52);
+  doc.setLineWidth(0.12);
+  doc.ellipse(cx + dx * 0.55, cy + dy * 0.55, Math.abs(dx) * 0.65 + 0.35, Math.abs(dy) * 0.65 + 0.25, 'FD');
+}
+
 export function drawSectionHeader(
   doc: jsPDF,
   p: Palette,
@@ -279,8 +298,23 @@ export function drawSectionHeader(
   title: string,
   rightText?: string
 ): number {
-  doc.setFillColor(...p.accent);
-  doc.rect(x, y, w, 5.2, 'F');
+  if (p.decorStyle === 'elfico') {
+    doc.setFillColor(...p.accent);
+    doc.roundedRect(x, y, w, 5.2, 1.0, 1.0, 'F');
+    // Galho fino dourado/musgo na base do cabeçalho
+    doc.setDrawColor(168, 192, 134);
+    doc.setLineWidth(0.28);
+    doc.line(x + 1.2, y + 5.2, x + w - 1.2, y + 5.2);
+    // Pequenas folhas decorativas nas extremidades (fora do texto)
+    drawBotanicalLeaf(doc, x + 0.2, y + 0.4, -0.7, -0.4, [110, 152, 86]);
+    drawBotanicalLeaf(doc, x + w - 0.2, y + 0.4, 0.7, -0.4, [110, 152, 86]);
+    doc.setFillColor(218, 184, 98);
+    doc.circle(x + 0.8, y + 5.1, 0.42, 'F');
+    doc.circle(x + w - 0.8, y + 5.1, 0.42, 'F');
+  } else {
+    doc.setFillColor(...p.accent);
+    doc.rect(x, y, w, 5.2, 'F');
+  }
   doc.setTextColor(255, 255, 255);
   const innerW = w - 4.4;
   let titleMaxW = innerW;
@@ -307,8 +341,56 @@ export function drawCard(
 ) {
   doc.setFillColor(...(fill ?? p.cardBg));
   doc.setDrawColor(...p.border);
-  doc.setLineWidth(0.25);
+  doc.setLineWidth(p.decorStyle === 'elfico' ? 0.42 : 0.25);
   doc.roundedRect(x, y, w, h, 1.2, 1.2, 'FD');
+
+  if (p.decorStyle === 'elfico' && w >= 18 && h >= 10) {
+    // Moldura dupla sutil em tom casca-de-árvore
+    doc.setDrawColor(118, 92, 62);
+    doc.setLineWidth(0.18);
+    doc.roundedRect(x + 0.55, y + 0.55, w - 1.1, h - 1.1, 0.9, 0.9, 'S');
+
+    // Vinhas e folhinhas nos cantos externos (nunca cobrem o miolo do texto)
+    const leafDark: [number, number, number] = [88, 128, 68];
+    const leafSoft: [number, number, number] = [132, 168, 102];
+    const twig: [number, number, number] = [104, 80, 52];
+
+    doc.setDrawColor(...twig);
+    doc.setLineWidth(0.28);
+    // Canto superior esquerdo
+    doc.line(x - 0.3, y + 3.6, x + 0.2, y + 0.2);
+    doc.line(x + 0.2, y + 0.2, x + 4.2, y - 0.25);
+    drawBotanicalLeaf(doc, x + 0.4, y + 0.2, -0.5, -0.4, leafDark);
+    drawBotanicalLeaf(doc, x + 2.6, y - 0.1, 0.4, -0.35, leafSoft);
+
+    // Canto superior direito
+    doc.setDrawColor(...twig);
+    doc.line(x + w + 0.3, y + 3.6, x + w - 0.2, y + 0.2);
+    doc.line(x + w - 0.2, y + 0.2, x + w - 4.2, y - 0.25);
+    drawBotanicalLeaf(doc, x + w - 0.4, y + 0.2, 0.5, -0.4, leafDark);
+    drawBotanicalLeaf(doc, x + w - 2.6, y - 0.1, -0.4, -0.35, leafSoft);
+
+    // Canto inferior esquerdo
+    doc.setDrawColor(...twig);
+    doc.line(x - 0.3, y + h - 3.6, x + 0.2, y + h - 0.2);
+    doc.line(x + 0.2, y + h - 0.2, x + 4.2, y + h + 0.25);
+    drawBotanicalLeaf(doc, x + 0.4, y + h - 0.2, -0.5, 0.4, leafDark);
+    drawBotanicalLeaf(doc, x + 2.6, y + h + 0.1, 0.4, 0.35, leafSoft);
+
+    // Canto inferior direito
+    doc.setDrawColor(...twig);
+    doc.line(x + w + 0.3, y + h - 3.6, x + w - 0.2, y + h - 0.2);
+    doc.line(x + w - 0.2, y + h - 0.2, x + w - 4.2, y + h + 0.25);
+    drawBotanicalLeaf(doc, x + w - 0.4, y + h - 0.2, 0.5, 0.4, leafDark);
+    drawBotanicalLeaf(doc, x + w - 2.6, y + h + 0.1, -0.4, 0.35, leafSoft);
+
+    // Brotos/frutinhas douradas nos cantos
+    doc.setFillColor(214, 178, 92);
+    doc.circle(x + 0.1, y + 0.1, 0.38, 'F');
+    doc.circle(x + w - 0.1, y + 0.1, 0.38, 'F');
+    doc.circle(x + 0.1, y + h - 0.1, 0.38, 'F');
+    doc.circle(x + w - 0.1, y + h - 0.1, 0.38, 'F');
+  }
 }
 
 export function drawProfCircle(

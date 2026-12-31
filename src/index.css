@@ -150,6 +150,43 @@ html[data-palette='forja'] {
     background: radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), transparent 58%);
     pointer-events: none;
   }
+
+  /* Expansão global da skin Floresta Élfica para Início, Wizard, Compêndio, Magias, Talentos e Regras */
+  html[data-palette='elfico'] main :is(.bg-white, .bg-white\/95, .bg-white\/90).border {
+    background-color: rgba(252, 249, 240, 0.94) !important;
+    border-color: #96A77A !important;
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.65) inset,
+      0 6px 18px -12px rgba(20, 83, 45, 0.28);
+  }
+  html.dark[data-palette='elfico'] main :is(.dark\:bg-\[\#161A22\], .dark\:bg-\[\#161A22\]\/92, .dark\:bg-\[\#161A22\]\/90).border {
+    background-color: rgba(18, 31, 23, 0.92) !important;
+    border-color: #3E6647 !important;
+    box-shadow:
+      0 1px 0 rgba(134, 239, 172, 0.08) inset,
+      0 8px 20px -12px rgba(0, 0, 0, 0.55);
+  }
+  html[data-palette='elfico'] main header.border-b {
+    border-color: #B4C29A !important;
+  }
+  html.dark[data-palette='elfico'] main header.border-b {
+    border-color: #2E4C36 !important;
+  }
+  html[data-palette='elfico'] main .bg-\[\#FAF9F6\],
+  html[data-palette='elfico'] main .bg-\[\#EFEDE7\] {
+    background-color: rgba(242, 244, 233, 0.92) !important;
+  }
+  html.dark[data-palette='elfico'] main .dark\:bg-\[\#12161D\],
+  html.dark[data-palette='elfico'] main .dark\:bg-\[\#11151C\] {
+    background-color: rgba(13, 23, 17, 0.92) !important;
+  }
+  html[data-palette='elfico'] .forja-app-header {
+    border-bottom-color: #9FB084 !important;
+    box-shadow: 0 4px 16px -10px rgba(20, 83, 45, 0.3);
+  }
+  html.dark[data-palette='elfico'] .forja-app-header {
+    border-bottom-color: #33553C !important;
+  }
 }
 
 @layer base {

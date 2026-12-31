@@ -444,7 +444,7 @@ export default function App() {
     <ThemePaletteContext.Provider value={effectivePalette}>
     <div className="min-h-dvh w-full max-w-full overflow-x-clip relative forja-app-canvas bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
       {/* Decoração vetorial integrada do tema ativo (sem interação e oculta na impressão) */}
-      <ThemeBackdrop palette={effectivePalette} />
+      <ThemeBackdrop palette={effectivePalette} showCorners={view !== 'planner'} />
       {/* Conteúdo principal */}
       <div className="relative z-10 flex-1 flex flex-col min-w-0 w-full max-w-full">
         {/* Top Bar limpo (estende o fundo por baixo do relógio/notch em modo fullscreen) */}
