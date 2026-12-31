@@ -353,20 +353,8 @@ export function SheetHeaderRibbon({
           </span>
         </div>
 
-        {/* Ações Rápidas (linha limpa e compacta) */}
-        <div className="flex flex-wrap items-center gap-1.5 no-print">
-          {onOpenEditWizard && (
-            <button
-              type="button"
-              onClick={onOpenEditWizard}
-              title="Reabrir assistente de personagem"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
-              Editar
-            </button>
-          )}
-
+        {/* Ações de mesa (compacto: apenas Descanso e Dados; Exportar/Backup/Editar ficam no topo) */}
+        <div className="flex items-center gap-1.5 no-print">
           {/* Menu de Descanso Unificado */}
           <div ref={restMenuRef} className="relative">
             <button
@@ -408,16 +396,6 @@ export function SheetHeaderRibbon({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setQuickRulesOpen(true)}
-            title="Consulta rápida de regras e glossário"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
-            Regras
-          </button>
-
           <DiceTray
             logs={rollLogs}
             onAddRoll={onRoll}
@@ -425,60 +403,6 @@ export function SheetHeaderRibbon({
             open={diceTrayOpen}
             onOpenChange={onDiceTrayOpenChange}
           />
-
-          <button
-            type="button"
-            onClick={onOpenPdfModal}
-            aria-label="Exportar ficha em PDF"
-            title="Exportar ficha em PDF (múltiplos modelos e Grimório)"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap shadow-sm"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            PDF
-          </button>
-
-          <div ref={optionsMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setOptionsMenuOpen((o) => !o)}
-              aria-label="Mais opções de ferramentas"
-              aria-expanded={optionsMenuOpen}
-              title="Mais opções (JSON, desfazer subida)"
-              className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
-            {optionsMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs space-y-0.5">
-                {onExportJson && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onExportJson();
-                      setOptionsMenuOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#F1F5F9] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                  >
-                    <FileJson className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
-                    Exportar JSON (Backup)
-                  </button>
-                )}
-                {(character.levelUpHistory?.length ?? 0) > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUndoLevelUp();
-                      setOptionsMenuOpen(false);
-                    }}
-                    className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-                  >
-                    <Undo2 className="w-3.5 h-3.5" />
-                    Desfazer subida (Nv. {character.levelUpHistory![0].fromLevel})
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
         </div>
       </div>
 

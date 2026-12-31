@@ -1,13 +1,27 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { Moon, Palette, Search, Sun } from 'lucide-react';
+import {
+  Database,
+  Download,
+  FileDown,
+  FileJson,
+  FileUp,
+  Moon,
+  Palette,
+  Search,
+  SlidersHorizontal,
+  Sun,
+  Undo2,
+} from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
 import { createEmptyDraftCharacter, createSeedCharacters } from './rules/calculator';
 import {
   AppBackupSettings,
+  CURRENT_SCHEMA_VERSION,
   buildCharacterBackup,
   buildRosterBackup,
   downloadJsonBackup,
   slugifyFilename,
+  validateAndParseBackup,
 } from './utils/storage';
 import {
   AccessibilitySettings,
@@ -204,6 +218,12 @@ export default function App() {
   });
   const [paletteMenuOpen, setPaletteMenuOpen] = useState(false);
   const paletteMenuRef = useRef<HTMLDivElement>(null);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+  const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const [pdfRequestId, setPdfRequestId] = useState(0);
+  const [undoLevelUpRequestId, setUndoLevelUpRequestId] = useState(0);
   const [a11y, setA11y] = useState<AccessibilitySettings>(() => {
     const initial = loadAccessibilitySettings();
     applyAccessibilitySettings(initial);
@@ -227,6 +247,7 @@ export default function App() {
 
   // Botão Voltar do celular: fecha menus/painéis, volta para Início ou pede confirmação antes de sair
   useBackHandler(paletteMenuOpen, () => setPaletteMenuOpen(false));
+  useBackHandler(exportMenuOpen, () => setExportMenuOpen(false));
   useBackHandler(diceTrayOpen, () => setDiceTrayOpen(false));
   useBackHandler(exitConfirmOpen, () => setExitConfirmOpen(false));
   useBackFallback(() => {
@@ -377,15 +398,18 @@ export default function App() {
   }, [palette]);
 
   useEffect(() => {
-    if (!paletteMenuOpen) return;
+    if (!paletteMenuOpen && !exportMenuOpen) return;
     const onPointerDown = (e: PointerEvent) => {
       if (paletteMenuRef.current && !paletteMenuRef.current.contains(e.target as Node)) {
         setPaletteMenuOpen(false);
       }
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportMenuOpen(false);
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [paletteMenuOpen]);
+  }, [paletteMenuOpen, exportMenuOpen]);
 
   useEffect(() => {
     if (!storageReady) return;
@@ -531,6 +555,61 @@ export default function App() {
     void downloadJsonBackup(payload, `forja2024-backup-${dateTag}.json`);
   };
 
+  const formatBackupDate = (iso?: string | null): string => {
+    if (!iso) return 'Nenhum backup ainda';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return 'Data indisponível';
+    return date.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const handleBackupFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportFeedback(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const raw = JSON.parse(String(reader.result));
+        const validation = validateAndParseBackup(raw);
+        if (!validation.ok) {
+          setImportFeedback({ kind: 'err', text: validation.error });
+          return;
+        }
+        const parsed = validation.result;
+        handleImportCharacters(parsed.characters, parsed.kind, parsed.settings);
+        const dateSuffix = parsed.exportedAt
+          ? ` · exportado em ${formatBackupDate(parsed.exportedAt)}`
+          : '';
+        setImportFeedback({
+          kind: 'ok',
+          text:
+            parsed.kind === 'roster'
+              ? `Backup importado (${parsed.characters.length} ${parsed.characters.length === 1 ? 'ficha' : 'fichas'}, v${parsed.schemaVersion}${dateSuffix}).`
+              : `Ficha importada com sucesso (v${parsed.schemaVersion}${dateSuffix}).`,
+        });
+      } catch {
+        setImportFeedback({
+          kind: 'err',
+          text: 'Não foi possível ler o arquivo JSON. Verifique se não está corrompido.',
+        });
+      }
+    };
+    reader.onerror = () => {
+      setImportFeedback({
+        kind: 'err',
+        text: 'Falha ao abrir o arquivo selecionado no dispositivo.',
+      });
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   const handleAddRoll = (entry: RollLogEntry) => {
     setRollLogs((prev) => [entry, ...prev].slice(0, 10));
     setRollToast(entry);
@@ -606,10 +685,140 @@ export default function App() {
               >
                 <Search className="w-4 h-4" />
               </button>
+              <div ref={exportMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPaletteMenuOpen(false);
+                    setExportMenuOpen((o) => !o);
+                  }}
+                  title="Exportar ficha, PDF e backup"
+                  aria-label="Exportar e backup"
+                  aria-expanded={exportMenuOpen}
+                  className="theme-icon-btn p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+                {exportMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-72 max-h-[75vh] overflow-y-auto slim-scroll bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-2xl p-2 z-50 space-y-2 text-xs">
+                    {view === 'planner' && activeCharacter && (
+                      <div className="space-y-1">
+                        <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                          Ficha atual ({activeCharacter.name || 'Sem nome'})
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPdfRequestId((n) => n + 1);
+                            setExportMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left bg-[#7F1D1D] dark:bg-[#B8322E] text-white font-semibold hover:opacity-95 cursor-pointer"
+                        >
+                          <FileDown className="w-4 h-4 shrink-0" />
+                          <span>Exportar PDF / Grimório</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleExportSingleJson(activeCharacter.id);
+                            setExportMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                        >
+                          <FileJson className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                          <span>Exportar esta ficha (JSON)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setView('wizard');
+                            setExportMenuOpen(false);
+                          }}
+                          className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                        >
+                          <SlidersHorizontal className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                          <span>Editar no assistente</span>
+                        </button>
+                        {(activeCharacter.levelUpHistory?.length ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUndoLevelUpRequestId((n) => n + 1);
+                              setExportMenuOpen(false);
+                            }}
+                            className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-[#B45309] dark:text-[#FBBF24] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                          >
+                            <Undo2 className="w-4 h-4 shrink-0" />
+                            <span>
+                              Desfazer subida (Nv. {activeCharacter.levelUpHistory![0].fromLevel})
+                            </span>
+                          </button>
+                        )}
+                        <div className="border-t border-[#E5E2DA] dark:border-[#262D3B] my-1" />
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <div className="px-2 pt-0.5 text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                        Backup geral (elenco)
+                      </div>
+                      <button
+                        type="button"
+                        disabled={characters.length === 0}
+                        onClick={() => {
+                          handleExportFullBackup();
+                          setExportMenuOpen(false);
+                        }}
+                        className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] disabled:opacity-40 cursor-pointer"
+                      >
+                        <Database className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                        <span>Backup completo (JSON)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => backupFileInputRef.current?.click()}
+                        className="w-full px-2.5 py-2 rounded-lg flex items-center gap-2.5 text-left text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                      >
+                        <FileUp className="w-4 h-4 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                        <span>Importar JSON (ficha / backup)</span>
+                      </button>
+                      <input
+                        ref={backupFileInputRef}
+                        type="file"
+                        accept="application/json,.json"
+                        className="hidden"
+                        onChange={handleBackupFileChange}
+                      />
+                    </div>
+
+                    <div className="px-2 pt-1.5 pb-0.5 border-t border-[#E5E2DA] dark:border-[#262D3B] text-[10px] text-[#78716C] dark:text-[#94A3B8] space-y-0.5 tabular-nums">
+                      <p>
+                        Armazenamento: {storageEngine === 'indexeddb' ? 'IndexedDB' : 'localStorage'} · v{CURRENT_SCHEMA_VERSION}
+                      </p>
+                      <p>Último backup: {formatBackupDate(lastBackupAt)}</p>
+                    </div>
+
+                    {importFeedback && (
+                      <p
+                        className={`px-2 py-1.5 rounded-lg text-[11px] ${
+                          importFeedback.kind === 'ok'
+                            ? 'bg-emerald-500/10 text-[#15803D] dark:text-[#4ADE80]'
+                            : 'bg-red-500/10 text-[#7F1D1D] dark:text-[#FCA5A5]'
+                        }`}
+                      >
+                        {importFeedback.text}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
               <div ref={paletteMenuRef} className="relative">
                 <button
                   type="button"
-                  onClick={() => setPaletteMenuOpen((o) => !o)}
+                  onClick={() => {
+                    setExportMenuOpen(false);
+                    setPaletteMenuOpen((o) => !o);
+                  }}
                   title="Tema visual D&D"
                   aria-label="Escolher tema visual"
                   aria-expanded={paletteMenuOpen}
@@ -906,6 +1115,8 @@ export default function App() {
                   onExportJson={() => handleExportSingleJson(activeCharacter.id)}
                   onOpenEditWizard={() => setView('wizard')}
                   enabledSources={compendiumSources}
+                  pdfRequestId={pdfRequestId}
+                  undoLevelUpRequestId={undoLevelUpRequestId}
                 />
               )}
 
@@ -913,8 +1124,6 @@ export default function App() {
                 <RosterView
                   characters={characters}
                   activeCharacterId={activeCharacter?.id ?? ''}
-                  lastBackupAt={lastBackupAt}
-                  storageEngine={storageEngine}
                   migratedNotice={migratedNotice}
                   onOpenCharacter={(id, targetIssueId) => {
                     const target = characters.find((c) => c.id === id);
@@ -926,8 +1135,6 @@ export default function App() {
                   onDuplicateCharacter={handleDuplicateCharacter}
                   onDeleteCharacter={handleDeleteCharacter}
                   onExportCharacterJson={handleExportSingleJson}
-                  onExportFullBackup={handleExportFullBackup}
-                  onImportBackup={handleImportCharacters}
                   onPrefetchView={(v) => prefetchView(v)}
                 />
               )}

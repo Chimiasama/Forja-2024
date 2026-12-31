@@ -179,6 +179,8 @@ interface PlannerWorkspaceProps {
   onExportJson?: () => void;
   onOpenEditWizard?: () => void;
   enabledSources?: SourceBookId[];
+  pdfRequestId?: number;
+  undoLevelUpRequestId?: number;
 }
 
 const SHEET_TABS: { id: SheetTab; label: string }[] = [
@@ -205,6 +207,8 @@ export function PlannerWorkspace({
   onExportJson,
   onOpenEditWizard,
   enabledSources,
+  pdfRequestId,
+  undoLevelUpRequestId,
 }: PlannerWorkspaceProps) {
   const [tab, setTab] = useState<SheetTab>('atributos');
   const [showAllLevels, setShowAllLevels] = useState(true);
@@ -244,6 +248,19 @@ export function PlannerWorkspace({
   });
   useBackHandler(mobileShowPlanner, () => setMobileShowPlanner(false));
   useBackHandler(!mobileShowPlanner && tab !== 'atributos', () => setTab('atributos'));
+
+  useEffect(() => {
+    if (!pdfRequestId) return;
+    setPdfModalOpen(true);
+  }, [pdfRequestId]);
+
+  const lastUndoReqRef = useRef(undoLevelUpRequestId ?? 0);
+  useEffect(() => {
+    if (!undoLevelUpRequestId || undoLevelUpRequestId === lastUndoReqRef.current) return;
+    lastUndoReqRef.current = undoLevelUpRequestId;
+    handleUndoLevelUp();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [undoLevelUpRequestId]);
 
   useEffect(() => {
     let active = true;

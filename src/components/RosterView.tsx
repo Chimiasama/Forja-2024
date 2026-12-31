@@ -1,18 +1,15 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   CopyPlus,
-  Database,
   FileDown,
-  FileUp,
   Plus,
   Trash2,
 } from 'lucide-react';
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
-import { AppBackupSettings, CURRENT_SCHEMA_VERSION, validateAndParseBackup } from '../utils/storage';
 import { getClassPortrait } from '../utils/classPortraits';
 import { useThemeSkin } from '../utils/themeSkins';
 import { ImageLightbox } from './ImageLightbox';
@@ -20,101 +17,28 @@ import { ImageLightbox } from './ImageLightbox';
 interface RosterViewProps {
   characters: Character[];
   activeCharacterId: string;
-  lastBackupAt?: string | null;
-  storageEngine?: 'indexeddb' | 'localstorage';
   migratedNotice?: boolean;
   onOpenCharacter: (id: string, targetIssueId?: string) => void;
   onCreateCharacter: () => void;
   onDuplicateCharacter: (id: string) => void;
   onDeleteCharacter: (id: string) => void;
   onExportCharacterJson: (id: string) => void;
-  onExportFullBackup: () => void;
-  onImportBackup: (
-    characters: Character[],
-    kind: 'character' | 'roster',
-    settings?: AppBackupSettings
-  ) => void;
   onPrefetchView?: (view: 'planner' | 'wizard') => void;
 }
-
-function formatBackupDate(iso?: string | null): string {
-  if (!iso) return 'Nenhum backup realizado ainda';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Data indisponível';
-  return date.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
 export function RosterView({
   characters,
   activeCharacterId,
-  lastBackupAt,
-  storageEngine = 'indexeddb',
   migratedNotice = false,
   onOpenCharacter,
   onCreateCharacter,
   onDuplicateCharacter,
   onDeleteCharacter,
   onExportCharacterJson,
-  onExportFullBackup,
-  onImportBackup,
   onPrefetchView,
 }: RosterViewProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ src: string; title: string; subtitle?: string } | null>(null);
   const themeSkin = useThemeSkin();
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImportFeedback(null);
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const raw = JSON.parse(String(reader.result));
-        const validation = validateAndParseBackup(raw);
-        if (!validation.ok) {
-          setImportFeedback({
-            kind: 'err',
-            text: validation.error,
-          });
-          return;
-        }
-        const parsed = validation.result;
-        onImportBackup(parsed.characters, parsed.kind, parsed.settings);
-        const dateSuffix = parsed.exportedAt
-          ? ` · exportado em ${formatBackupDate(parsed.exportedAt)}`
-          : '';
-        setImportFeedback({
-          kind: 'ok',
-          text:
-            parsed.kind === 'roster'
-              ? `Backup importado (${parsed.characters.length} ${parsed.characters.length === 1 ? 'ficha' : 'fichas'}, formato v${parsed.schemaVersion}${dateSuffix}).`
-              : `Ficha importada com sucesso (formato v${parsed.schemaVersion}${dateSuffix}).`,
-        });
-      } catch {
-        setImportFeedback({
-          kind: 'err',
-          text: 'Não foi possível ler o arquivo JSON. Verifique se não está corrompido.',
-        });
-      }
-    };
-    reader.onerror = () => {
-      setImportFeedback({
-        kind: 'err',
-        text: 'Falha ao abrir o arquivo selecionado no dispositivo.',
-      });
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
 
   return (
     <div className="space-y-6">
@@ -367,68 +291,11 @@ export function RosterView({
         )}
       </section>
 
-      {/* Painel compacto de Backup e Dados Locais */}
-      <section className="theme-card-framed-panel bg-white/95 dark:bg-[#161A22]/90 border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5 text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
-            <p className="inline-flex items-center gap-1.5 font-medium text-[#1C1917] dark:text-[#E2E8F0]">
-              <Database className="w-3.5 h-3.5" />
-              Backup e dados offline ({storageEngine === 'indexeddb' ? 'IndexedDB' : 'localStorage'} · v{CURRENT_SCHEMA_VERSION})
-            </p>
-            <p>
-              Último backup:{' '}
-              <strong className="font-medium text-[#1C1917] dark:text-[#E2E8F0]">
-                {formatBackupDate(lastBackupAt)}
-              </strong>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-xs font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FileUp className="w-3.5 h-3.5" />
-              Importar JSON
-            </button>
-            <button
-              type="button"
-              disabled={characters.length === 0}
-              onClick={onExportFullBackup}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#1C1917] dark:text-[#E2E8F0] text-xs font-medium hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <FileDown className="w-3.5 h-3.5" />
-              Backup completo
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              className="hidden"
-              onChange={handleFileChange}
-            />
-          </div>
-        </div>
-
-        {migratedNotice && (
-          <p className="text-xs text-[#15803D] dark:text-[#4ADE80]">
-            Suas fichas antigas do localStorage foram migradas automaticamente para o IndexedDB sem perdas.
-          </p>
-        )}
-
-        {importFeedback && (
-          <p
-            className={`text-xs ${
-              importFeedback.kind === 'ok'
-                ? 'text-[#15803D] dark:text-[#4ADE80]'
-                : 'text-[#7F1D1D] dark:text-[#FCA5A5]'
-            }`}
-          >
-            {importFeedback.text}
-          </p>
-        )}
-      </section>
+      {migratedNotice && (
+        <p className="text-xs text-[#15803D] dark:text-[#4ADE80] px-1">
+          Suas fichas antigas do localStorage foram migradas automaticamente para o IndexedDB sem perdas.
+        </p>
+      )}
       <ImageLightbox
         open={Boolean(lightbox)}
         src={lightbox?.src}
