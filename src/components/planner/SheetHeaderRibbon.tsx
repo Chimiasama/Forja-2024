@@ -23,7 +23,7 @@ import {
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { formatModifier, getConditionRollModifiers } from '../../rules/calculator';
-import { useThemeSkin } from '../../utils/themeSkins';
+import { useThemePalette, useThemeSkin } from '../../utils/themeSkins';
 import { NameGeneratorButton } from '../NameGeneratorButton';
 import { DiceTray } from '../DiceTray';
 import { QuickRulesDrawer } from '../QuickRulesDrawer';
@@ -109,6 +109,7 @@ export function SheetHeaderRibbon({
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [draftName, setDraftName] = useState(character.name);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
+  const themePalette = useThemePalette();
   const themeSkin = useThemeSkin();
 
   const openNameModal = () => {
@@ -370,7 +371,7 @@ export function SheetHeaderRibbon({
         </button>
 
         <div className="flex justify-center">
-          {themeSkin ? (
+          {themePalette !== 'limpo' ? (
             <div className="theme-ac-shield" aria-label={`Classe de Armadura ${computed.armorClass}`}>
               <span className="relative z-10 text-[9px] font-bold uppercase tracking-wider leading-none opacity-90">
                 CA
