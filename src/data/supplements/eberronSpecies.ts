@@ -105,7 +105,7 @@ export const EFA_SPECIES: Species[] = [
     ],
     extraSkillChoiceCount: 1,
     extraSkillChoiceLabel: 'Versatilidade em Perícia (ou 1 ferramenta, trocável após Descanso Longo)',
-    spellsByLevel: [{ level: 1, name: 'Amizade', spellId: 'amizade' }],
+    spellsByLevel: [{ level: 1, name: 'Amizade' }],
     traits: [
       {
         id: 'efa-kho-visao',

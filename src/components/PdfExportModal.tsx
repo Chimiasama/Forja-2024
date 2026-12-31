@@ -597,6 +597,25 @@ export function PdfExportModal({
                           ? 'border-[#7F1D1D] dark:border-[#DC4C46] bg-[#FAF5F5] dark:bg-[#2A191B]'
                           : 'border-[#E2DED5] dark:border-[#262D3B]'
                       }`}
+                    >
+                      <span className="block text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">Tarô</span>
+                      <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">70×120 mm · 4 por folha</span>
+                    </button>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeSpellCardBacks}
+                      onChange={(e) => setIncludeSpellCardBacks(e.target.checked)}
+                      className="w-4 h-4 accent-[#7F1D1D]"
+                    />
+                    <span>Gerar folha de verso espelhada (frente e verso)</span>
+                  </label>
+                </div>
+              )}
+            </div>
+          </details>
+
           {/* Prévia da estrutura */}
           <div className="p-4 rounded-lg border border-[#E2DED5] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8] flex items-center gap-1.5">

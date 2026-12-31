@@ -113,6 +113,7 @@ export interface Species extends CompendiumMeta {
   extraSkillChoiceCount?: number;
   extraSkillChoiceLabel?: string;
   extraSkillOptions?: SkillKey[];
+  spellsByLevel?: LineageSpellEntry[];
   traits: FeatureEntry[];
   lineages?: SpeciesLineage[];
   /** Se verdadeiro, a seleção de linhagem não bloqueia validação (ex.: Aasimar Revelação Celestial, escolhida por uso). */
