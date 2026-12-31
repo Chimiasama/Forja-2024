@@ -5,6 +5,7 @@ import {
   FileDown,
   FileJson,
   ImagePlus,
+  Moon,
   MoreVertical,
   Pencil,
   SlidersHorizontal,
@@ -214,12 +215,14 @@ export function SheetHeaderRibbon({
   onDismissRestNotice,
 }: SheetHeaderRibbonProps) {
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
+  const [restMenuOpen, setRestMenuOpen] = useState(false);
   const [quickRulesOpen, setQuickRulesOpen] = useState(false);
   const [portraitCropOpen, setPortraitCropOpen] = useState(false);
   const [portraitLightboxOpen, setPortraitLightboxOpen] = useState(false);
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [draftName, setDraftName] = useState(character.name);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
+  const restMenuRef = useRef<HTMLDivElement>(null);
   const themePalette = useThemePalette();
   const themeSkin = useThemeSkin();
 
@@ -237,15 +240,18 @@ export function SheetHeaderRibbon({
   };
 
   useEffect(() => {
-    if (!optionsMenuOpen) return;
+    if (!optionsMenuOpen && !restMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
         setOptionsMenuOpen(false);
       }
+      if (restMenuRef.current && !restMenuRef.current.contains(e.target as Node)) {
+        setRestMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [optionsMenuOpen]);
+  }, [optionsMenuOpen, restMenuOpen]);
 
   return (
     <section
@@ -347,51 +353,71 @@ export function SheetHeaderRibbon({
           </span>
         </div>
 
-        {/* Ações Rápidas */}
+        {/* Ações Rápidas (linha limpa e compacta) */}
         <div className="flex flex-wrap items-center gap-1.5 no-print">
-          <button
-            type="button"
-            onClick={onOpenCombatMode}
-            title="Abrir Modo Combate em tela cheia (PV, CA, ataques, condições e espaços)"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#7F1D1D]/40 dark:border-[#B8322E]/60 bg-[#7F1D1D]/5 dark:bg-[#B8322E]/15 text-xs font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D]/10 dark:hover:bg-[#B8322E]/25 cursor-pointer whitespace-nowrap"
-          >
-            <Swords className="w-3.5 h-3.5" />
-            Combate
-          </button>
           {onOpenEditWizard && (
             <button
               type="button"
               onClick={onOpenEditWizard}
-              title="Reabrir o assistente para editar atributos, classe, espécie, antecedente e perícias (preserva nível e inventário)"
+              title="Reabrir assistente de personagem"
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
               Editar
             </button>
           )}
+
+          {/* Menu de Descanso Unificado */}
+          <div ref={restMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setRestMenuOpen((o) => !o)}
+              aria-expanded={restMenuOpen}
+              title="Realizar descanso curto ou longo"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
+            >
+              <Moon className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+              Descanso
+            </button>
+            {restMenuOpen && (
+              <div className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-56 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-xl py-1 z-40 text-xs space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onShortRest();
+                    setRestMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+                >
+                  <span className="font-bold text-[#1C1917] dark:text-[#F1F5F9]">Descanso Curto (1h)</span>
+                  <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Gastar DVs de vida e renovar recursos</span>
+                </button>
+                <div className="border-t border-[#E5E2DA] dark:border-[#262D3B]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLongRest();
+                    setRestMenuOpen(false);
+                  }}
+                  className="w-full px-3 py-2 flex flex-col text-left hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+                >
+                  <span className="font-bold text-[#7F1D1D] dark:text-[#F87171]">Descanso Longo (8h)</span>
+                  <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">Recuperar todos PVs, magias e metade dos DVs</span>
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             onClick={() => setQuickRulesOpen(true)}
-            title="Consulta rápida de condições, ações, maestrias e glossário"
+            title="Consulta rápida de regras e glossário"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
             Regras
           </button>
-          <button
-            type="button"
-            onClick={onShortRest}
-            className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-          >
-            Descanso curto
-          </button>
-          <button
-            type="button"
-            onClick={onLongRest}
-            className="px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
-          >
-            Descanso longo
-          </button>
+
           <DiceTray
             logs={rollLogs}
             onAddRoll={onRoll}
@@ -399,42 +425,45 @@ export function SheetHeaderRibbon({
             open={diceTrayOpen}
             onOpenChange={onDiceTrayOpenChange}
           />
+
           <button
             type="button"
             onClick={onOpenPdfModal}
             aria-label="Exportar ficha em PDF"
             title="Exportar ficha em PDF (múltiplos modelos e Grimório)"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-semibold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap shadow-sm"
           >
             <FileDown className="w-3.5 h-3.5" />
             PDF
           </button>
-          {onExportJson && (
+
+          <div ref={optionsMenuRef} className="relative">
             <button
               type="button"
-              onClick={onExportJson}
-              aria-label="Exportar ficha em JSON"
-              title="Exportar ficha em JSON (backup offline)"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer whitespace-nowrap"
+              onClick={() => setOptionsMenuOpen((o) => !o)}
+              aria-label="Mais opções de ferramentas"
+              aria-expanded={optionsMenuOpen}
+              title="Mais opções (JSON, desfazer subida)"
+              className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
             >
-              <FileJson className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
-              JSON
+              <MoreVertical className="w-4 h-4" />
             </button>
-          )}
-          {(character.levelUpHistory?.length ?? 0) > 0 && (
-            <div ref={optionsMenuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setOptionsMenuOpen((o) => !o)}
-                aria-label="Mais opções"
-                aria-expanded={optionsMenuOpen}
-                title="Mais opções (desfazer subida de nível)"
-                className="p-1.5 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-              {optionsMenuOpen && (
-                <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs">
+            {optionsMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#2B3342] rounded-xl shadow-lg py-1 z-40 text-xs space-y-0.5">
+                {onExportJson && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onExportJson();
+                      setOptionsMenuOpen(false);
+                    }}
+                    className="w-full px-3.5 py-2 flex items-center gap-2 text-left text-[#1C1917] dark:text-[#F1F5F9] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37] cursor-pointer"
+                  >
+                    <FileJson className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171]" />
+                    Exportar JSON (Backup)
+                  </button>
+                )}
+                {(character.levelUpHistory?.length ?? 0) > 0 && (
                   <button
                     type="button"
                     onClick={() => {
@@ -446,10 +475,10 @@ export function SheetHeaderRibbon({
                     <Undo2 className="w-3.5 h-3.5" />
                     Desfazer subida (Nv. {character.levelUpHistory![0].fromLevel})
                   </button>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -458,6 +487,20 @@ export function SheetHeaderRibbon({
         <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-3 tabular-nums">
           {/* Banner horizontal estilo mockup: PV · Escudo de CA centralizado · Dados de Vida | Testes contra a Morte */}
           <div className="theme-vitals-banner theme-card-framed-panel rounded-xl px-3.5 py-3 sm:px-5 sm:py-3 md:my-2">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#EFEDE7]/60 dark:border-[#232A37]/60">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                Status Vital & Combate
+              </span>
+              <button
+                type="button"
+                onClick={onOpenCombatMode}
+                title="Abrir Modo Combate em tela cheia (PV, CA, ataques, condições e espaços)"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#7F1D1D]/40 dark:border-[#B8322E]/60 bg-[#7F1D1D]/10 dark:bg-[#B8322E]/20 text-[11px] font-bold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#7F1D1D]/20 cursor-pointer shadow-xs transition-colors"
+              >
+                <Swords className="w-3.5 h-3.5" />
+                Modo Combate (Tela Cheia)
+              </button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] gap-3.5 md:gap-5 items-center">
               {/* Mobile topo: PV + Escudo lado a lado; Desktop: coluna esquerda PV */}
               <div className="flex items-center justify-between gap-3 md:block">

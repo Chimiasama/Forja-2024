@@ -474,7 +474,7 @@ export const SPECIES: Species[] = [
       {
         "id": "golias-ancestralidade",
         "name": "Ancestralidade Gigante",
-        "description": "Escolha um benefício de gigante abaixo (usos = BP, recarrega em Descanso Longo)."
+        "description": "Escolha um benefício de gigante no seletor acima (usos = BP, recarrega em Descanso Longo)."
       },
       {
         "id": "golias-forma",

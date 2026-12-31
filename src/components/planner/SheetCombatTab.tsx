@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dices, Plus, X } from 'lucide-react';
+import { Dices, Plus, Swords, X } from 'lucide-react';
 import {
   AbilityKey,
   Character,
@@ -66,6 +66,7 @@ export interface SheetCombatTabProps {
   setRestNotice: (msg: string | null) => void;
   onOpenEquipWeapons: () => void;
   onOpenClassChoice?: (choiceKey: string) => void;
+  onOpenCombatMode?: () => void;
 }
 
 export function SheetCombatTab({
@@ -91,6 +92,7 @@ export function SheetCombatTab({
   setRestNotice,
   onOpenEquipWeapons,
   onOpenClassChoice,
+  onOpenCombatMode,
 }: SheetCombatTabProps) {
   const [hpDelta, setHpDelta] = useState<string>('1');
   const [concDamage, setConcDamage] = useState<string>('10');
@@ -99,6 +101,32 @@ export function SheetCombatTab({
 
   return (
     <div className="space-y-6">
+      {/* Banner de atalho para Modo Combate em Tela Cheia */}
+      {onOpenCombatMode && (
+        <div className="p-3.5 rounded-xl border border-[#7F1D1D]/35 dark:border-[#B8322E]/45 bg-[#7F1D1D]/5 dark:bg-[#B8322E]/15 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#7F1D1D]/15 dark:bg-[#B8322E]/30 flex items-center justify-center shrink-0">
+              <Swords className="w-4 h-4 text-[#7F1D1D] dark:text-[#FCA5A5]" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-xs font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+                Modo Combate em Tela Cheia
+              </h3>
+              <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8] truncate">
+                Visão focada com controle rápido de PV, CA, ataques e espaços de magia
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenCombatMode}
+            className="px-3 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 shadow-sm transition-colors"
+          >
+            <Swords className="w-3.5 h-3.5" />
+            Abrir Tela Cheia
+          </button>
+        </div>
+      )}
       {/* Transparência de CA sem Armadura concorrente (multiclasse / talentos / espécies) */}
       {computed.armorClassAlternatives && computed.armorClassAlternatives.length > 0 && (
         <div className="p-3 rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] text-[11px] space-y-1">

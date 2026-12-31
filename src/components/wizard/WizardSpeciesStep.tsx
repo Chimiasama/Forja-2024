@@ -207,9 +207,9 @@ export function WizardSpeciesStep({
                             }
                             className="w-full px-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-xs"
                           >
-                            {species.lineages.length > 1 && (
+                            {(species.lineages.length > 1 || species.lineageOptional) && (
                               <option value="">
-                                {species.lineageOptional ? '— Escolher por uso / opcional —' : '— Escolha uma linhagem —'}
+                                {species.lineageOptional ? `— ${species.name} Padrão (D&D 2024) —` : '— Escolha uma linhagem —'}
                               </option>
                             )}
                             {species.lineages.map((l) => (

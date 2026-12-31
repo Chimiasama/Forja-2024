@@ -235,44 +235,58 @@ export function SheetSpellsTab({
             </button>
           </div>
 
-          {/* Aviso de pendências de truques / magias preparadas após subir de nível */}
-          {(character.selectedCantripIds.length < computed.spellcasting.maxCantrips ||
-            character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells) && (
-            <div className="p-3 rounded-lg border border-[#B45309]/35 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/55 text-xs text-[#78350F] dark:text-[#FDE68A] flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <p className="font-bold">Você tem novas magias para escolher</p>
-                <p className="text-[11px]">
-                  {character.selectedCantripIds.length < computed.spellcasting.maxCantrips &&
-                    `+${computed.spellcasting.maxCantrips - character.selectedCantripIds.length} truque(s) `}
-                  {character.selectedCantripIds.length < computed.spellcasting.maxCantrips &&
-                    character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells &&
-                    '· '}
-                  {character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells &&
-                    `+${computed.spellcasting.maxPreparedSpells - character.preparedSpellIds.length} magia(s) preparada(s)`}
-                </p>
+          {/* Aviso de pendências de truques / magias preparadas por fonte */}
+          {(() => {
+            const pendingQuotas = spellSourceQuotas
+              .map((q) => {
+                const usedCantrips = spellSourceMap[q.id]?.cantripIds.length ?? 0;
+                const usedSpells = spellSourceMap[q.id]?.spellIds.length ?? 0;
+                const pendingCantrips = Math.max(0, q.maxCantrips - usedCantrips);
+                const pendingSpells = Math.max(0, q.maxSpells - usedSpells);
+                return { ...q, pendingCantrips, pendingSpells };
+              })
+              .filter((q) => q.pendingCantrips > 0 || q.pendingSpells > 0);
+
+            if (pendingQuotas.length === 0) return null;
+
+            return (
+              <div className="p-3 rounded-lg border border-[#B45309]/35 bg-[#FEF3C7]/45 dark:bg-[#2E2514]/55 text-xs text-[#78350F] dark:text-[#FDE68A] space-y-2">
+                <p className="font-bold">Você tem magias pendentes para escolher:</p>
+                <div className="space-y-1.5">
+                  {pendingQuotas.map((q) => (
+                    <div key={q.id} className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#B45309]/20 first:border-0 first:pt-0">
+                      <div className="text-[11px]">
+                        <strong className="text-[#1C1917] dark:text-[#F1F5F9] font-semibold">{q.label}: </strong>
+                        {q.pendingCantrips > 0 && `+${q.pendingCantrips} truque(s) `}
+                        {q.pendingCantrips > 0 && q.pendingSpells > 0 && '· '}
+                        {q.pendingSpells > 0 && `+${q.pendingSpells} magia(s) `}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {q.pendingCantrips > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenCantrips(q.id)}
+                            className="px-2.5 py-1 rounded-md bg-[#92400E] dark:bg-[#B45309] text-white text-[10px] font-semibold hover:bg-[#78350F] cursor-pointer"
+                          >
+                            Escolher truques ({q.label})
+                          </button>
+                        )}
+                        {q.pendingSpells > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenPreparedSpells(q.id)}
+                            className="px-2.5 py-1 rounded-md bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[10px] font-semibold hover:bg-[#651717] cursor-pointer"
+                          >
+                            Preparar magias ({q.label})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {character.selectedCantripIds.length < computed.spellcasting.maxCantrips && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenCantrips(spellSourceQuotas.find((q) => q.maxCantrips > 0)?.id)}
-                    className="px-2.5 py-1 rounded-md bg-[#92400E] dark:bg-[#B45309] text-white text-[11px] font-semibold cursor-pointer"
-                  >
-                    Escolher truques
-                  </button>
-                )}
-                {character.preparedSpellIds.length < computed.spellcasting.maxPreparedSpells && (
-                  <button
-                    type="button"
-                    onClick={() => onOpenPreparedSpells(spellSourceQuotas.find((q) => q.maxSpells > 0)?.id)}
-                    className="px-2.5 py-1 rounded-md bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-semibold cursor-pointer"
-                  >
-                    Preparar magias
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Espaços de Magia */}
           <div className="space-y-2">

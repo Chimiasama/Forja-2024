@@ -907,10 +907,10 @@ export function computeCharacter(character: Character): ComputedCharacter {
       : Math.max(0, speedFeet - exhaustionSpeedPenaltyFeet - armorStrengthPenaltyFeet - encSpeedPenaltyFeet);
   const effectiveSpeedFeet = conditionEffects.speedZero ? 0 : rawEffectiveSpeed;
 
-  // Magias de Linhagem (ex.: Linhagem Élfica: nível 1 truque, nível 3 e 5 magias)
+  // Magias de Espécie / Linhagem (ex.: Linhagem Élfica, Khoravar, Genasi)
   const lineageAbility: AbilityKey = character.lineageSpellcastingAbility ?? 'int';
   const lineageAbilityMod = abilityModifiers[lineageAbility];
-  const lineageSpells = (lineage?.spellsByLevel ?? []).map((entry) => ({
+  const lineageSpells = [...(species?.spellsByLevel ?? []), ...(lineage?.spellsByLevel ?? [])].map((entry) => ({
     ...entry,
     unlocked: character.level >= entry.level,
     ability: lineageAbility,

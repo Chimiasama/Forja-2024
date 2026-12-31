@@ -84,7 +84,8 @@ export const COMPENDIUM = {
   species: [...SPECIES, ...EFA_SPECIES, ...DNDU_SPECIES, DNDU_GENASI_SPECIES, ...COMPENDIUM_LEGACY_SPECIES].map((sp) => {
     const extra = DNDU_EXTRA_LINEAGES[sp.id];
     if (!extra) return sp;
-    return { ...sp, lineages: [...(sp.lineages ?? []), ...extra] };
+    const wasOptional = sp.lineageOptional ?? (sp.lineages === undefined || sp.lineages.length === 0);
+    return { ...sp, lineageOptional: wasOptional, lineages: [...(sp.lineages ?? []), ...extra] };
   }),
   backgrounds: [
     ...BACKGROUNDS,

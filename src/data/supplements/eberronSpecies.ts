@@ -105,6 +105,7 @@ export const EFA_SPECIES: Species[] = [
     ],
     extraSkillChoiceCount: 1,
     extraSkillChoiceLabel: 'Versatilidade em Perícia (ou 1 ferramenta, trocável após Descanso Longo)',
+    spellsByLevel: [{ level: 1, name: 'Amizade', spellId: 'amizade' }],
     traits: [
       {
         id: 'efa-kho-visao',
@@ -180,7 +181,7 @@ export const EFA_SPECIES: Species[] = [
         level: 1,
         name: 'Transformação',
         description:
-          'Como uma Ação Bônus, você pode assumir uma aparência mais bestial por 1 minuto ou até reverter como Ação Bônus. Ao se transformar, recebe Pontos de Vida Temporários iguais a 2 × seu Bônus de Proficiência. Você pode usar este traço um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo. Além disso, recebe o benefício da linhagem escolhida abaixo.',
+          'Como uma Ação Bônus, você pode assumir uma aparência mais bestial por 1 minuto ou até reverter como Ação Bônus. Ao se transformar, recebe Pontos de Vida Temporários iguais a 2 × seu Bônus de Proficiência. Você pode usar este traço um número de vezes igual ao seu Bônus de Proficiência, recuperando todos os usos ao terminar um Descanso Longo. Além disso, recebe o benefício da linhagem escolhida no seletor acima.',
       },
     ],
     lineages: [
