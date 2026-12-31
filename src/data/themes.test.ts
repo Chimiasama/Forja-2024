@@ -6,6 +6,7 @@ import {
   isValidThemePalette,
 } from './themes';
 import { getPalette } from '../utils/pdf/palette';
+import { getThemeSkin } from '../utils/themeSkins';
 
 describe('Temas visuais D&D (14 opções)', () => {
   it('inclui 14 temas únicos com Padrão Limpo como padrão inicial', () => {
@@ -46,5 +47,22 @@ describe('Temas visuais D&D (14 opções)', () => {
 
     const defaultClassic = getPalette('classic');
     expect(defaultClassic.accent).toEqual([127, 29, 29]);
+  });
+
+  it('carrega pacote de skin ilustrada para Floresta Élfica e preserva Padrão Limpo', () => {
+    expect(getThemeSkin('limpo')).toBeUndefined();
+    const elfico = getThemeSkin('elfico');
+    expect(elfico).toBeDefined();
+    expect(elfico?.pageBg).toBeTruthy();
+    expect(elfico?.cornerTl).toBeTruthy();
+    expect(elfico?.cornerTr).toBeTruthy();
+    expect(elfico?.cornerBl).toBeTruthy();
+    expect(elfico?.cornerBr).toBeTruthy();
+    expect(elfico?.pdfBgA4).toBeTruthy();
+
+    const painted = getPalette('classic', 'elfico', 'data:image/jpeg;base64,TESTE');
+    expect(painted.bgImageDataUrl).toBe('data:image/jpeg;base64,TESTE');
+    expect(painted.cardBg).toEqual(elfico?.pdfCardBgRgb);
+    expect(painted.border).toEqual(elfico?.pdfCardBorderRgb);
   });
 });

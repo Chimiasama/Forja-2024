@@ -34,6 +34,7 @@ import {
   isValidThemePalette,
 } from './data/themes';
 import { ThemeBackdrop } from './components/ThemeBackdrop';
+import { ThemePaletteContext } from './utils/themeSkins';
 import { exitAppNative, useBackFallback, useBackHandler } from './hooks/useBackButton';
 
 const COMPENDIUM_SOURCES_KEY = 'forja2024_compendium_sources';
@@ -440,6 +441,7 @@ export default function App() {
   };
 
   return (
+    <ThemePaletteContext.Provider value={effectivePalette}>
     <div className="min-h-dvh w-full max-w-full overflow-x-clip relative forja-app-canvas bg-[#F4F3EF] dark:bg-[#0F1115] text-[#1C1917] dark:text-[#ECEEF2] flex flex-col">
       {/* Decoração vetorial integrada do tema ativo (sem interação e oculta na impressão) */}
       <ThemeBackdrop palette={effectivePalette} />
@@ -1045,5 +1047,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </ThemePaletteContext.Provider>
   );
 }

@@ -155,7 +155,7 @@ export function SheetAttributesTab({
           return (
             <div
               key={k}
-              className="relative rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] transition-colors"
+              className="theme-stat-box relative rounded-lg border border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] hover:border-[#9B2C2C] dark:hover:border-[#DC4C46] transition-colors"
             >
               <button
                 type="button"

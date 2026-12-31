@@ -23,6 +23,7 @@ import {
 } from '../../types/dnd2024';
 import { COMPENDIUM } from '../../data';
 import { formatModifier, getConditionRollModifiers } from '../../rules/calculator';
+import { useThemeSkin } from '../../utils/themeSkins';
 import { NameGeneratorButton } from '../NameGeneratorButton';
 import { DiceTray } from '../DiceTray';
 import { QuickRulesDrawer } from '../QuickRulesDrawer';
@@ -108,6 +109,7 @@ export function SheetHeaderRibbon({
   const [nameModalOpen, setNameModalOpen] = useState(false);
   const [draftName, setDraftName] = useState(character.name);
   const optionsMenuRef = useRef<HTMLDivElement>(null);
+  const themeSkin = useThemeSkin();
 
   const openNameModal = () => {
     setDraftName(character.name);
@@ -134,8 +136,24 @@ export function SheetHeaderRibbon({
   }, [optionsMenuOpen]);
 
   return (
-    <section className="bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <section className="theme-hero-card relative overflow-visible bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-3">
+      {themeSkin?.cornerTl && (
+        <img
+          src={themeSkin.cornerTl}
+          alt=""
+          aria-hidden="true"
+          className="no-print pointer-events-none select-none absolute -top-5 -left-3 sm:-top-7 sm:-left-5 w-16 sm:w-24 z-10 drop-shadow-sm"
+        />
+      )}
+      {themeSkin?.cornerTr && (
+        <img
+          src={themeSkin.cornerTr}
+          alt=""
+          aria-hidden="true"
+          className="no-print pointer-events-none select-none absolute -top-5 -right-3 sm:-top-7 sm:-right-5 w-16 sm:w-24 z-10 drop-shadow-sm"
+        />
+      )}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-4">
         {/* Identidade + Nível */}
         <div className="flex flex-wrap items-center gap-3 min-w-0 flex-1">
           {character.portraitDataUrl ? (
@@ -351,13 +369,26 @@ export function SheetHeaderRibbon({
           </div>
         </button>
 
-        <div>
-          <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
-            CA
-          </span>
-          <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
-            {computed.armorClass}
-          </span>
+        <div className="flex justify-center">
+          {themeSkin ? (
+            <div className="theme-ac-shield" aria-label={`Classe de Armadura ${computed.armorClass}`}>
+              <span className="relative z-10 text-[9px] font-bold uppercase tracking-wider leading-none opacity-90">
+                CA
+              </span>
+              <span className="relative z-10 font-mono text-xl font-bold leading-tight">
+                {computed.armorClass}
+              </span>
+            </div>
+          ) : (
+            <div>
+              <span className="block text-[10px] uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
+                CA
+              </span>
+              <span className="font-mono text-xl font-bold text-[#1C1917] dark:text-white">
+                {computed.armorClass}
+              </span>
+            </div>
+          )}
         </div>
 
         <button

@@ -11,6 +11,7 @@ import {
   type ThemePalette,
   isValidThemePalette,
 } from '../../data/themes';
+import { getThemeSkin } from '../themeSkins';
 
 export type PdfTemplateId =
   | 'oficial-2024'
@@ -93,11 +94,18 @@ export interface Palette {
   accent: [number, number, number];
   accentSoft: [number, number, number];
   accentText: [number, number, number];
+  /** Fundo A4 pintado (JPEG data URL) renderizado atrás de todos os cards e textos. */
+  bgImageDataUrl?: string;
 }
 
-export function getPalette(theme: PdfPaperTheme, accentTheme?: ThemePalette): Palette {
+export function getPalette(
+  theme: PdfPaperTheme,
+  accentTheme?: ThemePalette,
+  bgImageDataUrl?: string
+): Palette {
   const accentMeta =
     accentTheme && isValidThemePalette(accentTheme) ? THEME_PALETTE_MAP[accentTheme] : undefined;
+  const skin = accentTheme ? getThemeSkin(accentTheme) : undefined;
   const accent: [number, number, number] = accentMeta ? accentMeta.pdfAccent : [127, 29, 29];
   const accentSoftClassic: [number, number, number] = accentMeta
     ? accentMeta.pdfAccentSoft
@@ -109,26 +117,28 @@ export function getPalette(theme: PdfPaperTheme, accentTheme?: ThemePalette): Pa
   if (theme === 'parchment') {
     return {
       bg: [248, 243, 232],
-      cardBg: [255, 252, 245],
+      cardBg: skin ? skin.pdfCardBgRgb : [255, 252, 245],
       softBg: [238, 230, 213],
       ink: [36, 28, 22],
       muted: [104, 88, 72],
-      border: [196, 178, 150],
+      border: skin ? skin.pdfCardBorderRgb : [196, 178, 150],
       accent,
       accentSoft: accentSoftParchment,
       accentText: accent,
+      bgImageDataUrl,
     };
   }
   return {
     bg: [255, 255, 255],
-    cardBg: [255, 255, 255],
+    cardBg: skin && bgImageDataUrl ? skin.pdfCardBgRgb : [255, 255, 255],
     softBg: [244, 244, 246],
     ink: [24, 24, 27],
     muted: [88, 88, 96],
-    border: [204, 206, 212],
+    border: skin && bgImageDataUrl ? skin.pdfCardBorderRgb : [204, 206, 212],
     accent,
     accentSoft: accentSoftClassic,
     accentText: accent,
+    bgImageDataUrl,
   };
 }
 
@@ -172,6 +182,13 @@ export const SAFE_BOTTOM = PAGE_H - 13;
 export function paintPageBackground(doc: jsPDF, p: Palette) {
   doc.setFillColor(...p.bg);
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
+  if (p.bgImageDataUrl) {
+    try {
+      doc.addImage(p.bgImageDataUrl, 'JPEG', 0, 0, PAGE_W, PAGE_H, 'forja-theme-bg', 'FAST');
+    } catch {
+      // fallback seguro: mantém o fundo sólido caso o ambiente não suporte addImage
+    }
+  }
 }
 
 export const PT_TO_MM = 0.3528;

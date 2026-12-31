@@ -1,17 +1,37 @@
 import { ThemePalette, THEME_PALETTE_MAP } from '../data/themes';
+import { getThemeSkin } from '../utils/themeSkins';
 
 interface ThemeBackdropProps {
   palette: ThemePalette;
 }
 
 /**
- * Camada decorativa vetorial (SVG) integrada ao fundo e cantos do aplicativo.
- * - Peso mínimo (zero imagens externas, 100% offline e nítido em qualquer tela).
+ * Camada decorativa integrada ao fundo e cantos do aplicativo.
+ * - Usa skin ilustrada (WebP leve) quando o tema possui pacote de arte.
+ * - Caso contrário, usa vetores SVG leves.
  * - pointer-events-none e atrás do conteúdo (z-0), preservando legibilidade.
  * - Não renderiza nada no tema 'limpo'.
  */
 export function ThemeBackdrop({ palette }: ThemeBackdropProps) {
   if (palette === 'limpo') return null;
+
+  const skin = getThemeSkin(palette);
+  if (skin) {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none fixed inset-0 z-0 overflow-hidden no-print"
+      >
+        <img
+          src={skin.pageBg}
+          alt=""
+          className="w-full h-full object-cover object-center opacity-50 dark:opacity-15 dark:brightness-75 dark:contrast-125"
+        />
+        {/* Vinheta suave para manter o centro ainda mais limpo para leitura */}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/10 to-transparent dark:via-[#0D1411]/35" />
+      </div>
+    );
+  }
 
   const meta = THEME_PALETTE_MAP[palette] ?? THEME_PALETTE_MAP.limpo;
   const stroke = 'var(--forja-accent)';

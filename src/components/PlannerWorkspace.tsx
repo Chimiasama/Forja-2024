@@ -33,6 +33,7 @@ import {
   Spell,
 } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
+import { useThemeSkin } from '../utils/themeSkins';
 import { loadSpells } from '../data/spellsLoader';
 import { getWeaponFamily } from '../utils/equipmentGroups';
 import {
@@ -208,6 +209,7 @@ export function PlannerWorkspace({
   const [tab, setTab] = useState<SheetTab>('atributos');
   const [showAllLevels, setShowAllLevels] = useState(true);
   const [picker, setPicker] = useState<ActivePicker>(null);
+  const themeSkin = useThemeSkin();
   const [abilityModalOpen, setAbilityModalOpen] = useState(false);
   const [draftAsiIncreases, setDraftAsiIncreases] = useState<[AbilityKey, AbilityKey]>(['str', 'str']);
   const [draftFeatAbilities, setDraftFeatAbilities] = useState<Record<string, AbilityKey>>({});
@@ -2910,7 +2912,9 @@ export function PlannerWorkspace({
         <section
           className={`${
             mobileShowPlanner ? 'hidden lg:flex' : 'flex'
-          } lg:col-span-7 bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden flex-col`}
+          } lg:col-span-7 theme-sheet-card relative bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden flex-col ${
+            themeSkin ? 'pb-16 sm:pb-24' : ''
+          }`}
         >
           {/* Barra de Abas (desktop; no mobile/tablet a navegação fica apenas na barra inferior fixa) */}
           <div className="hidden lg:flex border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] px-3 items-center gap-1 overflow-x-auto slim-scroll no-print">
@@ -3179,6 +3183,22 @@ export function PlannerWorkspace({
               />
             )}
           </div>
+          {themeSkin?.cornerBl && (
+            <img
+              src={themeSkin.cornerBl}
+              alt=""
+              aria-hidden="true"
+              className="no-print pointer-events-none select-none absolute bottom-0 left-1 w-28 sm:w-36 z-10 drop-shadow-sm"
+            />
+          )}
+          {themeSkin?.cornerBr && (
+            <img
+              src={themeSkin.cornerBr}
+              alt=""
+              aria-hidden="true"
+              className="no-print pointer-events-none select-none absolute bottom-0 right-1 w-28 sm:w-36 z-10 drop-shadow-sm"
+            />
+          )}
         </section>
       </div>
 

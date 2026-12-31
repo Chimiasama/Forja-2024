@@ -51,6 +51,34 @@ export {
 
 export { buildGrimoireGroups, type GrimoireGroup } from './pdf/grimoirePages';
 
+import { getThemeSkin } from './themeSkins';
+import type { ThemePalette } from '../data/themes';
+
+const pdfBgCache = new Map<ThemePalette, string>();
+
+async function loadThemePdfBgDataUrl(accentTheme?: ThemePalette): Promise<string | undefined> {
+  if (!accentTheme) return undefined;
+  const cached = pdfBgCache.get(accentTheme);
+  if (cached) return cached;
+  const skin = getThemeSkin(accentTheme);
+  if (!skin?.pdfBgA4) return undefined;
+  try {
+    const res = await fetch(skin.pdfBgA4);
+    if (!res.ok) return undefined;
+    const blob = await res.blob();
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    pdfBgCache.set(accentTheme, dataUrl);
+    return dataUrl;
+  } catch {
+    return undefined;
+  }
+}
+
 export function preloadPdfEngine(): void {
   void import('jspdf');
   void loadSpells();
@@ -62,14 +90,18 @@ export async function generateCharacterPdf(
   options: PdfExportOptions,
   runtimeOptions?: { autoDownload?: boolean }
 ): Promise<{ filename: string; pageCount: number; blob: Blob }> {
-  const [{ jsPDF: JsPdfCtor }] = await Promise.all([import('jspdf'), loadSpells()]);
+  const [{ jsPDF: JsPdfCtor }, , bgImageDataUrl] = await Promise.all([
+    import('jspdf'),
+    loadSpells(),
+    loadThemePdfBgDataUrl(options.accentTheme),
+  ]);
   const doc = new JsPdfCtor({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
     compress: true,
   });
-  const palette = getPalette(options.paperTheme, options.accentTheme);
+  const palette = getPalette(options.paperTheme, options.accentTheme, bgImageDataUrl);
 
   switch (options.template) {
     case 'oficial-2024':
@@ -162,20 +194,30 @@ export async function generateCharacterPdf(
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i += 1) {
     doc.setPage(i);
-    doc.setDrawColor(...palette.border);
-    doc.setLineWidth(0.2);
-    doc.line(MARGIN, FOOTER_Y - 2.5, PAGE_W - MARGIN, FOOTER_Y - 2.5);
+    if (palette.bgImageDataUrl) {
+      doc.setFillColor(...palette.cardBg);
+      doc.setDrawColor(...palette.border);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(MARGIN - 1, FOOTER_Y - 3.6, CONTENT_W + 2, 5.2, 1, 1, 'FD');
+    } else {
+      doc.setDrawColor(...palette.border);
+      doc.setLineWidth(0.2);
+      doc.line(MARGIN, FOOTER_Y - 2.5, PAGE_W - MARGIN, FOOTER_Y - 2.5);
+    }
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6);
     doc.setTextColor(...palette.muted);
     doc.text(
       pdfSafe(`Forja 2024 · ${character.name || 'Personagem'} (Nível ${character.level})`),
-      MARGIN,
+      MARGIN + (palette.bgImageDataUrl ? 1 : 0),
       FOOTER_Y
     );
-    doc.text(pdfSafe(`Página ${i} de ${pageCount}`), PAGE_W - MARGIN, FOOTER_Y, {
-      align: 'right',
-    });
+    doc.text(
+      pdfSafe(`Página ${i} de ${pageCount}`),
+      PAGE_W - MARGIN - (palette.bgImageDataUrl ? 1 : 0),
+      FOOTER_Y,
+      { align: 'right' }
+    );
   }
 
   const slug = (character.name || 'personagem')
