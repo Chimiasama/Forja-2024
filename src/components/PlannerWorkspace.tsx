@@ -95,6 +95,12 @@ import {
   rollStartingTierGold,
   shouldContinueTargetLevelQueue,
 } from '../rules/higherLevelStart';
+import {
+  applyPlayLevelChange,
+  getDisplayCharacter,
+  getEffectivePlayLevel,
+  isPlayingBelowPlannedLevel,
+} from '../rules/levelProjection';
 import { ChoiceModal, ChoiceOptionItem } from './ChoiceModal';
 import { SpellSlotPickerModal } from './SpellSlotPickerModal';
 import { AbilityEditorModal } from './AbilityEditorModal';
@@ -367,12 +373,31 @@ export function PlannerWorkspace({
     () => computeCharacterResources(character, computed),
     [character, computed]
   );
+  const effectivePlayLevel = getEffectivePlayLevel(character);
+  const isPlayingBelowPlanned = isPlayingBelowPlannedLevel(character);
+  const displayCharacter = useMemo(
+    () => getDisplayCharacter(character, spellsCatalog ?? undefined),
+    [character, spellsCatalog]
+  );
+  const displayComputed = useMemo(
+    () => (displayCharacter === character ? computed : computeCharacter(displayCharacter)),
+    [displayCharacter, character, computed]
+  );
+  const displayResources = useMemo(
+    () =>
+      displayCharacter === character
+        ? liveResources
+        : computeCharacterResources(displayCharacter, displayComputed),
+    [displayCharacter, character, liveResources, displayComputed]
+  );
   const species = COMPENDIUM.species.find((s) => s.id === character.speciesId);
   const lineage = species?.lineages?.find((l) => l.id === character.lineageId);
   const background = COMPENDIUM.backgrounds.find((b) => b.id === character.backgroundId);
   const cls = COMPENDIUM.classes.find((c) => c.id === character.classId);
   const subclass = cls?.subclasses.find((sc) => sc.id === character.subclassId);
-  const remainingHitDice = Math.max(0, character.level - character.spentHitDice);
+  const displayCls = COMPENDIUM.classes.find((c) => c.id === displayCharacter.classId);
+  const displaySubclass = displayCls?.subclasses.find((sc) => sc.id === displayCharacter.subclassId);
+  const remainingHitDice = Math.max(0, displayCharacter.level - displayCharacter.spentHitDice);
 
   const pendingIssues = useMemo(
     () => computed.issues.filter((i) => i.severity === 'pendente'),
@@ -579,9 +604,17 @@ export function PlannerWorkspace({
     () => formatClassSummary(effectiveClassEntries),
     [effectiveClassEntries]
   );
-  const hitDicePoolText = useMemo(
-    () => formatHitDicePool(computed.hitDicePool),
-    [computed.hitDicePool]
+  const displayEffectiveClassEntries = useMemo(
+    () => getEffectiveClassEntries(displayCharacter),
+    [displayCharacter]
+  );
+  const displayClassSummaryText = useMemo(
+    () => formatClassSummary(displayEffectiveClassEntries),
+    [displayEffectiveClassEntries]
+  );
+  const displayHitDicePoolText = useMemo(
+    () => formatHitDicePool(displayComputed.hitDicePool),
+    [displayComputed.hitDicePool]
   );
 
   const visibleLevels = useMemo(() => {
@@ -589,9 +622,22 @@ export function PlannerWorkspace({
     return Array.from({ length: maxLvl }, (_, i) => i + 1);
   }, [showAllLevels, character.level]);
 
+  const handleSetPlayLevel = (nextLevel: number) => {
+    const built = character.level;
+    const clamped = Math.max(1, Math.min(built, Math.floor(nextLevel || built)));
+    onUpdateCharacter((p) => applyPlayLevelChange(p, clamped));
+    setRestNotice(
+      clamped < built
+        ? `Exibindo ficha no Nível ${clamped} (planejada até Nível ${built}). Todas as escolhas futuras continuam salvas.`
+        : `Exibindo ficha completa no Nível ${built}.`
+    );
+  };
+
   // Ações de Descanso e PV
   const applyHpChange = (delta: number) => {
     onUpdateCharacter((p) => {
+      const capMaxHp = displayComputed.maxHp;
+      const baseHp = Math.min(p.currentHp, capMaxHp);
       if (delta < 0) {
         let dmg = Math.abs(delta);
         const absorbed = Math.min(p.tempHp, dmg);
@@ -599,12 +645,12 @@ export function PlannerWorkspace({
         return {
           ...p,
           tempHp: p.tempHp - absorbed,
-          currentHp: Math.max(0, p.currentHp - dmg),
+          currentHp: Math.max(0, baseHp - dmg),
         };
       }
       return {
         ...p,
-        currentHp: Math.min(computed.maxHp, p.currentHp + delta),
+        currentHp: Math.min(capMaxHp, baseHp + delta),
       };
     });
   };
@@ -777,10 +823,10 @@ export function PlannerWorkspace({
   };
 
   const handleLongRest = () => {
-    const restResult = applyRestToResources(character, computed, 'longo');
+    const restResult = applyRestToResources(displayCharacter, displayComputed, 'longo');
     onUpdateCharacter((p) => ({
       ...p,
-      currentHp: computed.maxHp,
+      currentHp: displayComputed.maxHp,
       tempHp: 0,
       spentHitDice: 0,
       usedSpellSlots: {},
@@ -1587,13 +1633,15 @@ export function PlannerWorkspace({
 
         const featItems: ChoiceOptionItem[] = COMPENDIUM.feats
           .filter((f) => picker.allowedCategories.includes(f.category))
+          .filter((f) => allowAsi || f.id !== 'aumento-no-valor-de-atributo')
           .map((f) => {
             const elig = isFeatEligible(
               f,
               character,
               computed.abilities,
               cls,
-              allResolvedClassEntries
+              allResolvedClassEntries,
+              picker.slotId
             );
             return {
               id: f.id,
@@ -1609,20 +1657,6 @@ export function PlannerWorkspace({
             };
           });
 
-        if (allowAsi) {
-          featItems.unshift({
-            id: '__asi__',
-            title: 'Aumento no Valor de Atributo (+2 / +1+1)',
-            subtitle: 'Melhoria direta (máximo 20)',
-            previewSummary:
-              'Distribua +2 pontos em um atributo ou +1 em dois atributos diferentes (máximo 20).',
-            metaRight: '+2 pts',
-            description:
-              'Distribua +2 pontos em um único atributo ou +1 em dois atributos diferentes (nenhum atributo pode ultrapassar 20). Escolha abaixo como deseja aplicar:',
-            eligible: true,
-          });
-        }
-
         const isAsiValid = (pair: [AbilityKey, AbilityKey]) => {
           const [a, b] = pair;
           if (a === b) return (baseWithoutThisSlot[a] ?? 10) + 2 <= 20;
@@ -1634,14 +1668,20 @@ export function PlannerWorkspace({
         return {
           title: picker.sourceLabel,
           subtitle: `Categorias permitidas: ${picker.allowedCategories.join(', ')}`,
-          selectedIds: current?.isAsi ? ['__asi__'] : current?.featId ? [current.featId] : [],
+          selectedIds: current?.isAsi
+            ? ['aumento-no-valor-de-atributo']
+            : current?.featId
+              ? [current.featId]
+              : [],
           showEligibilityFilter: true,
           allowClear: true,
           items: featItems,
           canConfirm: (ids) => {
             const id = ids[0];
             if (!id) return false;
-            if (id === '__asi__') return isAsiValid(draftAsiIncreases);
+            if (id === '__asi__' || id === 'aumento-no-valor-de-atributo') {
+              return isAsiValid(draftAsiIncreases);
+            }
             const feat = COMPENDIUM.feats.find((f) => f.id === id);
             if (!feat) return false;
             return isFeatEligible(
@@ -1649,11 +1689,12 @@ export function PlannerWorkspace({
               character,
               computed.abilities,
               cls,
-              allResolvedClassEntries
+              allResolvedClassEntries,
+              picker.slotId
             ).eligible;
           },
           renderExpandedContent: (item) => {
-            if (item.id === '__asi__') {
+            if (item.id === '__asi__' || item.id === 'aumento-no-valor-de-atributo') {
               return (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -1815,12 +1856,19 @@ export function PlannerWorkspace({
               }));
               return;
             }
-            if (id !== '__asi__') {
+            const isAsiChoice = id === '__asi__' || id === 'aumento-no-valor-de-atributo';
+            if (!isAsiChoice) {
               const feat = COMPENDIUM.feats.find((f) => f.id === id);
               if (
                 !feat ||
-                !isFeatEligible(feat, character, computed.abilities, cls, allResolvedClassEntries)
-                  .eligible
+                !isFeatEligible(
+                  feat,
+                  character,
+                  computed.abilities,
+                  cls,
+                  allResolvedClassEntries,
+                  picker.slotId
+                ).eligible
               ) {
                 return;
               }
@@ -1832,22 +1880,21 @@ export function PlannerWorkspace({
                 picker.sourceLabel,
                 picker.levelAcquired,
                 picker.allowedCategories,
-                id,
+                isAsiChoice ? '__asi__' : id,
                 current
               );
-              const finalSel =
-                id === '__asi__'
-                  ? { ...built, asiIncreases: [draftAsiIncreases[0], draftAsiIncreases[1]] as AbilityKey[] }
-                  : draftFeatAbilities[id]
-                    ? { ...built, chosenAbility: draftFeatAbilities[id] }
-                    : built;
+              const finalSel = isAsiChoice
+                ? { ...built, asiIncreases: [draftAsiIncreases[0], draftAsiIncreases[1]] as AbilityKey[] }
+                : draftFeatAbilities[id]
+                  ? { ...built, chosenAbility: draftFeatAbilities[id] }
+                  : built;
               return {
                 ...p,
                 featSelections: [...others, finalSel],
               };
             });
             // Se o talento escolhido requer escolhas de perícias/ferramentas/especialização, abre o seletor imediatamente
-            if (id !== '__asi__') {
+            if (!isAsiChoice) {
               const spec = getFeatGrantSpec(id);
               if (spec?.mode) {
                 const targetSlotId = picker.slotId;
@@ -2056,8 +2103,8 @@ export function PlannerWorkspace({
   };
 
   const toggleSpellSlot = (circle: number, index: number) => {
-    const used = character.usedSpellSlots[circle] ?? 0;
-    const max = computed.spellcasting.slots[circle] ?? 0;
+    const used = displayCharacter.usedSpellSlots[circle] ?? 0;
+    const max = displayComputed.spellcasting.slots[circle] ?? 0;
     const nextUsed = index < used ? index : index + 1;
     onUpdateCharacter((p) => ({
       ...p,
@@ -2069,8 +2116,8 @@ export function PlannerWorkspace({
   };
 
   const togglePactSpellSlot = (circle: number, index: number) => {
-    const used = character.usedPactSpellSlots?.[circle] ?? 0;
-    const max = computed.spellcasting.pactSlots?.[circle] ?? 0;
+    const used = displayCharacter.usedPactSpellSlots?.[circle] ?? 0;
+    const max = displayComputed.spellcasting.pactSlots?.[circle] ?? 0;
     const nextUsed = index < used ? index : index + 1;
     onUpdateCharacter((p) => ({
       ...p,
@@ -2085,12 +2132,12 @@ export function PlannerWorkspace({
     <div className="space-y-4 print-sheet pb-28 lg:pb-24">
       {/* FAIXA DE ESTATÍSTICAS SEMPRE VISÍVEL (Pathbuilder 2e Header Ribbon) */}
       <SheetHeaderRibbon
-        character={character}
-        computed={computed}
+        character={displayCharacter}
+        computed={displayComputed}
         species={species}
         background={background}
-        classSummaryText={classSummaryText}
-        hitDicePoolText={hitDicePoolText}
+        classSummaryText={displayClassSummaryText}
+        hitDicePoolText={displayHitDicePoolText}
         rollLogs={rollLogs}
         diceTrayOpen={diceTrayOpen}
         onDiceTrayOpenChange={onDiceTrayOpenChange}
@@ -2112,18 +2159,50 @@ export function PlannerWorkspace({
         onLongRest={() => setRestModalMode('longo')}
         onOpenPdfModal={() => setPdfModalOpen(true)}
         onOpenHpModal={() => {
-          setQuickTempInput(character.tempHp > 0 ? String(character.tempHp) : '');
+          setQuickTempInput(displayCharacter.tempHp > 0 ? String(displayCharacter.tempHp) : '');
           setHpModalOpen(true);
         }}
         onDismissCleanupNotice={() => setCleanupNotice(null)}
         onDismissRestNotice={() => setRestNotice(null)}
+        compactOnMobile={tab !== 'atributos'}
+        plannedLevel={isPlayingBelowPlanned ? character.level : undefined}
+        onSetPlayLevel={handleSetPlayLevel}
       />
+
+      {isPlayingBelowPlanned && (
+        <div className="no-print px-3.5 py-2.5 rounded-xl border border-[#B45309]/40 bg-[#FEF3C7]/70 dark:bg-[#2E2514] text-xs text-[#78350F] dark:text-[#FDE68A] flex flex-wrap items-center justify-between gap-2.5">
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-bold">
+              Nível em uso: {effectivePlayLevel} (planejado até o Nível {character.level})
+            </p>
+            <p className="text-[11px] opacity-90">
+              A ficha, o modo combate e o PDF mostram apenas o Nível {effectivePlayLevel}. Todas as escolhas até o Nível {character.level} continuam salvas e editáveis no Planejador.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleSetPlayLevel(effectivePlayLevel + 1)}
+              className="px-2.5 py-1.5 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-[11px] font-bold hover:opacity-90 cursor-pointer"
+            >
+              Avançar p/ Nv. {effectivePlayLevel + 1}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetPlayLevel(character.level)}
+              className="px-2.5 py-1.5 rounded-lg border border-[#B45309]/40 bg-white/80 dark:bg-[#161A22] text-[#78350F] dark:text-[#FDE68A] text-[11px] font-semibold hover:bg-white cursor-pointer"
+            >
+              Ver Nv. {character.level}
+            </button>
+          </div>
+        </div>
+      )}
 
       <RestModal
         open={restModalMode !== null}
         mode={restModalMode ?? 'curto'}
-        character={character}
-        computed={computed}
+        character={displayCharacter}
+        computed={displayComputed}
         remainingHitDice={remainingHitDice}
         isElf={species?.id === 'elfo'}
         onClose={() => setRestModalMode(null)}
@@ -2268,7 +2347,7 @@ export function PlannerWorkspace({
               </h2>
               <p className="text-[11px] text-[#57534E] dark:text-[#94A3B8]">
                 {pendingCount === 0
-                  ? 'Todas escolhas do nível atual completas'
+                  ? `Planejado até o nível ${character.level} · completo`
                   : `${pendingCount} ${pendingCount === 1 ? 'pendência' : 'pendências'} no nível ${character.level}`}
               </p>
             </div>
@@ -2280,6 +2359,31 @@ export function PlannerWorkspace({
               {showAllLevels ? `Só até nv. ${character.level}` : 'Planejar 1–20'}
             </button>
           </div>
+
+          {character.level > 1 && (
+            <div className="px-4 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF5F5]/65 dark:bg-[#1B171B] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-bold text-[#7F1D1D] dark:text-[#FCA5A5]">
+                  Nível em uso na ficha
+                </span>
+                <span className="text-[10px] text-[#57534E] dark:text-[#94A3B8]">
+                  Você pode planejar até Nv. {character.level} e exibir só o nível atual.
+                </span>
+              </div>
+              <select
+                aria-label="Selecionar nível em uso na ficha"
+                value={effectivePlayLevel}
+                onChange={(e) => handleSetPlayLevel(Number(e.target.value) || character.level)}
+                className="px-2.5 py-1 rounded-md border border-[#DCD7CD] dark:border-[#3B3340] bg-white dark:bg-[#161A22] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer"
+              >
+                {Array.from({ length: character.level }, (_, i) => i + 1).map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl === character.level ? `Nível ${lvl} (completo)` : `Nível ${lvl}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="overflow-y-auto slim-scroll divide-y divide-[#E5E2DA] dark:divide-[#232A37]">
             {/* Resumo clicável de TODAS as pendências atuais (magias novas ao subir nível, idiomas, especialização etc.) */}
@@ -3108,12 +3212,12 @@ export function PlannerWorkspace({
             );
           })()}
 
-          <div className="p-5 space-y-6">
+          <div id="forja-sheet-tab-top" className="p-5 space-y-6 scroll-mt-20">
             {/* ABA 1: ATRIBUTOS & PERÍCIAS */}
             {tab === 'atributos' && (
               <SheetAttributesTab
-                character={character}
-                computed={computed}
+                character={displayCharacter}
+                computed={displayComputed}
                 species={species}
                 rollMode={rollMode}
                 setRollMode={setRollMode}
@@ -3128,12 +3232,12 @@ export function PlannerWorkspace({
             {/* ABA 2: COMBATE */}
             {tab === 'combate' && (
               <SheetCombatTab
-                character={character}
-                computed={computed}
-                cls={cls}
-                subclass={subclass}
+                character={displayCharacter}
+                computed={displayComputed}
+                cls={displayCls}
+                subclass={displaySubclass}
                 remainingHitDice={remainingHitDice}
-                liveResources={liveResources}
+                liveResources={displayResources}
                 hasDurable={hasDurable}
                 hasWarCaster={hasWarCaster}
                 poolHealAmount={poolHealAmount}
@@ -3158,10 +3262,10 @@ export function PlannerWorkspace({
             {/* ABA 3: MAGIAS */}
             {tab === 'magias' && (
               <SheetSpellsTab
-                character={character}
-                computed={computed}
-                cls={cls}
-                subclass={subclass}
+                character={displayCharacter}
+                computed={displayComputed}
+                cls={displayCls}
+                subclass={displaySubclass}
                 species={species}
                 lineage={lineage}
                 spellsCatalog={spellsCatalog}
@@ -3182,20 +3286,20 @@ export function PlannerWorkspace({
             {/* ABA 4: EQUIPAMENTO E INVENTÁRIO COMPLETO */}
             {tab === 'equipamento' && (
               <EquipmentTab
-                character={character}
-                computed={computed}
+                character={displayCharacter}
+                computed={displayComputed}
                 onUpdateCharacter={onUpdateCharacter}
                 onOpenEquipWeapons={() => setPicker({ kind: 'equip_weapons' })}
               />
             )}
 
             {/* ABA 5: TALENTOS & TRAÇOS */}
-            {tab === 'talentos' && <SheetFeatsTab computed={computed} />}
+            {tab === 'talentos' && <SheetFeatsTab computed={displayComputed} />}
 
             {/* ABA 6: NOTAS */}
             {tab === 'notas' && (
               <SheetNotesTab
-                character={character}
+                character={displayCharacter}
                 onUpdateCharacter={onUpdateCharacter}
               />
             )}
@@ -3457,9 +3561,9 @@ export function PlannerWorkspace({
       {/* Modo Combate em tela cheia */}
       <CombatModeOverlay
         open={combatModeOpen}
-        character={character}
-        computed={computed}
-        resources={liveResources}
+        character={displayCharacter}
+        computed={displayComputed}
+        resources={displayResources}
         onClose={() => setCombatModeOpen(false)}
         onUpdateCharacter={onUpdateCharacter}
         onRollD20={rollD20WithRules}
@@ -3505,14 +3609,14 @@ export function PlannerWorkspace({
               <div className="text-center space-y-1">
                 <div className="flex items-baseline justify-center gap-1.5 font-mono tabular-nums">
                   <span className="text-3xl font-bold text-[#1C1917] dark:text-white">
-                    {character.currentHp}
+                    {displayCharacter.currentHp}
                   </span>
                   <span className="text-base text-[#57534E] dark:text-[#94A3B8]">
-                    / {computed.maxHp}
+                    / {displayComputed.maxHp}
                   </span>
-                  {character.tempHp > 0 && (
+                  {displayCharacter.tempHp > 0 && (
                     <span className="text-sm font-semibold text-[#15803D] dark:text-[#4ADE80]">
-                      +{character.tempHp} tmp
+                      +{displayCharacter.tempHp} tmp
                     </span>
                   )}
                 </div>
@@ -3520,7 +3624,7 @@ export function PlannerWorkspace({
                   <div
                     className="h-full bg-[#7F1D1D] dark:bg-[#B8322E] transition-all"
                     style={{
-                      width: `${Math.min(100, Math.max(0, (character.currentHp / Math.max(1, computed.maxHp)) * 100))}%`,
+                      width: `${Math.min(100, Math.max(0, (displayCharacter.currentHp / Math.max(1, displayComputed.maxHp)) * 100))}%`,
                     }}
                   />
                 </div>
@@ -3723,6 +3827,12 @@ export function PlannerWorkspace({
                 onClick={() => {
                   setMobileShowPlanner(false);
                   setTab(id);
+                  requestAnimationFrame(() => {
+                    const target = document.getElementById('forja-sheet-tab-top');
+                    if (target && window.innerWidth < 1024) {
+                      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  });
                 }}
                 className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors ${
                   active

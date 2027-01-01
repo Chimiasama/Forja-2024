@@ -13,7 +13,12 @@ import {
   Undo2,
 } from 'lucide-react';
 import { Character, RollLogEntry } from './types/dnd2024';
-import { createEmptyDraftCharacter, createSeedCharacters } from './rules/calculator';
+import {
+  computeCharacter,
+  createEmptyDraftCharacter,
+  createSeedCharacters,
+  normalizeCharacter,
+} from './rules/calculator';
 import {
   AppBackupSettings,
   CURRENT_SCHEMA_VERSION,
@@ -57,6 +62,10 @@ const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
 
 // Loaders reaproveitados por React.lazy, pré-carregamento ocioso e prefetch ao passar o mouse/tocar
 const loadPlannerWorkspace = () => import('./components/PlannerWorkspace');
+const loadPdfExportModal = () => import('./components/PdfExportModal');
+const PdfExportModal = lazy(() =>
+  loadPdfExportModal().then((m) => ({ default: m.PdfExportModal }))
+);
 const loadNewCharacterWizard = () => import('./components/NewCharacterWizard');
 const loadCompendiumBrowsers = () => import('./components/CompendiumBrowsers');
 const loadRulesGlossaryBrowser = () => import('./components/RulesGlossaryBrowser');
@@ -223,6 +232,7 @@ export default function App() {
   const backupFileInputRef = useRef<HTMLInputElement>(null);
   const [importFeedback, setImportFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [pdfRequestId, setPdfRequestId] = useState(0);
+  const [rosterPdfCharId, setRosterPdfCharId] = useState<string | null>(null);
   const [undoLevelUpRequestId, setUndoLevelUpRequestId] = useState(0);
   const [a11y, setA11y] = useState<AccessibilitySettings>(() => {
     const initial = loadAccessibilitySettings();
@@ -1189,6 +1199,10 @@ export default function App() {
                   onDuplicateCharacter={handleDuplicateCharacter}
                   onDeleteCharacter={handleDeleteCharacter}
                   onExportCharacterJson={handleExportSingleJson}
+                  onExportCharacterPdf={(id) => {
+                    void loadSpells().catch(() => {});
+                    setRosterPdfCharId(id);
+                  }}
                   onPrefetchView={(v) => prefetchView(v)}
                 />
               )}
@@ -1253,16 +1267,22 @@ export default function App() {
             </Suspense>
           )}
         </main>
-
-        <footer className="border-t border-[#E2DED5] dark:border-[#232A37] no-print">
-          <div className="w-full px-4 lg:px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#57534E] dark:text-[#64748B]">
-            <span>Forja 2024 · Planejador e ficha automatizada D&amp;D 2024</span>
-            <span>
-              100% offline · Salvo em {storageEngine === 'indexeddb' ? 'IndexedDB' : 'localStorage'}
-            </span>
-          </div>
-        </footer>
       </div>
+
+      {rosterPdfCharId && (() => {
+        const target = characters.find((c) => c.id === rosterPdfCharId);
+        if (!target) return null;
+        return (
+          <Suspense fallback={null}>
+            <PdfExportModal
+              open={true}
+              character={target}
+              computed={computeCharacter(target)}
+              onClose={() => setRosterPdfCharId(null)}
+            />
+          </Suspense>
+        );
+      })()}
 
       {deletedToast && (
         <div

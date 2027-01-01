@@ -79,7 +79,11 @@ export function WizardClassStep({
                   onClick={() =>
                     onUpdateCharacter((p) => {
                       const next = Math.max(1, (p.targetLevel ?? 1) - 1);
-                      return { ...p, targetLevel: next > 1 ? next : undefined };
+                      return {
+                        ...p,
+                        targetLevel: next > 1 ? next : undefined,
+                        playLevel: next > 1 ? p.playLevel : undefined,
+                      };
                     })
                   }
                   className="w-7 h-7 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-sm font-bold disabled:opacity-40 cursor-pointer"
@@ -94,6 +98,7 @@ export function WizardClassStep({
                     onUpdateCharacter((p) => ({
                       ...p,
                       targetLevel: next > 1 ? next : undefined,
+                      playLevel: next > 1 ? p.playLevel : undefined,
                     }));
                   }}
                   className="px-2.5 py-1 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]"
@@ -120,6 +125,24 @@ export function WizardClassStep({
                 </button>
               </div>
             </div>
+            {target > 1 && (
+              <label className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex items-start gap-2 cursor-pointer text-[11px] text-[#1C1917] dark:text-[#E2E8F0]">
+                <input
+                  type="checkbox"
+                  checked={character.playLevel === 1}
+                  onChange={(e) =>
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      playLevel: e.target.checked ? 1 : undefined,
+                    }))
+                  }
+                  className="mt-0.5 w-4 h-4 accent-[#7F1D1D] shrink-0"
+                />
+                <span>
+                  <strong>Deixar planejado, mas começar jogando no Nível 1</strong> — todas as escolhas até o Nível {target} ficam salvas e você só avança o nível quando a campanha subir.
+                </span>
+              </label>
+            )}
             {target > 1 && (
               <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
                 <span className="font-semibold text-[#1C1917] dark:text-[#F1F5F9]">

@@ -214,6 +214,7 @@ export function WizardSummaryStep({
                   onUpdateCharacter((p) => ({
                     ...p,
                     targetLevel: next > 1 ? next : undefined,
+                    playLevel: next > 1 ? p.playLevel : undefined,
                   }));
                 }}
                 className="px-3 py-1.5 rounded-md border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-xs font-bold text-[#7F1D1D] dark:text-[#FCA5A5]"
@@ -225,6 +226,24 @@ export function WizardSummaryStep({
                 ))}
               </select>
             </div>
+            {target > 1 && (
+              <label className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex items-start gap-2 cursor-pointer text-[11px] text-[#1C1917] dark:text-[#E2E8F0]">
+                <input
+                  type="checkbox"
+                  checked={character.playLevel === 1}
+                  onChange={(e) =>
+                    onUpdateCharacter((p) => ({
+                      ...p,
+                      playLevel: e.target.checked ? 1 : undefined,
+                    }))
+                  }
+                  className="mt-0.5 w-4 h-4 accent-[#7F1D1D] shrink-0"
+                />
+                <span>
+                  <strong>Deixar planejado, mas começar jogando no Nível 1</strong> — a ficha exibirá apenas o Nível 1 enquanto suas escolhas até o Nível {target} ficam salvas.
+                </span>
+              </label>
+            )}
             {target > 1 && (
               <div className="pt-2 border-t border-[#E5E2DA] dark:border-[#262D3B] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#57534E] dark:text-[#CBD5E1]">
                 <div className="space-y-0.5">

@@ -328,11 +328,6 @@ export function renderIntegratedIllustratedSheet(
     doc.setFontSize(22);
     doc.setTextColor(...l.titleColor);
     doc.text(String(computed.armorClass), l.shieldCx, l.shieldValY, { align: 'center' });
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4.4);
-    doc.setTextColor(...l.mutedColor);
-    doc.text(pdfSafe('CLASSE DE'), l.shieldCx, l.shieldSubY - 1.2, { align: 'center' });
-    doc.text(pdfSafe('ARMADURA'), l.shieldCx, l.shieldSubY + 1.0, { align: 'center' });
   }
 
   // 5. Bloco Combate Direita (Dados de Vida & Testes contra a Morte)
@@ -342,15 +337,66 @@ export function renderIntegratedIllustratedSheet(
     const y0 = drawBoxTitle(doc, l, b, 'Dados de Vida  |  Morte');
     // Esquerda: Dados de Vida
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(4.8);
+    doc.setFontSize(4.6);
     doc.setTextColor(...l.mutedColor);
-    doc.text(pdfSafe('TOTAL / ATUAL'), b.x + 2, y0 + 1.6);
-    const dvFit = fitSingleLine(doc, hitDiceText, midX - b.x - 4, 7.6, 5.2, 'bold');
-    doc.setTextColor(...l.inkColor);
-    doc.text(dvFit.text, b.x + 2, y0 + 5.8);
-    doc.setDrawColor(...l.ruleColor);
-    doc.setLineWidth(0.2);
-    doc.line(b.x + 2, y0 + 9.2, midX - 2, y0 + 9.2);
+    doc.text(pdfSafe('TOTAL / ATUAL'), b.x + 1.8, y0 + 1.5);
+
+    const dicePool = [...(computed.hitDicePool ?? [])]
+      .filter((d) => d.count > 0)
+      .sort((a, b2) => a.sides - b2.sides);
+    const leftAreaW = midX - b.x - 3.4;
+
+    const drawIlusDieCell = (
+      cx: number,
+      cy: number,
+      cellW: number,
+      label: string,
+      fontSize: number
+    ) => {
+      const valText = pdfSafe(label);
+      const sepText = '/';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(fontSize);
+      const valW = doc.getTextWidth(valText);
+      doc.setFont('helvetica', 'normal');
+      const sepW = doc.getTextWidth(sepText);
+      const gap = 0.55;
+      const blankW = Math.max(1.8, cellW - valW - sepW - gap * 2);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(...l.inkColor);
+      doc.text(valText, cx, cy);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...l.mutedColor);
+      doc.text(sepText, cx + valW + gap, cy);
+
+      const lx = cx + valW + gap + sepW + gap;
+      doc.setDrawColor(...l.ruleColor);
+      doc.setLineWidth(0.2);
+      doc.line(lx, cy + 0.4, lx + blankW, cy + 0.4);
+    };
+
+    if (dicePool.length <= 1) {
+      const dvFit = fitSingleLine(doc, hitDiceText, leftAreaW - 0.6, 7.6, 5.2, 'bold');
+      doc.setTextColor(...l.inkColor);
+      doc.text(dvFit.text, b.x + 2, y0 + 5.8);
+      doc.setDrawColor(...l.ruleColor);
+      doc.setLineWidth(0.2);
+      doc.line(b.x + 2, y0 + 9.2, midX - 2, y0 + 9.2);
+    } else if (dicePool.length === 2) {
+      drawIlusDieCell(b.x + 1.8, y0 + 5.1, leftAreaW, `${dicePool[0].count}d${dicePool[0].sides}`, 5.8);
+      drawIlusDieCell(b.x + 1.8, y0 + 8.8, leftAreaW, `${dicePool[1].count}d${dicePool[1].sides}`, 5.8);
+    } else {
+      const colW = leftAreaW / 2 - 0.4;
+      dicePool.slice(0, 4).forEach((d, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx = b.x + 1.6 + col * (colW + 0.8);
+        const cy = row === 0 ? y0 + 5.0 : y0 + 8.6;
+        drawIlusDieCell(cx, cy, colW, `${d.count}d${d.sides}`, 4.7);
+      });
+    }
 
     // Divisória vertical sutil
     doc.line(midX, y0 - 0.5, midX, b.y + b.h - 2);

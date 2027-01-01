@@ -517,7 +517,7 @@ export function drawSectionHeader(
   } else if (ds === 'horror' || ds === 'sombra') {
     doc.setFillColor(...p.accent);
     doc.roundedRect(x, y, w, 5.2, 0.5, 0.5, 'F');
-    const rim: [number, number, number] = ds === 'horror' ? [220, 142, 162] : [188, 202, 220];
+    const rim: [number, number, number] = ds === 'horror' ? [182, 172, 176] : [188, 202, 220];
     doc.setDrawColor(...rim);
     doc.setLineWidth(0.24);
     doc.line(x + 1.0, y + 5.1, x + w - 1.0, y + 5.1);

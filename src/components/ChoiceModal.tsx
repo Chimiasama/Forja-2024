@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Lock, Search, X } from 'lucide-react';
 import { matchesSearch } from '../utils/search';
 import { useBackHandler } from '../hooks/useBackButton';
@@ -74,6 +74,7 @@ export function ChoiceModal({
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [draftIds, setDraftIds] = useState<string[]>([]);
   const [expandedId, setExpandedId] = useState<string>('');
+  const wasOpenRef = useRef(false);
   useBackHandler(open, onClose);
 
   const ineligibleCount = useMemo(
@@ -97,7 +98,7 @@ export function ChoiceModal({
   const hasGroups = availableGroups.length > 1;
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setQuery('');
       setShowIneligible(false);
       setGroupFilter('all');
@@ -125,6 +126,7 @@ export function ChoiceModal({
       }
       setExpandedGroups(initialExpanded);
     }
+    wasOpenRef.current = open;
   }, [open, selectedIds, items, showEligibilityFilter]);
 
   useEffect(() => {

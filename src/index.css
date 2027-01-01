@@ -282,11 +282,11 @@ html[data-palette='forja'] {
     background: linear-gradient(180deg, rgba(255, 254, 250, 0.96) 0%, rgba(238, 236, 250, 0.95) 100%);
   }
 
-  html[data-palette='aberracao'] .theme-ac-shield-img :is(.shield-label, .shield-sublabel) { color: #0E4742; text-shadow: 0 1px 0 rgba(240, 253, 250, 0.9); }
-  html[data-palette='aberracao'] .theme-ac-shield-img .shield-value { color: #072F2C; }
+  html[data-palette='aberracao'] .theme-ac-shield-img :is(.shield-label, .shield-sublabel) { color: #0F3D40; text-shadow: 0 1px 0 rgba(238, 244, 244, 0.9); }
+  html[data-palette='aberracao'] .theme-ac-shield-img .shield-value { color: #082325; }
   html[data-palette='aberracao'] .theme-ac-shield-img .shield-plaque {
-    border-color: #1F7A70;
-    background: linear-gradient(180deg, rgba(248, 254, 253, 0.96) 0%, rgba(217, 245, 240, 0.94) 100%);
+    border-color: #1B6B6E;
+    background: linear-gradient(180deg, rgba(244, 249, 249, 0.96) 0%, rgba(223, 235, 235, 0.95) 100%);
   }
 
   html[data-palette='multidimensional'] .theme-ac-shield-img :is(.shield-label, .shield-sublabel) { color: #3D1F6E; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9); }
@@ -320,11 +320,11 @@ html[data-palette='forja'] {
     background: linear-gradient(180deg, rgba(248, 250, 252, 0.96) 0%, rgba(226, 232, 240, 0.94) 100%);
   }
 
-  html[data-palette='horror'] .theme-ac-shield-img :is(.shield-label, .shield-sublabel) { color: #5C1229; text-shadow: 0 1px 0 rgba(255, 240, 244, 0.88); }
-  html[data-palette='horror'] .theme-ac-shield-img .shield-value { color: #3B0818; }
+  html[data-palette='horror'] .theme-ac-shield-img :is(.shield-label, .shield-sublabel) { color: #3D1A23; text-shadow: 0 1px 0 rgba(243, 241, 242, 0.88); }
+  html[data-palette='horror'] .theme-ac-shield-img .shield-value { color: #240E14; }
   html[data-palette='horror'] .theme-ac-shield-img .shield-plaque {
-    border-color: #881337;
-    background: linear-gradient(180deg, rgba(255, 246, 248, 0.96) 0%, rgba(245, 222, 228, 0.95) 100%);
+    border-color: #4A1D29;
+    background: linear-gradient(180deg, rgba(246, 244, 245, 0.96) 0%, rgba(232, 228, 230, 0.95) 100%);
   }
 
   /* Banner horizontal de Vitais inspirado no mockup (PV · Escudo CA central · Dados de Vida | Testes contra a Morte) */
@@ -677,20 +677,20 @@ html[data-palette='forja'] {
     box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
   }
   html[data-palette='horror'] :is(.theme-card-framed-hero, .theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(253, 245, 246, 0.96) 0%, rgba(247, 230, 233, 0.96) 100%) !important;
-    box-shadow: 0 12px 28px -14px rgba(76, 5, 25, 0.34), inset 0 0 22px rgba(136, 19, 55, 0.12);
+    background: linear-gradient(180deg, rgba(244, 241, 242, 0.96) 0%, rgba(231, 226, 228, 0.96) 100%) !important;
+    box-shadow: 0 12px 28px -14px rgba(32, 16, 21, 0.34), inset 0 0 22px rgba(74, 29, 41, 0.08);
   }
   html.dark[data-palette='horror'] :is(.theme-card-framed-hero, .theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(35, 14, 22, 0.95) 0%, rgba(16, 8, 12, 0.95) 100%) !important;
-    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.74), inset 0 0 26px rgba(190, 18, 60, 0.12);
+    background: linear-gradient(180deg, rgba(26, 20, 23, 0.95) 0%, rgba(12, 10, 11, 0.95) 100%) !important;
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.78), inset 0 0 26px rgba(74, 29, 41, 0.14);
   }
   html[data-palette='horror'] .theme-card-framed {
-    background: linear-gradient(180deg, #FFF9FA 0%, #F8E8EB 100%) !important;
-    box-shadow: 0 4px 10px -4px rgba(76, 5, 25, 0.25);
+    background: linear-gradient(180deg, #F8F6F7 0%, #EAE6E8 100%) !important;
+    box-shadow: 0 4px 10px -4px rgba(32, 16, 21, 0.24);
   }
   html.dark[data-palette='horror'] .theme-card-framed {
-    background: linear-gradient(180deg, #2A111A 0%, #14090E 100%) !important;
-    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.62);
+    background: linear-gradient(180deg, #21191C 0%, #110D0F 100%) !important;
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.66);
   }
 
   /* Botões secundários do topo da ficha harmonizados com cada tema */
@@ -1114,33 +1114,33 @@ html[data-palette='forja'] {
 
   html[data-palette='aberracao'] .theme-hero-card:not(.theme-card-framed-hero),
   html[data-palette='aberracao'] .theme-sheet-card:not(.theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(243, 252, 251, 0.96) 0%, rgba(218, 245, 240, 0.95) 100%) !important;
-    border: 2px solid #3D9A92 !important;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.11), 0 10px 26px -14px rgba(15, 118, 110, 0.3), inset 0 0 24px rgba(45, 212, 191, 0.14);
+    background: linear-gradient(180deg, rgba(238, 244, 244, 0.96) 0%, rgba(221, 232, 232, 0.95) 100%) !important;
+    border: 2px solid #2A6366 !important;
+    box-shadow: 0 0 0 3px rgba(107, 33, 168, 0.1), 0 10px 26px -14px rgba(17, 75, 79, 0.34), inset 0 0 24px rgba(27, 107, 110, 0.1);
   }
   html.dark[data-palette='aberracao'] .theme-hero-card:not(.theme-card-framed-hero),
   html.dark[data-palette='aberracao'] .theme-sheet-card:not(.theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(13, 31, 34, 0.94) 0%, rgba(9, 18, 22, 0.95) 100%) !important;
-    border: 2px solid #2A8C82 !important;
-    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.11), 0 12px 30px -14px rgba(0, 0, 0, 0.72), inset 0 0 26px rgba(45, 212, 191, 0.08);
+    background: linear-gradient(180deg, rgba(14, 30, 33, 0.94) 0%, rgba(8, 17, 20, 0.95) 100%) !important;
+    border: 2px solid #2A6366 !important;
+    box-shadow: 0 0 0 3px rgba(126, 90, 155, 0.12), 0 12px 30px -14px rgba(0, 0, 0, 0.74), inset 0 0 26px rgba(107, 33, 168, 0.08);
   }
   html[data-palette='aberracao'] .theme-stat-box:not(.theme-card-framed) {
-    background: linear-gradient(180deg, #F8FEFD 0%, #E2F8F3 100%) !important;
-    border: 2px solid #3D9A92 !important;
-    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.12), 0 3px 9px -3px rgba(15, 118, 110, 0.24);
+    background: linear-gradient(180deg, #F4F8F8 0%, #DFECEC 100%) !important;
+    border: 2px solid #2A6366 !important;
+    box-shadow: inset 0 0 0 1px rgba(107, 33, 168, 0.1), 0 3px 9px -3px rgba(17, 75, 79, 0.24);
   }
   html.dark[data-palette='aberracao'] .theme-stat-box:not(.theme-card-framed) {
-    background: linear-gradient(180deg, #0E2528 0%, #091519 100%) !important;
-    border: 2px solid #2DD4BF !important;
-    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.16), 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(180deg, #102427 0%, #091316 100%) !important;
+    border: 2px solid #4A7D80 !important;
+    box-shadow: inset 0 0 0 1px rgba(126, 90, 155, 0.18), 0 4px 12px -4px rgba(0, 0, 0, 0.62);
   }
   html[data-palette='aberracao'] .theme-ac-shield {
-    background: linear-gradient(160deg, #14B8A6 0%, #0F766E 52%, #6B21A8 100%);
-    color: #F0FDFA;
+    background: linear-gradient(160deg, #1B6B6E 0%, #114B4F 54%, #4C1D95 100%);
+    color: #F0F6F6;
   }
   html.dark[data-palette='aberracao'] .theme-ac-shield {
-    background: linear-gradient(160deg, #2DD4BF 0%, #0D9488 48%, #581C87 100%);
-    color: #F0FDFA;
+    background: linear-gradient(160deg, #2A7D80 0%, #0F4043 48%, #3B0764 100%);
+    color: #F0F6F6;
   }
 
   html[data-palette='multidimensional'] .theme-hero-card:not(.theme-card-framed-hero),
@@ -1176,37 +1176,37 @@ html[data-palette='forja'] {
 
   html[data-palette='horror'] .theme-hero-card:not(.theme-card-framed-hero),
   html[data-palette='horror'] .theme-sheet-card:not(.theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(253, 245, 246, 0.96) 0%, rgba(247, 230, 233, 0.95) 100%) !important;
-    border: 2px solid #964C62 !important;
-    box-shadow: 0 0 0 3px rgba(136, 19, 55, 0.13), 0 10px 26px -14px rgba(76, 5, 25, 0.34), inset 0 0 22px rgba(136, 19, 55, 0.1);
+    background: linear-gradient(180deg, rgba(244, 241, 242, 0.96) 0%, rgba(231, 226, 228, 0.95) 100%) !important;
+    border: 2px solid #6B5B61 !important;
+    box-shadow: 0 0 0 3px rgba(74, 29, 41, 0.12), 0 10px 26px -14px rgba(32, 16, 21, 0.34), inset 0 0 22px rgba(74, 29, 41, 0.08);
   }
   html.dark[data-palette='horror'] .theme-hero-card:not(.theme-card-framed-hero),
   html.dark[data-palette='horror'] .theme-sheet-card:not(.theme-card-framed-sheet) {
-    background: linear-gradient(180deg, rgba(35, 14, 22, 0.94) 0%, rgba(16, 8, 12, 0.95) 100%) !important;
-    border: 2px solid #8A324D !important;
-    box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.09), 0 12px 30px -14px rgba(0, 0, 0, 0.74), inset 0 0 26px rgba(190, 18, 60, 0.1);
+    background: linear-gradient(180deg, rgba(26, 20, 23, 0.94) 0%, rgba(12, 10, 11, 0.95) 100%) !important;
+    border: 2px solid #5F4A52 !important;
+    box-shadow: 0 0 0 3px rgba(139, 123, 128, 0.08), 0 12px 30px -14px rgba(0, 0, 0, 0.78), inset 0 0 26px rgba(74, 29, 41, 0.14);
   }
   html[data-palette='horror'] .theme-stat-box:not(.theme-card-framed) {
-    background: linear-gradient(180deg, #FFF9FA 0%, #F8E8EB 100%) !important;
-    border: 2px solid #964C62 !important;
-    box-shadow: inset 0 0 0 1px rgba(136, 19, 55, 0.14), 0 3px 9px -3px rgba(76, 5, 25, 0.25);
+    background: linear-gradient(180deg, #F8F6F7 0%, #EAE6E8 100%) !important;
+    border: 2px solid #6B5B61 !important;
+    box-shadow: inset 0 0 0 1px rgba(74, 29, 41, 0.12), 0 3px 9px -3px rgba(32, 16, 21, 0.24);
   }
   html.dark[data-palette='horror'] .theme-stat-box:not(.theme-card-framed) {
-    background: linear-gradient(180deg, #2A111A 0%, #14090E 100%) !important;
-    border: 2px solid #A84060 !important;
-    box-shadow: inset 0 0 0 1px rgba(251, 113, 133, 0.14), 0 4px 12px -4px rgba(0, 0, 0, 0.62);
+    background: linear-gradient(180deg, #21191C 0%, #110D0F 100%) !important;
+    border: 2px solid #6E565E !important;
+    box-shadow: inset 0 0 0 1px rgba(185, 169, 174, 0.1), 0 4px 12px -4px rgba(0, 0, 0, 0.66);
   }
   html[data-palette='horror'] .theme-ac-shield {
-    background: linear-gradient(160deg, #BE123C 0%, #881337 58%, #334155 100%);
-    color: #FFF1F2;
+    background: linear-gradient(160deg, #6B2435 0%, #4A1D29 58%, #27272A 100%);
+    color: #F4F1F2;
   }
   html.dark[data-palette='horror'] .theme-ac-shield {
-    background: linear-gradient(160deg, #FB7185 0%, #9F1239 50%, #261420 100%);
-    color: #FFF1F2;
+    background: linear-gradient(160deg, #7D3043 0%, #4A1D29 52%, #18181B 100%);
+    color: #F4F1F2;
   }
 
   /* Expansão global para Início, Wizard, Compêndio, Magias, Talentos e Regras em TODOS os 13 temas */
-  html[data-palette='elfico'] main :is(.bg-white, .bg-white\/95, .bg-white\/90).border:not(.theme-card-framed-hero):not(.theme-card-framed-sheet):not(.theme-card-framed-panel):not(.theme-card-framed-flush):not(.theme-card-framed) {
+  html:not(.dark)[data-palette='elfico'] main :is(.bg-white, .bg-white\/95, .bg-white\/90).border:not(.theme-card-framed-hero):not(.theme-card-framed-sheet):not(.theme-card-framed-panel):not(.theme-card-framed-flush):not(.theme-card-framed) {
     background-color: rgba(252, 249, 240, 0.94) !important;
     border-color: #96A77A !important;
     box-shadow:
@@ -1220,21 +1220,21 @@ html[data-palette='forja'] {
       0 1px 0 rgba(134, 239, 172, 0.08) inset,
       0 8px 20px -12px rgba(0, 0, 0, 0.55);
   }
-  html[data-palette='elfico'] main header.border-b {
+  html:not(.dark)[data-palette='elfico'] main header.border-b {
     border-color: #B4C29A !important;
   }
   html.dark[data-palette='elfico'] main header.border-b {
     border-color: #2E4C36 !important;
   }
-  html[data-palette='elfico'] main .bg-\[\#FAF9F6\],
-  html[data-palette='elfico'] main .bg-\[\#EFEDE7\] {
+  html:not(.dark)[data-palette='elfico'] main .bg-\[\#FAF9F6\],
+  html:not(.dark)[data-palette='elfico'] main .bg-\[\#EFEDE7\] {
     background-color: rgba(242, 244, 233, 0.92) !important;
   }
   html.dark[data-palette='elfico'] main .dark\:bg-\[\#12161D\],
   html.dark[data-palette='elfico'] main .dark\:bg-\[\#11151C\] {
     background-color: rgba(13, 23, 17, 0.92) !important;
   }
-  html[data-palette='elfico'] .forja-app-header {
+  html:not(.dark)[data-palette='elfico'] .forja-app-header {
     border-bottom-color: #9FB084 !important;
     box-shadow: 0 4px 16px -10px rgba(20, 83, 45, 0.3);
   }
@@ -1243,7 +1243,7 @@ html[data-palette='forja'] {
   }
 
   /* Expansão global harmonizada para os outros 12 temas temáticos (claro e escuro) */
-  html[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main :is(.bg-white, .bg-white\/95, .bg-white\/90).border:not(.theme-card-framed-hero):not(.theme-card-framed-sheet):not(.theme-card-framed-panel):not(.theme-card-framed-flush):not(.theme-card-framed) {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main :is(.bg-white, .bg-white\/95, .bg-white\/90).border:not(.theme-card-framed-hero):not(.theme-card-framed-sheet):not(.theme-card-framed-panel):not(.theme-card-framed-flush):not(.theme-card-framed) {
     background-color: color-mix(in srgb, var(--forja-surface-light) 82%, #FFFFFF) !important;
     border-color: color-mix(in srgb, var(--forja-accent) 34%, #D8D3C8) !important;
     box-shadow:
@@ -1259,7 +1259,7 @@ html[data-palette='forja'] {
   }
 
   /* Fundo levemente aquecido/matizado nos painéis e cards emoldurados fora da ficha */
-  html[data-palette]:not([data-palette='limpo']) :is(.theme-card-framed-panel, .theme-card-framed-flush) {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']) :is(.theme-card-framed-panel, .theme-card-framed-flush) {
     background: linear-gradient(180deg, color-mix(in srgb, var(--forja-surface-light) 45%, rgba(255, 255, 255, 0.97)) 0%, color-mix(in srgb, var(--forja-surface-light-alt) 62%, rgba(255, 255, 255, 0.96)) 100%) !important;
     box-shadow: 0 10px 24px -15px var(--forja-glow), inset 0 0 18px color-mix(in srgb, var(--forja-accent) 6%, transparent);
   }
@@ -1267,28 +1267,28 @@ html[data-palette='forja'] {
     background: linear-gradient(180deg, color-mix(in srgb, var(--forja-surface-dark) 76%, var(--forja-bg-dark)) 0%, color-mix(in srgb, var(--forja-bg-dark) 88%, var(--forja-surface-dark)) 100%) !important;
     box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.65), inset 0 0 22px color-mix(in srgb, var(--forja-accent-soft) 7%, transparent);
   }
-  html[data-palette]:not([data-palette='limpo']) main button.border:not(.bg-\[\#7F1D1D\]):not(.dark\:bg-\[\#B8322E\]) {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']) main button.border:not(.bg-\[\#7F1D1D\]):not(.dark\:bg-\[\#B8322E\]) {
     border-color: color-mix(in srgb, var(--forja-accent) 30%, #C7BFB0) !important;
   }
   html.dark[data-palette]:not([data-palette='limpo']) main button.border:not(.bg-\[\#7F1D1D\]):not(.dark\:bg-\[\#B8322E\]) {
     border-color: color-mix(in srgb, var(--forja-accent-border) 34%, #2F3849) !important;
   }
-  html[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .bg-\[\#FAF9F6\],
-  html[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .bg-\[\#EFEDE7\] {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .bg-\[\#FAF9F6\],
+  html:not(.dark)[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .bg-\[\#EFEDE7\] {
     background-color: color-mix(in srgb, var(--forja-surface-light-alt) 62%, #FAF9F6) !important;
   }
   html.dark[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .dark\:bg-\[\#12161D\],
   html.dark[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main .dark\:bg-\[\#11151C\] {
     background-color: color-mix(in srgb, var(--forja-bg-dark) 78%, var(--forja-surface-dark)) !important;
   }
-  html[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) .forja-app-header {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) .forja-app-header {
     border-bottom-color: color-mix(in srgb, var(--forja-accent) 36%, #E2DED5) !important;
     box-shadow: 0 4px 16px -10px var(--forja-glow);
   }
   html.dark[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) .forja-app-header {
     border-bottom-color: color-mix(in srgb, var(--forja-accent-border) 30%, var(--forja-bg-dark)) !important;
   }
-  html[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main header.border-b {
+  html:not(.dark)[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main header.border-b {
     border-color: color-mix(in srgb, var(--forja-accent) 30%, #E2DED5) !important;
   }
   html.dark[data-palette]:not([data-palette='limpo']):not([data-palette='elfico']) main header.border-b {

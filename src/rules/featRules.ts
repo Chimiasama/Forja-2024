@@ -105,13 +105,33 @@ export function getRequiredFeatSlots(
   return slots;
 }
 
+const REPEATABLE_FEAT_IDS = new Set([
+  'aumento-no-valor-de-atributo',
+  'habilidoso',
+  'adepto-elemental',
+]);
+
+function isFeatRepeatable(feat: Feat): boolean {
+  if (REPEATABLE_FEAT_IDS.has(feat.id)) return true;
+  if (/repet[íi]vel/i.test(feat.summary)) return true;
+  return (feat.benefits ?? []).some((b) => /repet[íi]vel/i.test(b));
+}
+
 export function isFeatEligible(
   feat: Feat,
   character: Character,
   abilities: Record<AbilityKey, number>,
   cls: CharacterClass | undefined,
-  allClassEntries?: { cls: CharacterClass; level: number; subclassId?: string }[]
+  allClassEntries?: { cls: CharacterClass; level: number; subclassId?: string }[],
+  currentSlotId?: string
 ): { eligible: boolean; reason?: string } {
+  // Talento já adquirido em outro slot (a menos que seja repetível)
+  const alreadyOwnedInOtherSlot = (character.featSelections ?? []).some(
+    (s) => s.slotId !== currentSlotId && !s.isAsi && s.featId === feat.id
+  );
+  if (alreadyOwnedInOtherSlot && !isFeatRepeatable(feat)) {
+    return { eligible: false, reason: 'Já adquirido' };
+  }
   if (feat.minLevel && character.level < feat.minLevel) {
     return { eligible: false, reason: `Requer nível ${feat.minLevel}+` };
   }

@@ -419,10 +419,12 @@ export function SheetCombatTab({
                 <input
                   type="number"
                   min={1}
+                  placeholder="0"
                   value={concDamage}
                   onChange={(e) => setConcDamage(e.target.value)}
                   aria-label="Dano sofrido para teste de Concentração"
-                  className="w-12 px-1.5 py-0.5 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] font-mono text-[11px] text-center"
+                  title="Digite o dano sofrido para calcular a CD (máx. 10 ou metade do dano, até 30)"
+                  className="w-16 px-2 py-1 rounded border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#1A1F29] text-[#1C1917] dark:text-[#F1F5F9] font-mono text-xs text-center tabular-nums"
                 />
                 <button
                   type="button"
@@ -867,7 +869,7 @@ export function SheetCombatTab({
                         });
                         const vexActive = Boolean(character.activeToggles?.['combate-vex-vantagem']);
                         if (vexActive) {
-                          cond.advReasons.push('Afligir (Vex)');
+                          cond.advReasons.push('Afligir');
                           onUpdateCharacter((p) => ({
                             ...p,
                             activeToggles: { ...(p.activeToggles ?? {}), 'combate-vex-vantagem': false },
@@ -882,7 +884,7 @@ export function SheetCombatTab({
                           action:
                             atk.weapon.mastery === 'Afligir'
                               ? {
-                                  label: 'Acertou → Vex (Vantagem no próximo)',
+                                  label: 'Acertou → Afligir (Vantagem no próximo)',
                                   toggleKey: 'combate-vex-vantagem',
                                   value: true,
                                 }
@@ -996,8 +998,8 @@ export function SheetCombatTab({
                         }`}
                       >
                         {character.activeToggles?.['combate-vex-vantagem']
-                          ? 'Vantagem Vex ativa ✓'
-                          : 'Acertou (Vex → Vantagem)'}
+                          ? 'Vantagem (Afligir) ativa ✓'
+                          : 'Acertou (Afligir → Vantagem)'}
                       </button>
                     )}
                     {atk.weapon.mastery === 'Entalhar' && (

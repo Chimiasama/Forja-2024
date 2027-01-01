@@ -70,6 +70,12 @@ export interface SheetHeaderRibbonProps {
   onOpenHpModal: () => void;
   onDismissCleanupNotice: () => void;
   onDismissRestNotice: () => void;
+  /** Em telas pequenas, recolhe o banner grande de PV/CA/Morte para liberar espaço às abas secundárias. */
+  compactOnMobile?: boolean;
+  /** Quando definido e maior que character.level, indica que a ficha está exibindo um nível menor que o planejado. */
+  plannedLevel?: number;
+  /** Altera o nível em uso sem apagar escolhas planejadas. */
+  onSetPlayLevel?: (nextLevel: number) => void;
 }
 
 function DeathSaveSuccessGlyph({ palette, active }: { palette: string; active: boolean }) {
@@ -213,6 +219,9 @@ export function SheetHeaderRibbon({
   onOpenHpModal,
   onDismissCleanupNotice,
   onDismissRestNotice,
+  compactOnMobile = false,
+  plannedLevel,
+  onSetPlayLevel,
 }: SheetHeaderRibbonProps) {
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false);
   const [restMenuOpen, setRestMenuOpen] = useState(false);
@@ -325,35 +334,72 @@ export function SheetHeaderRibbon({
 
           {/* Grupo de Controles: Nível + Descanso + Dados */}
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 w-full sm:w-auto pt-2 sm:pt-0 border-t sm:border-t-0 border-[#EFEDE7] dark:border-[#232A37]">
-            {/* Seletor de Nível */}
-            <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print shrink-0">
-              <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">
-                Nível
-              </span>
-              <button
-                type="button"
-                disabled={character.level <= 1}
-                onClick={onOpenLevelDown}
-                title="Reduzir nível (exige confirmação)"
-                aria-label="Reduzir nível"
-                className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] disabled:opacity-40 cursor-pointer"
+            {/* Seletor de Nível (exibe Nv. em uso / planejado quando em modo Pathbuilder) */}
+            {plannedLevel && plannedLevel > character.level && onSetPlayLevel ? (
+              <div
+                className="inline-flex items-center gap-1 rounded-lg bg-[#FEF3C7]/75 dark:bg-[#2E2514] border border-[#B45309]/35 p-1 no-print shrink-0"
+                title={`Exibindo Nível ${character.level} (planejado até Nível ${plannedLevel}). As escolhas futuras ficam salvas.`}
               >
-                −
-              </button>
-              <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] w-6 text-center tabular-nums">
-                {character.level}
-              </span>
-              <button
-                type="button"
-                disabled={character.level >= 20}
-                onClick={onLevelUp}
-                title="Subir para o próximo nível (guiado / multiclasse)"
-                className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 shrink-0"
-              >
-                <TrendingUp className="w-3 h-3" />
-                Subir
-              </button>
-            </div>
+                <span className="text-[11px] font-semibold text-[#92400E] dark:text-[#FCD34D] pl-2 pr-0.5">
+                  Nv.
+                </span>
+                <button
+                  type="button"
+                  disabled={character.level <= 1}
+                  onClick={() => onSetPlayLevel(character.level - 1)}
+                  title="Voltar 1 nível em uso (não apaga nada)"
+                  aria-label="Reduzir nível em uso"
+                  className="w-6 h-6 rounded text-xs font-mono hover:bg-white/80 dark:hover:bg-[#3A2F19] disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#FDE68A] w-6 text-center tabular-nums">
+                  {character.level}
+                </span>
+                <span className="font-mono text-[10px] font-semibold text-[#92400E]/85 dark:text-[#FCD34D]/85 pr-0.5 tabular-nums">
+                  /{plannedLevel}
+                </span>
+                <button
+                  type="button"
+                  disabled={character.level >= plannedLevel}
+                  onClick={() => onSetPlayLevel(character.level + 1)}
+                  title={`Avançar instantaneamente para o Nível ${character.level + 1} (escolhas já prontas)`}
+                  className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 shrink-0"
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  +{1}
+                </button>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-1 rounded-lg bg-[#EFEDE7] dark:bg-[#11151C] p-1 no-print shrink-0">
+                <span className="text-[11px] font-medium text-[#57534E] dark:text-[#94A3B8] pl-2 pr-1">
+                  Nível
+                </span>
+                <button
+                  type="button"
+                  disabled={character.level <= 1}
+                  onClick={onOpenLevelDown}
+                  title="Reduzir nível (exige confirmação)"
+                  aria-label="Reduzir nível"
+                  className="w-6 h-6 rounded text-xs font-mono hover:bg-white dark:hover:bg-[#232A37] disabled:opacity-40 cursor-pointer"
+                >
+                  −
+                </button>
+                <span className="font-mono text-sm font-bold text-[#7F1D1D] dark:text-[#F87171] w-6 text-center tabular-nums">
+                  {character.level}
+                </span>
+                <button
+                  type="button"
+                  disabled={character.level >= 20}
+                  onClick={onLevelUp}
+                  title="Subir para o próximo nível (guiado / multiclasse)"
+                  className="px-2 h-6 rounded text-[11px] font-semibold bg-[#7F1D1D] dark:bg-[#B8322E] text-white hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1 shrink-0"
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  Subir
+                </button>
+              </div>
+            )}
 
             {/* Ações de Mesa: Descanso e Dados */}
             <div className="flex items-center gap-1.5 no-print shrink-0">
@@ -415,7 +461,40 @@ export function SheetHeaderRibbon({
         </div>
       </div>
 
-      {/* KPIs de Combate Sempre Visíveis */}
+      {/* Faixa compacta mobile quando em abas secundárias (libera tela para o conteúdo da aba) */}
+      {compactOnMobile && (
+        <div className="lg:hidden pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] flex items-center justify-between gap-2 text-xs tabular-nums">
+          <button
+            type="button"
+            onClick={onOpenHpModal}
+            title="Toque para ajustar PV, Temporários ou Exaustão"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E2DED5] dark:border-[#262D3B] font-mono font-bold text-[#1C1917] dark:text-[#F1F5F9] cursor-pointer"
+          >
+            <span className="text-[10px] font-sans uppercase text-[#57534E] dark:text-[#94A3B8]">PV</span>
+            <span>{character.currentHp}/{computed.maxHp}</span>
+            {character.tempHp > 0 && (
+              <span className="text-[10px] text-[#15803D] dark:text-[#4ADE80]">+{character.tempHp}</span>
+            )}
+          </button>
+          <div className="inline-flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E2DED5] dark:border-[#262D3B] font-mono font-bold text-[#1C1917] dark:text-[#F1F5F9]">
+              <span className="text-[10px] font-sans uppercase text-[#57534E] dark:text-[#94A3B8]">CA</span>
+              <span>{computed.armorClass}</span>
+            </span>
+            <button
+              type="button"
+              onClick={onOpenCombatMode}
+              title="Modo Combate em tela cheia"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#7F1D1D]/40 dark:border-[#B8322E]/60 bg-[#7F1D1D]/10 dark:bg-[#B8322E]/20 text-[11px] font-bold text-[#7F1D1D] dark:text-[#FCA5A5] cursor-pointer"
+            >
+              <Swords className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* KPIs de Combate Sempre Visíveis (recolhidos no mobile em abas secundárias) */}
+      <div className={compactOnMobile ? 'hidden lg:block' : 'block'}>
       {themeSkin?.acShield && themePalette !== 'limpo' ? (
         <div className="pt-3 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-3 tabular-nums">
           {/* Banner horizontal estilo mockup: PV · Escudo de CA centralizado · Dados de Vida | Testes contra a Morte */}
@@ -838,6 +917,7 @@ export function SheetHeaderRibbon({
         </div>
       </div>
       )}
+      </div>
 
       {computed.conditionEffects.alerts.length > 0 && (
         <div className="px-3 py-2 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1518] border border-[#FECACA] dark:border-[#5C2428] text-xs space-y-1">

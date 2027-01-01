@@ -299,66 +299,7 @@ export async function generateCharacterPdf(
   // Enquadra páginas pintadas dentro da margem segura antes de desenhar o rodapé
   applyPaintedPageFraming(doc);
 
-  // Rodapé consistente com numeração Página X de Y (entre as ilustrações de canto nas páginas pintadas)
-  const usedIntegratedFirstPage = Boolean(
-    options.template === 'ilustrada' &&
-      options.accentTheme &&
-      themeBgs.integrated &&
-      hasIntegratedSheetLayout(options.accentTheme)
-  );
   const pageCount = doc.getNumberOfPages();
-  for (let i = 1; i <= pageCount; i += 1) {
-    doc.setPage(i);
-    if (usedIntegratedFirstPage && i === 1) {
-      doc.setFillColor(...palette.cardBg);
-      doc.setDrawColor(...palette.border);
-      doc.setLineWidth(0.2);
-      doc.roundedRect(68, 289.2, 74, 4.6, 1, 1, 'FD');
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(5.2);
-      doc.setTextColor(...palette.muted);
-      doc.text(
-        pdfSafe(`Forja 2024 · ${character.name || 'Personagem'} · Pág. ${i}/${pageCount}`),
-        PAGE_W / 2,
-        292.4,
-        { align: 'center' }
-      );
-      continue;
-    }
-    const mode = getPagePaintMode(doc, i);
-    const wideCorner =
-      palette.decorStyle === 'elfico' ||
-      palette.decorStyle === 'pergaminho' ||
-      palette.decorStyle === 'horror';
-    const footInset =
-      mode === 'sheet' ? (wideCorner ? 46 : 36) : mode === 'grimoire' ? 26 : MARGIN;
-    const footW = PAGE_W - footInset * 2;
-    const footY = mode === 'sheet' ? 287.5 : mode === 'grimoire' ? 286.5 : FOOTER_Y;
-    if (mode !== 'plain') {
-      doc.setFillColor(...palette.cardBg);
-      doc.setDrawColor(...palette.border);
-      doc.setLineWidth(0.2);
-      doc.roundedRect(footInset, footY - 3.6, footW, 5.1, 1, 1, 'FD');
-    } else {
-      doc.setDrawColor(...palette.border);
-      doc.setLineWidth(0.2);
-      doc.line(MARGIN, footY - 2.5, PAGE_W - MARGIN, footY - 2.5);
-    }
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(mode === 'sheet' ? 5.6 : 6);
-    doc.setTextColor(...palette.muted);
-    doc.text(
-      pdfSafe(`Forja 2024 · ${character.name || 'Personagem'} (Nível ${character.level})`),
-      footInset + (mode !== 'plain' ? 2 : 0),
-      footY
-    );
-    doc.text(
-      pdfSafe(`Página ${i} de ${pageCount}`),
-      footInset + footW - (mode !== 'plain' ? 2 : 0),
-      footY,
-      { align: 'right' }
-    );
-  }
 
   const slug = (character.name || 'personagem')
     .toLowerCase()

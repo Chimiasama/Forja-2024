@@ -528,34 +528,7 @@ export function renderCombatReferencePage(
     y += 1.2;
   }
 
-  // 2) Maestrias das armas que o personagem possui
-  const charMasteries = Array.from(
-    new Set([...activeWeaponsByMastery.keys(), ...unmasteredWeaponsByMastery.keys()])
-  );
-  if (charMasteries.length > 0) {
-    ensureSpace(16);
-    y = drawSectionHeader(
-      doc,
-      p,
-      MARGIN,
-      y,
-      CONTENT_W,
-      `Maestrias das Armas deste Personagem (${charMasteries.length})`
-    );
-    y += 1.6;
-    for (const m of charMasteries) {
-      const act = activeWeaponsByMastery.get(m) ?? [];
-      const unm = unmasteredWeaponsByMastery.get(m) ?? [];
-      const isMastered = act.length > 0;
-      const rightParts: string[] = [];
-      if (act.length > 0) rightParts.push(`ATIVA: ${act.join(', ')}`);
-      if (unm.length > 0) rightParts.push(`Sem maestria: ${unm.join(', ')}`);
-      drawRefCard(m, rightParts.join(' · '), WEAPON_MASTERY_DESCRIPTIONS[m], undefined, isMastered);
-    }
-    y += 1.2;
-  }
-
-  // 3) Guia completo — Todas as 8 Maestrias em Arma (D&D 2024)
+  // 2) Guia unificado — Todas as 8 Maestrias em Arma (D&D 2024), destacando as do personagem
   const allOrder: WeaponMasteryProperty[] = [
     'Afligir',
     'Derrubar',
@@ -573,18 +546,22 @@ export function renderCombatReferencePage(
     MARGIN,
     y,
     CONTENT_W,
-    'Guia Rápido — Todas as 8 Maestrias em Arma (PHB 2024)'
+    'Maestrias em Arma (PHB 2024)'
   );
   y += 1.6;
 
   for (const m of allOrder) {
-    const isOwnedActive = activeWeaponsByMastery.has(m);
+    const act = activeWeaponsByMastery.get(m) ?? [];
+    const unm = unmasteredWeaponsByMastery.get(m) ?? [];
+    const isOwnedActive = act.length > 0;
     const weaponsWithMastery = COMPENDIUM.weapons
       .filter((w) => w.mastery === m)
-      .slice(0, 5)
+      .slice(0, 4)
       .map((w) => w.name);
-    const exText = weaponsWithMastery.length > 0 ? `Ex.: ${weaponsWithMastery.join(', ')}` : '';
-    const rightTag = isOwnedActive ? `ATIVA · ${exText}` : exText;
-    drawRefCard(m, rightTag, WEAPON_MASTERY_DESCRIPTIONS[m], undefined, isOwnedActive);
+    const rightParts: string[] = [];
+    if (act.length > 0) rightParts.push(`POSSUI: ${act.join(', ')}`);
+    else if (unm.length > 0) rightParts.push(`Arma s/ maestria: ${unm.join(', ')}`);
+    if (weaponsWithMastery.length > 0) rightParts.push(`Ex.: ${weaponsWithMastery.join(', ')}`);
+    drawRefCard(m, rightParts.join(' · '), WEAPON_MASTERY_DESCRIPTIONS[m], undefined, isOwnedActive);
   }
 }

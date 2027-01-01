@@ -20,6 +20,12 @@ import {
   type ThemePalette,
   isValidThemePalette,
 } from '../data/themes';
+import { computeCharacter } from '../rules/calculator';
+import {
+  getDisplayCharacter,
+  getEffectivePlayLevel,
+  isPlayingBelowPlannedLevel,
+} from '../rules/levelProjection';
 
 interface PdfExportModalProps {
   open: boolean;
@@ -59,7 +65,22 @@ export function PdfExportModal({
   const [downloadHint, setDownloadHint] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<'save' | 'share' | 'open' | null>(null);
   const [loadedSpells, setLoadedSpells] = useState<Spell[] | undefined>(undefined);
+  const [exportLevelMode, setExportLevelMode] = useState<'play' | 'planned'>('play');
   useBackHandler(open, onClose);
+
+  const hasPlannedAhead = isPlayingBelowPlannedLevel(character);
+  const playLevel = getEffectivePlayLevel(character);
+  const activeChar = useMemo(
+    () =>
+      hasPlannedAhead && exportLevelMode === 'play'
+        ? getDisplayCharacter(character, loadedSpells)
+        : character,
+    [hasPlannedAhead, exportLevelMode, character, loadedSpells]
+  );
+  const activeComp = useMemo(
+    () => (activeChar === character ? computed : computeCharacter(activeChar)),
+    [activeChar, character, computed]
+  );
 
   useEffect(() => {
     if (!open) {
@@ -75,6 +96,7 @@ export function PdfExportModal({
     void loadSpells().then((list) => {
       if (!cancelled) setLoadedSpells(list);
     });
+    setExportLevelMode('play');
     setIncludeGrimoire(computed.spellcasting.hasSpellcasting);
     setAccentTheme(isValidThemePalette(character.sheetTheme) ? character.sheetTheme : 'limpo');
     const hasCombatRefs =
@@ -92,7 +114,7 @@ export function PdfExportModal({
       return null;
     });
     setDownloadHint(null);
-  }, [template, paperTheme, accentTheme, includeGrimoire, includeSpellCards, includeSpellCardBacks, spellCardSize, includeLineageSpells, includeCombatReferencePage, includeBlankNotesPage]);
+  }, [template, paperTheme, accentTheme, exportLevelMode, includeGrimoire, includeSpellCards, includeSpellCardBacks, spellCardSize, includeLineageSpells, includeCombatReferencePage, includeBlankNotesPage]);
 
   useEffect(() => {
     if (!open) return;
@@ -104,8 +126,8 @@ export function PdfExportModal({
   }, [open, onClose]);
 
   const grimoireGroups = useMemo(
-    () => buildGrimoireGroups(character, computed, includeLineageSpells, loadedSpells),
-    [character, computed, includeLineageSpells, loadedSpells]
+    () => buildGrimoireGroups(activeChar, activeComp, includeLineageSpells, loadedSpells),
+    [activeChar, activeComp, includeLineageSpells, loadedSpells]
   );
   const totalGrimoireSpells = useMemo(
     () => grimoireGroups.reduce((sum, g) => sum + g.spells.length, 0),
@@ -117,7 +139,7 @@ export function PdfExportModal({
     const pages: string[] = [];
     const showGrim =
       template === 'grimorio-bolso' ||
-      (includeGrimoire && computed.spellcasting.hasSpellcasting);
+      (includeGrimoire && activeComp.spellcasting.hasSpellcasting);
 
     if (template === 'ilustrada') {
       const hasCustom = accentTheme === 'elfico' || accentTheme === 'gelo';
@@ -177,7 +199,7 @@ export function PdfExportModal({
     spellCardSize,
     includeCombatReferencePage,
     includeBlankNotesPage,
-    computed.spellcasting.hasSpellcasting,
+    activeComp.spellcasting.hasSpellcasting,
     grimoireGroups,
     totalGrimoireSpells,
   ]);
@@ -206,8 +228,8 @@ export function PdfExportModal({
     setDownloadHint(null);
     try {
       const result = await generateCharacterPdf(
-        character,
-        computed,
+        activeChar,
+        activeComp,
         {
           template,
           paperTheme,
@@ -359,7 +381,8 @@ export function PdfExportModal({
                 Exportar Ficha em PDF
               </h2>
               <p className="text-xs text-[#57534E] dark:text-[#94A3B8] truncate">
-                {character.name || 'Personagem'} · Nível {character.level} · Formato A4 pronto para celular ou impressão
+                {activeChar.name || 'Personagem'} · Nível {activeChar.level}
+                {hasPlannedAhead && exportLevelMode === 'play' ? ` (plan. ${character.level})` : ''} · Formato A4 pronto para celular ou impressão
               </p>
             </div>
           </div>
@@ -372,6 +395,37 @@ export function PdfExportModal({
             <X className="w-4 h-4" />
           </button>
         </div>
+        {hasPlannedAhead && (
+          <div className="px-5 py-2.5 border-b border-[#E5E2DA] dark:border-[#262D3B] bg-[#FEF3C7]/55 dark:bg-[#2E2514] flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+            <span className="font-semibold text-[#78350F] dark:text-[#FDE68A]">
+              Qual versão deseja exportar?
+            </span>
+            <div className="inline-flex rounded-lg border border-[#B45309]/35 bg-white/80 dark:bg-[#161A22] p-0.5 gap-0.5">
+              <button
+                type="button"
+                onClick={() => setExportLevelMode('play')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                  exportLevelMode === 'play'
+                    ? 'bg-[#7F1D1D] text-white'
+                    : 'text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37]'
+                }`}
+              >
+                Nível em uso ({playLevel})
+              </button>
+              <button
+                type="button"
+                onClick={() => setExportLevelMode('planned')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                  exportLevelMode === 'planned'
+                    ? 'bg-[#7F1D1D] text-white'
+                    : 'text-[#57534E] dark:text-[#CBD5E1] hover:bg-[#FAF9F6] dark:hover:bg-[#232A37]'
+                }`}
+              >
+                Planejado ({character.level})
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Corpo */}
         <div className="p-5 overflow-y-auto slim-scroll space-y-5 flex-1">
@@ -643,40 +697,48 @@ export function PdfExportModal({
           )}
 
           {readyPdf && (
-            <div className="p-4 rounded-lg border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/35 space-y-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
-                    <Check className="w-4 h-4" />
-                    PDF pronto ({readyPdf.pageCount} pág.)
-                  </p>
-                  <p className="text-[11px] font-mono text-emerald-800/90 dark:text-emerald-300/90 break-all">
-                    {readyPdf.filename}
-                  </p>
-                </div>
-              </div>
-              <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
-                {downloadHint ?? 'Arquivo gerado com sucesso. Se o download automático não iniciou, toque em um dos botões abaixo:'}
+            <div className="p-3.5 rounded-lg border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50/90 dark:bg-emerald-950/35 space-y-1">
+              <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                <Check className="w-4 h-4 shrink-0" />
+                PDF pronto ({readyPdf.pageCount} pág.)
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[11px] font-mono text-emerald-800/90 dark:text-emerald-300/90 break-all">
+                {readyPdf.filename}
+              </p>
+              <p className="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">
+                {downloadHint ?? 'Se o download automático não iniciou, use os botões fixos no rodapé abaixo.'}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Rodapé fixo sempre visível (ações de geração ou download imediato sem rolar a tela) */}
+        <div className="px-4 sm:px-5 py-3 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex flex-wrap items-center justify-between gap-2 shrink-0">
+          {readyPdf ? (
+            <>
+              <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                <Check className="w-3.5 h-3.5" />
+                Pronto ({readyPdf.pageCount} pág.)
+              </span>
+              <div className="flex flex-wrap items-center justify-end gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   disabled={actionBusy !== null}
                   onClick={handleDirectDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  {actionBusy === 'save' ? 'Salvando...' : 'Baixar PDF'}
+                  {actionBusy === 'save' ? 'Salvando...' : 'Baixar'}
                 </button>
                 {canShareFiles && (
                   <button
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={handleSharePdf}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#7F1D1D] hover:bg-[#651717] active:scale-[0.97] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer transition-all"
                   >
                     <Share2 className="w-3.5 h-3.5" />
-                    {actionBusy === 'share' ? 'Abrindo...' : 'Salvar / Compartilhar'}
+                    {actionBusy === 'share' ? 'Abrindo...' : 'Compartilhar'}
                   </button>
                 )}
                 {nativeBridgeActive ? (
@@ -684,48 +746,45 @@ export function PdfExportModal({
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={handleOpenPdf}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] disabled:opacity-60 text-emerald-900 dark:text-emerald-200 text-xs font-semibold cursor-pointer transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] disabled:opacity-60 text-emerald-900 dark:text-emerald-200 text-xs font-semibold cursor-pointer transition-all"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    {actionBusy === 'open' ? 'Abrindo...' : 'Abrir PDF'}
+                    {actionBusy === 'open' ? 'Abrindo...' : 'Abrir'}
                   </button>
                 ) : (
                   <a
                     href={readyPdf.url}
                     target="_blank"
                     rel="noopener"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] text-emerald-900 dark:text-emerald-200 text-xs font-semibold transition-all"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-400 dark:border-emerald-700 bg-white dark:bg-[#161A22] hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.97] text-emerald-900 dark:text-emerald-200 text-xs font-semibold transition-all"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
-                    Abrir PDF
+                    Abrir
                   </a>
                 )}
               </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-end gap-2 w-full">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-3.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={generating}
+                onClick={handleGenerate}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {generating ? 'Gerando PDF...' : `Gerar PDF (${pageOutline.length} págs.)`}
+              </button>
             </div>
           )}
         </div>
-
-        {/* Rodapé (oculto após gerar o PDF, deixando apenas as ações do card verde) */}
-        {!readyPdf && (
-          <div className="px-5 py-3.5 border-t border-[#E5E2DA] dark:border-[#262D3B] bg-[#FAF9F6] dark:bg-[#12161D] flex items-center justify-end gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-3.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-xs font-medium text-[#1C1917] dark:text-[#E2E8F0] hover:bg-white dark:hover:bg-[#1C212C] cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={generating}
-              onClick={handleGenerate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#7F1D1D] dark:bg-[#B8322E] text-white text-xs font-bold hover:bg-[#651717] dark:hover:bg-[#9E2824] disabled:opacity-50 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              {generating ? 'Gerando PDF...' : `Gerar PDF (${pageOutline.length} págs.)`}
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

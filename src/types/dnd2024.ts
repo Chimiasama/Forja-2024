@@ -567,6 +567,13 @@ export interface Character {
   wizardAbilitiesConfirmed?: boolean;
   /** Meta de nível opcional definida no assistente (ex.: 10) para subida guiada com pausa/retomada. */
   targetLevel?: number;
+  /**
+   * Nível em uso na ficha ativa (estilo Pathbuilder 2e).
+   * Quando definido e menor que `level` (nível construído/planejado),
+   * a ficha ativa exibe apenas os recursos e escolhas até `playLevel`
+   * sem apagar o que já foi planejado para níveis superiores.
+   */
+  playLevel?: number;
   /** Marca se o ouro extra oficial do patamar inicial (PHB 2024) já foi aplicado. */
   startingTierGoldApplied?: boolean;
 }

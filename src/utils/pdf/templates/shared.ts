@@ -234,11 +234,6 @@ export function drawCombatStrip(
     doc.setFontSize(10.8);
     doc.setTextColor(...p.ink);
     doc.text(pdfSafe(String(computed.armorClass)), cx, y + 9.8, { align: 'center' });
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(4.4);
-    doc.setTextColor(...p.muted);
-    doc.text('ARMADURA', cx, y + 13.7, { align: 'center' });
   } else {
     drawSimpleCard(0, 'CA', String(computed.armorClass), 'Classe Arm.', true);
   }
@@ -282,21 +277,80 @@ export function drawCombatStrip(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(5.5);
     doc.setTextColor(...p.muted);
-    doc.text(pdfSafe('DADOS VIDA'), bx + bw / 2, y + 3.6, { align: 'center' });
+    doc.text(pdfSafe('DADOS VIDA'), bx + bw / 2, y + 3.4, { align: 'center' });
 
-    if (meta.hitDiceText.length <= 6) {
-      const hdFont = meta.hitDiceText.length >= 5 ? 8 : 8.8;
-      drawValueWithSlashBlank(bx, y + 10.1, meta.hitDiceText, hdFont, 7.2, p.ink);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(5.5);
-      doc.setTextColor(...p.muted);
-      doc.text(pdfSafe('Total / Atual'), bx + bw / 2, y + 14.2, { align: 'center' });
-    } else {
+    const dicePool = [...(computed.hitDicePool ?? [])]
+      .filter((d) => d.count > 0)
+      .sort((a, b) => a.sides - b.sides);
+
+    const drawDieCell = (
+      cx: number,
+      cy: number,
+      cellW: number,
+      label: string,
+      fontSize: number
+    ) => {
+      const valText = pdfSafe(label);
+      const sepText = '/';
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(meta.hitDiceText.length > 9 ? 6.8 : 7.6);
+      doc.setFontSize(fontSize);
+      const valW = doc.getTextWidth(valText);
+      doc.setFont('helvetica', 'normal');
+      const sepW = doc.getTextWidth(sepText);
+      const spaceGap = 0.7;
+      const blankW = Math.max(2.2, Math.min(5.2, cellW - valW - sepW - spaceGap * 2));
+      const totalW = valW + spaceGap + sepW + spaceGap + blankW;
+      const sx = cx + (cellW - totalW) / 2;
+
+      doc.setFont('helvetica', 'bold');
       doc.setTextColor(...p.ink);
-      doc.text(pdfSafe(meta.hitDiceText), bx + bw / 2, y + 9.9, { align: 'center' });
-      drawLabelWithBlank(bx, y + 14.2, 'Atual:', 7.5);
+      doc.text(valText, sx, cy);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(...p.muted);
+      doc.text(sepText, sx + valW + spaceGap, cy);
+
+      const lx = sx + valW + spaceGap + sepW + spaceGap;
+      doc.setDrawColor(...p.muted);
+      doc.setLineWidth(0.22);
+      doc.line(lx, cy + 0.45, lx + blankW, cy + 0.45);
+    };
+
+    if (dicePool.length <= 1) {
+      if (meta.hitDiceText.length <= 6) {
+        const hdFont = meta.hitDiceText.length >= 5 ? 8 : 8.8;
+        drawValueWithSlashBlank(bx, y + 10.1, meta.hitDiceText, hdFont, 7.2, p.ink);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(5.5);
+        doc.setTextColor(...p.muted);
+        doc.text(pdfSafe('Total / Atual'), bx + bw / 2, y + 14.2, { align: 'center' });
+      } else {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(meta.hitDiceText.length > 9 ? 6.8 : 7.6);
+        doc.setTextColor(...p.ink);
+        doc.text(pdfSafe(meta.hitDiceText), bx + bw / 2, y + 9.9, { align: 'center' });
+        drawLabelWithBlank(bx, y + 14.2, 'Atual:', 7.5);
+      }
+    } else if (dicePool.length === 2) {
+      drawDieCell(bx + 1.2, y + 7.4, bw - 2.4, `${dicePool[0].count}d${dicePool[0].sides}`, 6.8);
+      drawDieCell(bx + 1.2, y + 11.4, bw - 2.4, `${dicePool[1].count}d${dicePool[1].sides}`, 6.8);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(4.9);
+      doc.setTextColor(...p.muted);
+      doc.text(pdfSafe('Total / Atual'), bx + bw / 2, y + 14.8, { align: 'center' });
+    } else {
+      const colW = (bw - 2.4) / 2;
+      dicePool.slice(0, 4).forEach((d, idx) => {
+        const col = idx % 2;
+        const row = Math.floor(idx / 2);
+        const cx = bx + 1.2 + col * colW;
+        const cy = row === 0 ? y + 7.6 : y + 11.5;
+        drawDieCell(cx, cy, colW, `${d.count}d${d.sides}`, 5.5);
+      });
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(4.6);
+      doc.setTextColor(...p.muted);
+      doc.text(pdfSafe('Total / Atual'), bx + bw / 2, y + 14.9, { align: 'center' });
     }
   }
 

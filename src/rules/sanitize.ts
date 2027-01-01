@@ -56,6 +56,17 @@ export function normalizeCharacter(raw: Character): Character {
     playerName: typeof raw.playerName === 'string' ? raw.playerName : '',
     alignment: typeof raw.alignment === 'string' ? raw.alignment : 'Neutro',
     level: typeof raw.level === 'number' && Number.isFinite(raw.level) ? Math.max(1, Math.min(20, Math.floor(raw.level))) : 1,
+    playLevel: (() => {
+      const builtLvl =
+        typeof raw.level === 'number' && Number.isFinite(raw.level)
+          ? Math.max(1, Math.min(20, Math.floor(raw.level)))
+          : 1;
+      if (typeof raw.playLevel === 'number' && Number.isFinite(raw.playLevel)) {
+        const clamped = Math.max(1, Math.min(builtLvl, Math.floor(raw.playLevel)));
+        return clamped < builtLvl ? clamped : undefined;
+      }
+      return undefined;
+    })(),
     xp: typeof raw.xp === 'number' && Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp)) : 0,
     notes: typeof raw.notes === 'string' ? raw.notes : '',
     backstory: typeof raw.backstory === 'string' ? raw.backstory : '',

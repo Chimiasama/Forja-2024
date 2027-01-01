@@ -5,11 +5,13 @@ import {
   CopyPlus,
   FileDown,
   Plus,
+  Printer,
   Trash2,
 } from 'lucide-react';
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { computeCharacter, formatModifier } from '../rules/calculator';
+import { getDisplayCharacter, getEffectivePlayLevel, isPlayingBelowPlannedLevel } from '../rules/levelProjection';
 import { getClassPortrait } from '../utils/classPortraits';
 import { useThemeSkin } from '../utils/themeSkins';
 import { ImageLightbox } from './ImageLightbox';
@@ -23,6 +25,7 @@ interface RosterViewProps {
   onDuplicateCharacter: (id: string) => void;
   onDeleteCharacter: (id: string) => void;
   onExportCharacterJson: (id: string) => void;
+  onExportCharacterPdf: (id: string) => void;
   onPrefetchView?: (view: 'planner' | 'wizard') => void;
 }
 export function RosterView({
@@ -34,6 +37,7 @@ export function RosterView({
   onDuplicateCharacter,
   onDeleteCharacter,
   onExportCharacterJson,
+  onExportCharacterPdf,
   onPrefetchView,
 }: RosterViewProps) {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -89,12 +93,16 @@ export function RosterView({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {characters.map((char) => {
-              const computed = computeCharacter(char);
-              const species = COMPENDIUM.species.find((s) => s.id === char.speciesId);
-              const cls = COMPENDIUM.classes.find((c) => c.id === char.classId);
-              const subclass = cls?.subclasses.find((sc) => sc.id === char.subclassId);
+              const displayChar = getDisplayCharacter(char);
+              const playLevel = getEffectivePlayLevel(char);
+              const hasPlannedAhead = isPlayingBelowPlannedLevel(char);
+              const computed = computeCharacter(displayChar);
+              const fullComputed = hasPlannedAhead ? computeCharacter(char) : computed;
+              const species = COMPENDIUM.species.find((s) => s.id === displayChar.speciesId);
+              const cls = COMPENDIUM.classes.find((c) => c.id === displayChar.classId);
+              const subclass = cls?.subclasses.find((sc) => sc.id === displayChar.subclassId);
               const isActive = char.id === activeCharacterId;
-              const pendingIssues = computed.issues.filter((i) => i.severity === 'pendente');
+              const pendingIssues = fullComputed.issues.filter((i) => i.severity === 'pendente');
               const firstPending = pendingIssues[0];
 
               return (
@@ -117,7 +125,7 @@ export function RosterView({
                                 setLightbox({
                                   src: avatarSrc,
                                   title: char.name.trim() || 'Personagem sem nome',
-                                  subtitle: `${species?.name ?? '—'} · ${cls?.name ?? '—'} · Nível ${char.level}`,
+                                  subtitle: `${species?.name ?? '—'} · ${cls?.name ?? '—'} · Nível ${playLevel}${hasPlannedAhead ? ` (plan. ${char.level})` : ''}`,
                                 })
                               }
                               aria-label={`Ver retrato de ${char.name.trim() || 'personagem'}`}
@@ -137,7 +145,8 @@ export function RosterView({
                           </h2>
                           <p className="text-xs text-[#57534E] dark:text-[#94A3B8] mt-0.5 truncate">
                             {species?.name ?? '—'} · {cls?.name ?? '—'}
-                            {subclass ? ` (${subclass.name})` : ''} · Nível {char.level}
+                            {subclass ? ` (${subclass.name})` : ''} · Nível {playLevel}
+                            {hasPlannedAhead ? ` (plan. ${char.level})` : ''}
                           </p>
                         </div>
                       </div>
@@ -159,7 +168,7 @@ export function RosterView({
                       <div>
                         <span className="block text-[10px] text-[#57534E] dark:text-[#94A3B8]">PV</span>
                         <span className="font-mono text-sm font-bold text-[#1C1917] dark:text-white">
-                          {char.currentHp}/{computed.maxHp}
+                          {displayChar.currentHp}/{computed.maxHp}
                         </span>
                       </div>
                       <div className="flex items-center">
@@ -233,6 +242,16 @@ export function RosterView({
                     </button>
 
                     <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => onExportCharacterPdf(char.id)}
+                        aria-label="Gerar PDF da ficha"
+                        title="Gerar PDF / Imprimir esta ficha"
+                        className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold text-[#7F1D1D] dark:text-[#FCA5A5] hover:bg-[#FAF5F5] dark:hover:bg-[#2A191B] cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => onExportCharacterJson(char.id)}
