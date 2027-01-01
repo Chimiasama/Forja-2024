@@ -27,16 +27,43 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-save --no-package-lock
+        id: dependencies
+        run: |
+          set -o pipefail
+          npm install --legacy-peer-deps --no-save --no-package-lock 2>&1 | tee "$RUNNER_TEMP/dependencies.log"
 
       - name: Typecheck (tsc --noEmit)
-        run: npm run lint
+        id: lint
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
       - name: Unit tests (Vitest)
-        run: npm test
+        id: unit_tests
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
 
       - name: Production build (Vite + PWA)
-        run: npm run build
+        id: build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Summarize verify results
+        if: always()
+        env:
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+          TESTS_OUTCOME: ${{ steps.unit_tests.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+        run: |
+          python3 .github/scripts/summarize-workflow-failures.py "Verify job" \
+            --task "Install dependencies" "$DEPENDENCIES_OUTCOME" "$RUNNER_TEMP/dependencies.log" \
+            --task "Typecheck" "$LINT_OUTCOME" "$RUNNER_TEMP/lint.log" \
+            --task "Unit tests (Vitest)" "$TESTS_OUTCOME" "$RUNNER_TEMP/unit-tests.log" \
+            --task "Production build" "$BUILD_OUTCOME" "$RUNNER_TEMP/build.log" \
+            >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
     name: Testes E2E (Playwright · Desktop & Mobile)
@@ -52,18 +79,31 @@ jobs:
           node-version: 24
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-save --no-package-lock
+        id: dependencies
+        run: |
+          set -o pipefail
+          npm install --legacy-peer-deps --no-save --no-package-lock 2>&1 | tee "$RUNNER_TEMP/dependencies.log"
 
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        id: playwright_install
+        run: |
+          set -o pipefail
+          npx playwright install --with-deps chromium 2>&1 | tee "$RUNNER_TEMP/playwright-install.log"
 
       - name: Production build (Vite + PWA)
-        run: npm run build
+        id: build
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee "$RUNNER_TEMP/build.log"
 
       - name: Run E2E tests (Desktop & Mobile)
-        run: npm run test:e2e
+        id: e2e
+        run: |
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee "$RUNNER_TEMP/e2e.log"
 
       - name: Upload Playwright report on failure
+        id: playwright_artifact
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -71,5 +111,22 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
+          retention-days: 3
+
+      - name: Summarize E2E results
+        if: always()
+        env:
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          PLAYWRIGHT_OUTCOME: ${{ steps.playwright_install.outcome }}
+          BUILD_OUTCOME: ${{ steps.build.outcome }}
+          E2E_OUTCOME: ${{ steps.e2e.outcome }}
+          ARTIFACT_OUTCOME: ${{ steps.playwright_artifact.outcome }}
+        run: |
+          python3 .github/scripts/summarize-workflow-failures.py "E2E job" \
+            --task "Install dependencies" "$DEPENDENCIES_OUTCOME" "$RUNNER_TEMP/dependencies.log" \
+            --task "Install Playwright Chromium" "$PLAYWRIGHT_OUTCOME" "$RUNNER_TEMP/playwright-install.log" \
+            --task "Production build" "$BUILD_OUTCOME" "$RUNNER_TEMP/build.log" \
+            --task "E2E tests" "$E2E_OUTCOME" "$RUNNER_TEMP/e2e.log" \
+            --task "Upload Playwright report" "$ARTIFACT_OUTCOME" "" \
+            >> "$GITHUB_STEP_SUMMARY"
 
