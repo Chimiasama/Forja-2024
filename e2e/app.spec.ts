@@ -30,7 +30,14 @@ test.describe('Forja 2024 — Jornadas Reais do Usuário (E2E)', () => {
     // 1. Aba Classes — deve listar Artífice e classes oficiais
     await page.getByRole('button', { name: 'Classes', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Classes', exact: true })).toBeVisible();
-    await expect(page.locator('option[value="artifice"]')).toHaveCount(1);
+    const mobilePicker = page.locator('#mobile-class-select');
+    if (await mobilePicker.isVisible()) {
+      await mobilePicker.click();
+      await expect(page.getByRole('option', { name: /Artífice/ })).toBeVisible();
+      await mobilePicker.click();
+    } else {
+      await expect(page.getByRole('button', { name: /Artífice/ }).first()).toBeVisible();
+    }
     await assertNoHorizontalOverflow(page);
 
     // 2. Aba Antecedentes — deve exibir os antecedentes do compêndio
