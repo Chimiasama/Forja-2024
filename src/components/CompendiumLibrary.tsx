@@ -847,6 +847,9 @@ export function CompendiumLibrary({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [classPickerOpen]);
 
+  const [openSpeciesIds, setOpenSpeciesIds] = useState<Record<string, boolean>>({});
+  const [openBgIds, setOpenBgIds] = useState<Record<string, boolean>>({});
+
   const [lightboxSpecies, setLightboxSpecies] = useState<{ src: string; name: string; subtitle: string } | null>(null);
   const [lightboxBg, setLightboxBg] = useState<{ src: string; name: string; subtitle: string } | null>(null);
 
@@ -1064,28 +1067,52 @@ export function CompendiumLibrary({
 
       {tab === 'especies' && (
         <div className="space-y-4">
-          <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar espécie ou traço..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-sm"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[200px] max-w-md">
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar espécie ou traço..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-sm"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = {};
+                  for (const s of filteredSpecies) next[s.id] = true;
+                  setOpenSpeciesIds(next);
+                }}
+                className="text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Abrir tudo
+              </button>
+              <span className="text-[#D6D3D1] dark:text-[#334155]">·</span>
+              <button
+                type="button"
+                onClick={() => setOpenSpeciesIds({})}
+                className="text-[#57534E] dark:text-[#94A3B8] hover:underline cursor-pointer"
+              >
+                Recolher
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {filteredSpecies.map((sp) => {
               const portrait = getSpeciesPortrait(sp.id);
+              const isOpen = Boolean(openSpeciesIds[sp.id]);
               const metaSubtitle = `${sp.creatureType} · Tamanho: ${sp.sizes.join(' ou ')}${
                 sp.darkvision ? ` · Visão no Escuro: ${Math.round(sp.darkvision * 0.3 * 10) / 10} m` : ''
               }${sp.lifespanNote ? ` · Longevidade: ${sp.lifespanNote}` : ''}`;
               return (
               <article
                 key={sp.id}
-                className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-5 space-y-3"
+                className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2.5"
               >
-                <div className="flex items-start gap-4 border-b border-[#EFEDE7] dark:border-[#232A37] pb-3">
+                <div className="flex items-start gap-3">
                   {portrait && (
                     <button
                       type="button"
@@ -1097,65 +1124,85 @@ export function CompendiumLibrary({
                       <img
                         src={portrait}
                         alt={`Ilustração de ${sp.name}`}
-                        className="w-20 h-26 sm:w-24 sm:h-32 object-cover object-top transition-transform duration-200 group-hover:scale-105"
+                        className="w-16 h-20 sm:w-20 sm:h-26 object-cover object-top transition-transform duration-200 group-hover:scale-105"
                       />
                       <span className="absolute bottom-1 right-1 p-1 rounded-md bg-black/60 text-white opacity-80 group-hover:opacity-100">
                         <ZoomIn className="w-3 h-3" />
                       </span>
                     </button>
                   )}
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
-                        <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                          {sp.name}
-                        </h2>
-                        <SourceBadge source={sp.source} />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenSpeciesIds((prev) => ({ ...prev, [sp.id]: !prev[sp.id] }))
+                    }
+                    aria-expanded={isOpen}
+                    className="min-w-0 flex-1 text-left flex items-start justify-between gap-2 cursor-pointer"
+                  >
+                    <span className="min-w-0 space-y-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
+                          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                            {sp.name}
+                          </h2>
+                          <SourceBadge source={sp.source} />
+                        </span>
+                        <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171] shrink-0">
+                          {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
+                        </span>
                       </span>
-                      <span className="font-mono text-xs text-[#7F1D1D] dark:text-[#F87171] shrink-0">
-                        {Math.round(sp.baseSpeed * 0.3 * 10) / 10} m
+                      <span className="block text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                        {metaSubtitle}
                       </span>
-                    </div>
-                    <p className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-                      {metaSubtitle}
-                    </p>
-                    <p className="text-sm text-[#1C1917] dark:text-[#CBD5E1]">{sp.summary}</p>
-                  </div>
+                      <span className={`block text-xs text-[#1C1917] dark:text-[#CBD5E1] ${isOpen ? '' : 'line-clamp-2'}`}>
+                        {sp.summary}
+                      </span>
+                    </span>
+                    <span className="mt-1 shrink-0 text-[#7F1D1D] dark:text-[#F87171]">
+                      {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                    </span>
+                  </button>
                 </div>
-                {sp.lore && sp.lore.length > 0 && (
-                  <details className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-                    <summary className="cursor-pointer font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline select-none">
-                      Ler história e descrição
-                    </summary>
-                    <div className="space-y-1 italic mt-1.5">
-                      {sp.lore.map((p, i) => (
-                        <p key={i}>{p}</p>
+                {isOpen && (
+                  <div className="space-y-2.5 pt-2.5 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
+                    {sp.lore && sp.lore.length > 0 && (
+                      <details className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+                        <summary className="cursor-pointer font-medium text-[#7F1D1D] dark:text-[#F87171] hover:underline select-none">
+                          Ler história e descrição
+                        </summary>
+                        <div className="space-y-1 italic mt-1.5">
+                          {sp.lore.map((p, i) => (
+                            <p key={i}>{p}</p>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+                    <div className="space-y-1.5">
+                      {sp.traits.map((t) => (
+                        <p key={t.id} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">
+                          <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{t.name}:</strong>{' '}
+                          {t.description}
+                        </p>
                       ))}
                     </div>
-                  </details>
-                )}
-                <div className="space-y-1.5 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
-                  {sp.traits.map((t) => (
-                    <p key={t.id} className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">
-                      <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{t.name}:</strong>{' '}
-                      {t.description}
-                    </p>
-                  ))}
-                </div>
-                {sp.lineages && sp.lineages.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-xs">
-                    <strong className="block text-[#7F1D1D] dark:text-[#F87171]">Linhagens:</strong>
-                    {sp.lineages.map((l) => (
-                      <div key={l.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
-                        <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{l.name}</strong>
-                        <p className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">{l.description}</p>
-                        {l.spellsByLevel && (
-                          <p className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
-                            {l.spellsByLevel.map((sl) => `Nv.${sl.level}: ${sl.name}`).join(' · ')}
-                          </p>
-                        )}
+                    {sp.lineages && sp.lineages.length > 0 && (
+                      <div className="space-y-2 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37]">
+                        <strong className="block text-[#7F1D1D] dark:text-[#F87171]">
+                          Linhagens ({sp.lineages.length}):
+                        </strong>
+                        {sp.lineages.map((l) => (
+                          <div key={l.id} className="p-2.5 rounded-lg bg-[#FAF9F6] dark:bg-[#12161D] border border-[#E5E2DA] dark:border-[#262D3B] space-y-1">
+                            <strong className="text-[#1C1917] dark:text-[#F1F5F9]">{l.name}</strong>
+                            <p className="text-[#57534E] dark:text-[#CBD5E1] whitespace-pre-line leading-relaxed">{l.description}</p>
+                            {l.spellsByLevel && (
+                              <p className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171]">
+                                {l.spellsByLevel.map((sl) => `Nv.${sl.level}: ${sl.name}`).join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
                 )}
               </article>
@@ -1174,21 +1221,45 @@ export function CompendiumLibrary({
 
       {tab === 'antecedentes' && (
         <div className="space-y-4">
-          <div className="relative max-w-md">
-            <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar antecedente..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-sm"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[200px] max-w-md">
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar antecedente..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] text-sm"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = {};
+                  for (const b of filteredBackgrounds) next[b.id] = true;
+                  setOpenBgIds(next);
+                }}
+                className="text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Abrir tudo
+              </button>
+              <span className="text-[#D6D3D1] dark:text-[#334155]">·</span>
+              <button
+                type="button"
+                onClick={() => setOpenBgIds({})}
+                className="text-[#57534E] dark:text-[#94A3B8] hover:underline cursor-pointer"
+              >
+                Recolher
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {filteredBackgrounds.map((bg) => {
               const originFeat = COMPENDIUM.feats.find((f) => f.id === bg.originFeatId);
               const art = getBackgroundArt(bg.id);
               const abSummary = bg.allowedAbilities.map((a) => ABILITY_LABELS[a].short).join(' · ');
+              const isOpen = Boolean(openBgIds[bg.id]);
               return (
                 <article
                   key={bg.id}
@@ -1215,43 +1286,61 @@ export function CompendiumLibrary({
                       />
                     </button>
                   )}
-                  <div className="p-5 space-y-2.5 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#EFEDE7] dark:border-[#232A37] pb-2">
-                      <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
-                        <h2 className="font-display text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                          {bg.name}
-                        </h2>
-                        <SourceBadge source={bg.source} />
+                  <div className="p-4 space-y-2 flex-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenBgIds((prev) => ({ ...prev, [bg.id]: !prev[bg.id] }))
+                      }
+                      aria-expanded={isOpen}
+                      className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
+                    >
+                      <span className="min-w-0 space-y-1 flex-1">
+                        <span className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 flex-wrap min-w-0">
+                            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1C1917] dark:text-[#F8FAFC] leading-tight">
+                              {bg.name}
+                            </h2>
+                            <SourceBadge source={bg.source} />
+                          </span>
+                          <span className="font-mono text-[11px] text-[#7F1D1D] dark:text-[#F87171] shrink-0">
+                            {abSummary}
+                          </span>
+                        </span>
+                        <span className="block text-[11px]">
+                          <strong>Talento:</strong>{' '}
+                          <span className="text-[#7F1D1D] dark:text-[#F87171] font-medium">
+                            {originFeat?.name ?? bg.originFeatId}
+                          </span>
+                        </span>
                       </span>
-                      <span className="font-mono text-[#7F1D1D] dark:text-[#F87171] shrink-0">
-                        {abSummary}
+                      <span className="mt-1 shrink-0 text-[#7F1D1D] dark:text-[#F87171]">
+                        {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                       </span>
-                    </div>
-                    <p className="text-sm text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
-                    <p>
-                      <strong>Talento de Origem:</strong>{' '}
-                      <span className="text-[#7F1D1D] dark:text-[#F87171] font-medium">
-                        {originFeat?.name ?? bg.originFeatId}
-                      </span>
-                    </p>
-                    <p>
-                      <strong>Perícias:</strong>{' '}
-                      {bg.skillProficiencies
-                        .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
-                        .join(', ')}
-                    </p>
-                    <p>
-                      <strong>Ferramenta:</strong> {bg.toolProficiency}
-                    </p>
-                    <p>
-                      <strong>Equipamento (Escolha A ou B):</strong>{' '}
-                      <span className="font-semibold">A:</span>{' '}
-                      {bg.startingEquipment.length > 0 ? bg.startingEquipment.join(', ') : '—'} ·{' '}
-                      <span className="font-mono">{bg.startingGold} PO</span>{' '}
-                      <span className="text-[#78716C] dark:text-[#94A3B8]">|</span>{' '}
-                      <span className="font-semibold">B:</span>{' '}
-                      <span className="font-mono">50 PO</span>
-                    </p>
+                    </button>
+                    {isOpen && (
+                      <div className="pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-1.5">
+                        <p className="text-xs text-[#57534E] dark:text-[#CBD5E1]">{bg.summary}</p>
+                        <p>
+                          <strong>Perícias:</strong>{' '}
+                          {bg.skillProficiencies
+                            .map((sk) => COMPENDIUM.skills.find((d) => d.key === sk)?.label ?? sk)
+                            .join(', ')}
+                        </p>
+                        <p>
+                          <strong>Ferramenta:</strong> {bg.toolProficiency}
+                        </p>
+                        <p>
+                          <strong>Equipamento (Escolha A ou B):</strong>{' '}
+                          <span className="font-semibold">A:</span>{' '}
+                          {bg.startingEquipment.length > 0 ? bg.startingEquipment.join(', ') : '—'} ·{' '}
+                          <span className="font-mono">{bg.startingGold} PO</span>{' '}
+                          <span className="text-[#78716C] dark:text-[#94A3B8]">|</span>{' '}
+                          <span className="font-semibold">B:</span>{' '}
+                          <span className="font-mono">50 PO</span>
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </article>
               );

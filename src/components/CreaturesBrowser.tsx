@@ -4,6 +4,7 @@ import { AbilityKey, Character, CreatureStatBlock, CreatureTag } from '../types/
 import { COMPENDIUM } from '../data';
 import { matchesSearch } from '../utils/search';
 import { getCreatureArt } from '../utils/creatureArt';
+import { StyledSelect } from './StyledSelect';
 
 type CreatureRoleFilter = 'all' | 'eligible_wildshape' | CreatureTag;
 type CrFilter = 'all' | '0' | '1/8' | '1/4' | '1/2' | '1' | '4';
@@ -194,49 +195,54 @@ export function CreaturesBrowser({ character }: CreaturesBrowserProps) {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <StyledSelect
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value as CreatureRoleFilter)}
-            aria-label="Filtrar por uso"
-            className="px-2.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22]"
-          >
-            <option value="all">Todas as categorias ({COMPENDIUM.creatures.length})</option>
-            {wildShape && <option value="eligible_wildshape">Elegíveis na Forma Selvagem</option>}
-            <option value="wildshape">Feras / Forma Selvagem &amp; Polimorfia</option>
-            <option value="familiar">Familiares (ND 0)</option>
-            <option value="pact_familiar">Familiares (Pacto da Corrente)</option>
-            <option value="mount">Montarias</option>
-            <option value="undead">Mortos-Vivos (Animar Mortos)</option>
-          </select>
+            onChange={(v) => setRoleFilter(v as CreatureRoleFilter)}
+            ariaLabel="Filtrar por uso"
+            compact
+            options={[
+              { value: 'all', label: `Todas as categorias (${COMPENDIUM.creatures.length})` },
+              ...(wildShape
+                ? [{ value: 'eligible_wildshape', label: 'Elegíveis na Forma Selvagem' }]
+                : []),
+              { value: 'wildshape', label: 'Feras / Forma Selvagem & Polimorfia' },
+              { value: 'familiar', label: 'Familiares (ND 0)' },
+              { value: 'pact_familiar', label: 'Familiares (Pacto da Corrente)' },
+              { value: 'mount', label: 'Montarias' },
+              { value: 'undead', label: 'Mortos-Vivos (Animar Mortos)' },
+            ]}
+          />
 
-          <select
+          <StyledSelect
             value={crFilter}
-            onChange={(e) => setCrFilter(e.target.value as CrFilter)}
-            aria-label="Filtrar por Nível de Desafio"
-            className="px-2.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22] font-mono"
-          >
-            <option value="all">ND: Todos</option>
-            <option value="0">ND 0</option>
-            <option value="1/8">ND 1/8</option>
-            <option value="1/4">ND 1/4</option>
-            <option value="1/2">ND 1/2</option>
-            <option value="1">ND 1</option>
-            <option value="4">ND 4</option>
-          </select>
+            onChange={(v) => setCrFilter(v as CrFilter)}
+            ariaLabel="Filtrar por Nível de Desafio"
+            compact
+            options={[
+              { value: 'all', label: 'ND: Todos' },
+              { value: '0', label: 'ND 0' },
+              { value: '1/8', label: 'ND 1/8' },
+              { value: '1/4', label: 'ND 1/4' },
+              { value: '1/2', label: 'ND 1/2' },
+              { value: '1', label: 'ND 1' },
+              { value: '4', label: 'ND 4' },
+            ]}
+          />
 
-          <select
+          <StyledSelect
             value={moveFilter}
-            onChange={(e) => setMoveFilter(e.target.value as MoveFilter)}
-            aria-label="Filtrar por deslocamento"
-            className="px-2.5 py-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-white dark:bg-[#161A22]"
-          >
-            <option value="all">Deslocamento: Todos</option>
-            <option value="fly">Com Voo</option>
-            <option value="swim">Com Natação</option>
-            <option value="climb">Com Escalada</option>
-            <option value="burrow">Com Escavação</option>
-          </select>
+            onChange={(v) => setMoveFilter(v as MoveFilter)}
+            ariaLabel="Filtrar por deslocamento"
+            compact
+            options={[
+              { value: 'all', label: 'Deslocamento: Todos' },
+              { value: 'fly', label: 'Com Voo' },
+              { value: 'swim', label: 'Com Natação' },
+              { value: 'climb', label: 'Com Escalada' },
+              { value: 'burrow', label: 'Com Escavação' },
+            ]}
+          />
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Dices, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Dices, Search } from 'lucide-react';
 import { Character } from '../types/dnd2024';
 import { COMPENDIUM } from '../data';
 import { GlossaryCategory } from '../data/glossary';
@@ -32,6 +32,13 @@ export function RulesGlossaryBrowser({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RulesFilter>('Tudo');
   const [trinketResult, setTrinketResult] = useState<{ roll: number; text: string } | null>(null);
+  const [openCondIds, setOpenCondIds] = useState<Record<string, boolean>>({});
+  const [openEntryIds, setOpenEntryIds] = useState<Record<string, boolean>>({});
+
+  const toggleCondOpen = (id: string) =>
+    setOpenCondIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  const toggleEntryOpen = (id: string) =>
+    setOpenEntryIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const q = query.trim();
 
@@ -144,35 +151,66 @@ export function RulesGlossaryBrowser({
       {/* CONDIÇÕES (com toggle direto no personagem ativo) */}
       {filteredConditions.length > 0 && (
         <section className="space-y-3">
-          <div className="flex items-baseline justify-between border-b border-[#E2DED5] dark:border-[#262D3B] pb-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2DED5] dark:border-[#262D3B] pb-2">
             <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
               Condições ({filteredConditions.length})
             </h2>
-            <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-              Marque para aplicar automaticamente na ficha ativa
-            </span>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = {};
+                  for (const c of filteredConditions) next[c.id] = true;
+                  setOpenCondIds(next);
+                }}
+                className="text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Abrir tudo
+              </button>
+              <span className="text-[#D6D3D1] dark:text-[#334155]">·</span>
+              <button
+                type="button"
+                onClick={() => setOpenCondIds({})}
+                className="text-[#57534E] dark:text-[#94A3B8] hover:underline cursor-pointer"
+              >
+                Recolher
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2.5">
             {filteredConditions.map((cond) => {
               const active =
                 character.conditions.includes(cond.id) ||
                 (cond.isExhaustion && character.exhaustionLevel > 0);
+              const isOpen = Boolean(openCondIds[cond.id]);
               return (
                 <article
                   key={cond.id}
-                  className={`rounded-xl border p-4 space-y-2.5 transition-colors ${
+                  className={`rounded-xl border transition-colors overflow-hidden ${
                     active
                       ? 'bg-[#FAF5F5] dark:bg-[#2A191B] border-[#7F1D1D] dark:border-[#DC4C46]'
                       : 'bg-white dark:bg-[#161A22] border-[#E2DED5] dark:border-[#262D3B]'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                      {cond.name}
-                    </h3>
+                  <div className="p-3 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleCondOpen(cond.id)}
+                      aria-expanded={isOpen}
+                      className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer"
+                    >
+                      {isOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-[#78716C] dark:text-[#94A3B8] shrink-0" />
+                      )}
+                      <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                        {cond.name}
+                      </h3>
+                    </button>
                     {cond.isExhaustion ? (
-                      <div className="flex items-center gap-1 font-mono text-xs tabular-nums">
+                      <div className="flex items-center gap-1 font-mono text-xs tabular-nums shrink-0">
                         <button
                           type="button"
                           onClick={() => setExhaustion(character.exhaustionLevel - 1)}
@@ -206,16 +244,19 @@ export function RulesGlossaryBrowser({
                     )}
                   </div>
 
-                  <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">
-                    {cond.summary}
-                  </p>
-
-                  {cond.bullets && cond.bullets.length > 0 && (
-                    <ul className="space-y-1 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                      {cond.bullets.map((b, i) => (
-                        <li key={i}>• {b}</li>
-                      ))}
-                    </ul>
+                  {isOpen && (
+                    <div className="px-3 pb-3 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
+                      <p className="text-xs text-[#57534E] dark:text-[#CBD5E1] leading-relaxed">
+                        {cond.summary}
+                      </p>
+                      {cond.bullets && cond.bullets.length > 0 && (
+                        <ul className="space-y-1 pt-1.5 border-t border-[#EFEDE7] dark:border-[#232A37] text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          {cond.bullets.map((b, i) => (
+                            <li key={i}>• {b}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   )}
                 </article>
               );
@@ -227,45 +268,85 @@ export function RulesGlossaryBrowser({
       {/* VERBETES DO GLOSSÁRIO */}
       {filteredEntries.length > 0 && (
         <section className="space-y-3">
-          <div className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E2DED5] dark:border-[#262D3B] pb-2">
             <h2 className="font-display text-2xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
               Verbetes ({filteredEntries.length})
             </h2>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = {};
+                  for (const e of filteredEntries) next[e.id] = true;
+                  setOpenEntryIds(next);
+                }}
+                className="text-[#7F1D1D] dark:text-[#F87171] hover:underline cursor-pointer"
+              >
+                Abrir tudo
+              </button>
+              <span className="text-[#D6D3D1] dark:text-[#334155]">·</span>
+              <button
+                type="button"
+                onClick={() => setOpenEntryIds({})}
+                className="text-[#57534E] dark:text-[#94A3B8] hover:underline cursor-pointer"
+              >
+                Recolher
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {filteredEntries.map((entry) => (
-              <article
-                key={entry.id}
-                className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 space-y-2"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-                    {entry.term}
-                  </h3>
-                  <div className="flex items-baseline gap-2 shrink-0">
-                    {entry.page && (
-                      <span className="text-[10px] font-mono tabular-nums text-[#78716C] dark:text-[#64748B]">
-                        p. {entry.page}
-                      </span>
-                    )}
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
-                      {entry.category}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            {filteredEntries.map((entry) => {
+              const isOpen = Boolean(openEntryIds[entry.id]);
+              return (
+                <article
+                  key={entry.id}
+                  className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl overflow-hidden"
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleEntryOpen(entry.id)}
+                    aria-expanded={isOpen}
+                    className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-[#FAF9F6] dark:hover:bg-[#1E2430] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0">
+                      {isOpen ? (
+                        <ChevronDown className="w-3.5 h-3.5 text-[#7F1D1D] dark:text-[#F87171] shrink-0" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-[#78716C] dark:text-[#94A3B8] shrink-0" />
+                      )}
+                      <h3 className="text-sm font-bold text-[#1C1917] dark:text-[#F8FAFC] truncate">
+                        {entry.term}
+                      </h3>
                     </span>
-                  </div>
-                </div>
-                <p className="text-xs text-[#1C1917] dark:text-[#CBD5E1] leading-relaxed">
-                  {entry.summary}
-                </p>
-                {entry.details.length > 0 && (
-                  <ul className="space-y-1 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-[11px] text-[#57534E] dark:text-[#94A3B8]">
-                    {entry.details.map((d, i) => (
-                      <li key={i}>• {d}</li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            ))}
+                    <span className="flex items-baseline gap-2 shrink-0">
+                      {entry.page && (
+                        <span className="text-[10px] font-mono tabular-nums text-[#78716C] dark:text-[#64748B]">
+                          p. {entry.page}
+                        </span>
+                      )}
+                      <span className="text-[10px] font-medium uppercase tracking-wider text-[#7F1D1D] dark:text-[#F87171]">
+                        {entry.category}
+                      </span>
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <div className="px-3 pb-3 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] space-y-2">
+                      <p className="text-xs text-[#1C1917] dark:text-[#CBD5E1] leading-relaxed">
+                        {entry.summary}
+                      </p>
+                      {entry.details.length > 0 && (
+                        <ul className="space-y-1 pt-2 border-t border-[#EFEDE7] dark:border-[#232A37] text-[11px] text-[#57534E] dark:text-[#94A3B8]">
+                          {entry.details.map((d, i) => (
+                            <li key={i}>• {d}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </section>
       )}

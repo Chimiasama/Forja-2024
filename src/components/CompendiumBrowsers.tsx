@@ -11,6 +11,7 @@ import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
 import { SourceLegend } from './SourceLegend';
 import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import { StyledSelect } from './StyledSelect';
 import { SOURCE_BOOK_LIST, SourceBookId, isSourceEnabled } from '../data/sources';
 
 const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
@@ -370,55 +371,52 @@ export function SpellsBrowser({
 
         {filtersOpen && (
           <div className="pt-2.5 border-t border-[#EFEDE7] dark:border-[#232A37] grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 items-center">
-            <select
+            <StyledSelect
               value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
-            >
-              <option value="all">Todos círculos</option>
-              <option value="0">Truque (0)</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lvl) => (
-                <option key={lvl} value={String(lvl)}>
-                  {lvl}º círculo
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setLevelFilter}
+              ariaLabel="Filtrar por círculo"
+              options={[
+                { value: 'all', label: 'Todos círculos' },
+                { value: '0', label: 'Truque (0)' },
+                ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lvl) => ({
+                  value: String(lvl),
+                  label: `${lvl}º círculo`,
+                })),
+              ]}
+            />
+            <StyledSelect
               value={schoolFilter}
-              onChange={(e) => setSchoolFilter(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
-            >
-              <option value="all">Todas escolas</option>
-              {SCHOOLS.map((sc) => (
-                <option key={sc} value={sc}>
-                  {sc}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setSchoolFilter}
+              ariaLabel="Filtrar por escola"
+              options={[
+                { value: 'all', label: 'Todas escolas' },
+                ...SCHOOLS.map((sc) => ({ value: sc, label: sc })),
+              ]}
+            />
+            <StyledSelect
               value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
-            >
-              <option value="all">Todas classes</option>
-              {Object.entries(COMPENDIUM.spellRules.classLabels).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setClassFilter}
+              ariaLabel="Filtrar por classe"
+              options={[
+                { value: 'all', label: 'Todas classes' },
+                ...Object.entries(COMPENDIUM.spellRules.classLabels).map(([id, label]) => ({
+                  value: id,
+                  label,
+                })),
+              ]}
+            />
+            <StyledSelect
               value={castingTimeFilter}
-              onChange={(e) => setCastingTimeFilter(e.target.value)}
-              aria-label="Filtrar por tempo de conjuração"
-              className="px-3 py-1.5 text-sm rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] bg-[#FAF9F6] dark:bg-[#12161D]"
-            >
-              <option value="all">Qualquer tempo</option>
-              <option value="acao">Ação</option>
-              <option value="bonus">Ação Bônus</option>
-              <option value="reacao">Reação</option>
-              <option value="longa">1 min ou mais</option>
-            </select>
+              onChange={setCastingTimeFilter}
+              ariaLabel="Filtrar por tempo de conjuração"
+              options={[
+                { value: 'all', label: 'Qualquer tempo' },
+                { value: 'acao', label: 'Ação' },
+                { value: 'bonus', label: 'Ação Bônus' },
+                { value: 'reacao', label: 'Reação' },
+                { value: 'longa', label: '1 min ou mais' },
+              ]}
+            />
             <div className="flex items-center justify-between gap-3 text-xs px-1 sm:col-span-2 md:col-span-4">
               <div className="flex items-center gap-3">
                 <label className="inline-flex items-center gap-1.5 cursor-pointer">
