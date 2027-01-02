@@ -6,10 +6,11 @@ import { AccessibilitySettings } from './accessibility';
 export const CURRENT_SCHEMA_VERSION = 3;
 
 export interface AppBackupSettings {
-  theme?: 'light' | 'dark';
+  theme?: 'system' | 'light' | 'dark';
   palette?: string;
   activeCharacterId?: string;
   accessibility?: AccessibilitySettings;
+  compendiumSources?: string[];
 }
 
 export interface SingleCharacterBackup {

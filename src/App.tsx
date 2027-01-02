@@ -137,6 +137,11 @@ type ViewId =
   | 'rules';
 
 const THEME_KEY = 'forja2024_theme_v1';
+
+function getSystemTheme(): 'dark' | 'light' {
+  if (typeof window === 'undefined' || !window.matchMedia) return 'dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
 const PALETTE_KEY = 'forja2024_palette_v1';
 
 const THEME_GROUPS: ThemeGroup[] = [
@@ -210,15 +215,17 @@ export default function App() {
   );
   // Histórico mantido apenas em memória da sessão
   const [rollLogs, setRollLogs] = useState<RollLogEntry[]>([]);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [themePref, setThemePref] = useState<'system' | 'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
       if (saved === 'light' || saved === 'dark') return saved;
     } catch {
-      // default dark
+      // default system
     }
-    return 'dark';
+    return 'system';
   });
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(getSystemTheme);
+  const theme: 'dark' | 'light' = themePref === 'system' ? systemTheme : themePref;
   const [palette, setPalette] = useState<ThemePalette>(() => {
     try {
       const saved = localStorage.getItem(PALETTE_KEY);
@@ -396,13 +403,37 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
+    if (mq.addEventListener) {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    mq.addListener(onChange);
+    return () => mq.removeListener(onChange);
+  }, []);
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', isDark ? '#0F1115' : '#F4F3EF');
+    }
+  }, [theme]);
+
+  useEffect(() => {
     try {
-      localStorage.setItem(THEME_KEY, theme);
+      if (themePref === 'system') {
+        localStorage.removeItem(THEME_KEY);
+      } else {
+        localStorage.setItem(THEME_KEY, themePref);
+      }
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [themePref]);
 
   useEffect(() => {
     try {
@@ -546,11 +577,21 @@ export default function App() {
     }
 
     if (kind === 'roster' && settings) {
-      if (settings.theme === 'light' || settings.theme === 'dark') {
-        setTheme(settings.theme);
+      if (
+        settings.theme === 'system' ||
+        settings.theme === 'light' ||
+        settings.theme === 'dark'
+      ) {
+        setThemePref(settings.theme);
       }
       if (isValidThemePalette(settings.palette)) {
         setPalette(settings.palette);
+      }
+      if (Array.isArray(settings.compendiumSources)) {
+        const valid = settings.compendiumSources.filter((id): id is SourceBookId =>
+          ALL_SOURCE_IDS.includes(id as SourceBookId)
+        );
+        setCompendiumSources(Array.from(new Set<SourceBookId>(['phb-2024', ...valid])));
       }
       if (settings.accessibility) {
         setA11y({
@@ -582,10 +623,11 @@ export default function App() {
 
   const handleExportFullBackup = () => {
     const payload = buildRosterBackup(characters, {
-      theme,
+      theme: themePref,
       palette,
       activeCharacterId: activeId,
       accessibility: a11y,
+      compendiumSources,
     });
     const dateTag = payload.exportedAt.slice(0, 10);
     setLastBackupAt(payload.exportedAt);
@@ -996,7 +1038,7 @@ export default function App() {
                     <div className="pt-1 mt-1 border-t border-[#E5E2DA] dark:border-[#262D3B]">
                       <button
                         type="button"
-                        onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                        onClick={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
                         className="w-full px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs text-[#1C1917] dark:text-[#E2E8F0] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
                       >
                         {theme === 'dark' ? (
@@ -1006,6 +1048,18 @@ export default function App() {
                         )}
                         {theme === 'dark' ? 'Modo claro' : 'Modo escuro'}
                       </button>
+                      {themePref !== 'system' && (
+                        <button
+                          type="button"
+                          onClick={() => setThemePref('system')}
+                          className="w-full px-2.5 py-1 rounded-lg flex items-center justify-between text-[11px] text-[#57534E] dark:text-[#94A3B8] hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] cursor-pointer"
+                        >
+                          <span>Seguir tema do sistema</span>
+                          <span className="text-[10px] opacity-80">
+                            ({systemTheme === 'dark' ? 'escuro' : 'claro'})
+                          </span>
+                        </button>
+                      )}
                     </div>
                     <div className="pt-2 mt-1 border-t border-[#E5E2DA] dark:border-[#262D3B] space-y-1.5 px-1.5 pb-1">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-[#57534E] dark:text-[#94A3B8]">
@@ -1187,7 +1241,7 @@ export default function App() {
                   theme={theme}
                   initialIssueId={initialIssueId}
                   onClearInitialIssue={() => setInitialIssueId(null)}
-                  onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                  onToggleTheme={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
                   onUpdateCharacter={handleUpdateActive}
                   onRoll={handleAddRoll}
                   rollLogs={rollLogs}

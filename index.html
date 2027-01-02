@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -14,8 +14,23 @@
       content="Criador de personagens e ficha automatizada offline para Dungeons &amp; Dragons edição 2024, com gerador de PDF e Grimório."
     />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#0F1115" />
+    <meta name="theme-color" content="#F4F3EF" />
     <meta name="msapplication-TileColor" content="#0F1115" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('forja2024_theme_v1');
+          var isDark =
+            saved === 'dark' ||
+            (saved !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', isDark ? '#0F1115' : '#F4F3EF');
+        } catch (e) {}
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
