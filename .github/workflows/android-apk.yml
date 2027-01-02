@@ -45,7 +45,9 @@ jobs:
           EOF
 
       - name: Generate Android project
-        run: npx cap add android
+        run: |
+          rm -rf android
+          npx cap add android
 
       - name: Apply Forja 2024 launcher icons
         run: |
