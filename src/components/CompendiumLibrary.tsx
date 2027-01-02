@@ -15,8 +15,7 @@ import { getSubclassArt } from '../utils/subclassArt';
 import { CreaturesBrowser } from './CreaturesBrowser';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
-import { SourceLegend } from './SourceLegend';
-import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import { CompendiumSectionHeader } from './CompendiumSectionHeader';
 import { SOURCE_BOOK_LIST, SourceBookId, isSourceEnabled } from '../data/sources';
 
 const ALL_SOURCE_IDS: SourceBookId[] = SOURCE_BOOK_LIST.map((b) => b.id);
@@ -909,28 +908,13 @@ export function CompendiumLibrary({
 
   return (
     <div className="space-y-5">
-      <header className="border-b border-[#E2DED5] dark:border-[#262D3B] pb-4">
-        <h1 className="font-display text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-          {sectionHeader[tab].title}
-        </h1>
-        <p className="text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-          {sectionHeader[tab].subtitle}
-        </p>
-      </header>
-
-      <div className="space-y-2.5">
-        {onChangeSources && (
-          <WizardSourceSelector
-            enabledSources={enabledSources}
-            onChange={onChangeSources}
-            label="Livros exibidos na consulta:"
-            resetLabel="Mostrar todos os livros"
-            defaultSources={ALL_SOURCE_IDS}
-            className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
-          />
-        )}
-        <SourceLegend />
-      </div>
+      <CompendiumSectionHeader
+        title={sectionHeader[tab].title}
+        subtitle={sectionHeader[tab].subtitle}
+        enabledSources={enabledSources}
+        onChangeSources={onChangeSources}
+        defaultSources={ALL_SOURCE_IDS}
+      />
 
       {tab === 'classes' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">

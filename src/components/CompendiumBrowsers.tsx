@@ -9,8 +9,7 @@ import { matchesSearch } from '../utils/search';
 import { getSchoolArt } from '../utils/schoolArt';
 import { ImageLightbox } from './ImageLightbox';
 import { SourceBadge } from './SourceBadge';
-import { SourceLegend } from './SourceLegend';
-import { WizardSourceSelector } from './wizard/WizardSourceSelector';
+import { CompendiumSectionHeader } from './CompendiumSectionHeader';
 import { StyledSelect } from './StyledSelect';
 import { SOURCE_BOOK_LIST, SourceBookId, isSourceEnabled } from '../data/sources';
 
@@ -175,12 +174,10 @@ export function SpellsBrowser({
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-[#E2DED5] dark:border-[#262D3B] pb-3.5">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-            Grimório de magias
-          </h1>
-          <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
+      <CompendiumSectionHeader
+        title="Grimório de magias"
+        subtitle={
+          <>
             {spells
               ? `${filtered.length} de ${spells.length} magias · D&D 2024`
               : 'Carregando grimório...'}
@@ -191,46 +188,36 @@ export function SpellsBrowser({
             >
               {showRules ? 'Ocultar regras' : 'Ver regras de conjuração'}
             </button>
-          </p>
-        </div>
-        {computed.spellcasting.hasSpellcasting && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
-            <span>
-              Ativo:{' '}
-              <strong className="text-[#1C1917] dark:text-white">
-                {character.name || 'Sem nome'}
-              </strong>{' '}
-              ({activeClass?.name})
-            </span>
-            <span>
-              Truques:{' '}
-              <strong className="font-mono text-[#1C1917] dark:text-white">
-                {character.selectedCantripIds.length}/{computed.spellcasting.maxCantrips}
-              </strong>
-            </span>
-            <span>
-              Preparadas:{' '}
-              <strong className="font-mono text-[#1C1917] dark:text-white">
-                {character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells}
-              </strong>
-            </span>
-          </div>
-        )}
-      </header>
-
-      <div className="space-y-2.5">
-        {onChangeSources && (
-          <WizardSourceSelector
-            enabledSources={enabledSources}
-            onChange={onChangeSources}
-            label="Livros exibidos na consulta:"
-            resetLabel="Mostrar todos os livros"
-            defaultSources={ALL_SOURCE_IDS}
-            className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
-          />
-        )}
-        <SourceLegend />
-      </div>
+          </>
+        }
+        enabledSources={enabledSources}
+        onChangeSources={onChangeSources}
+        defaultSources={ALL_SOURCE_IDS}
+        meta={
+          computed.spellcasting.hasSpellcasting ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E] dark:text-[#94A3B8] tabular-nums">
+              <span>
+                <strong className="text-[#1C1917] dark:text-white">
+                  {character.name || 'Sem nome'}
+                </strong>{' '}
+                ({activeClass?.name})
+              </span>
+              <span>
+                Truques:{' '}
+                <strong className="font-mono text-[#1C1917] dark:text-white">
+                  {character.selectedCantripIds.length}/{computed.spellcasting.maxCantrips}
+                </strong>
+              </span>
+              <span>
+                Prep.:{' '}
+                <strong className="font-mono text-[#1C1917] dark:text-white">
+                  {character.preparedSpellIds.length}/{computed.spellcasting.maxPreparedSpells}
+                </strong>
+              </span>
+            </div>
+          ) : undefined
+        }
+      />
 
       {showRules && (
         <section className="theme-card-framed-panel bg-white dark:bg-[#161A22] border border-[#E2DED5] dark:border-[#262D3B] rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
@@ -719,23 +706,22 @@ export function FeatsBrowser({
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-[#E2DED5] dark:border-[#262D3B] pb-3.5">
-        <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1C1917] dark:text-[#F8FAFC]">
-            Catálogo de talentos
-          </h1>
-          <p className="text-xs sm:text-sm text-[#57534E] dark:text-[#94A3B8] mt-1">
-            {filtered.length} de {COMPENDIUM.feats.length} talentos · D&amp;D 2024
-          </p>
-        </div>
-        <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
-          Elegibilidade para{' '}
-          <strong className="text-[#1C1917] dark:text-white">
-            {character.name || 'ativo'}
-          </strong>{' '}
-          (Nv. {character.level})
-        </span>
-      </header>
+      <CompendiumSectionHeader
+        title="Catálogo de talentos"
+        subtitle={`${filtered.length} de ${COMPENDIUM.feats.length} talentos · D&D 2024`}
+        enabledSources={enabledSources}
+        onChangeSources={onChangeSources}
+        defaultSources={ALL_SOURCE_IDS}
+        meta={
+          <span className="text-xs text-[#57534E] dark:text-[#94A3B8]">
+            Elegibilidade:{' '}
+            <strong className="text-[#1C1917] dark:text-white">
+              {character.name || 'ativo'}
+            </strong>{' '}
+            (Nv. {character.level})
+          </span>
+        }
+      />
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -777,20 +763,6 @@ export function FeatsBrowser({
               {cat}
             </button>
           ))}
-        </div>
-
-        <div className="space-y-2.5">
-          {onChangeSources && (
-            <WizardSourceSelector
-              enabledSources={enabledSources}
-              onChange={onChangeSources}
-              label="Livros exibidos na consulta:"
-              resetLabel="Mostrar todos os livros"
-              defaultSources={ALL_SOURCE_IDS}
-              className="rounded-xl border border-[#E2DED5] dark:border-[#262D3B] bg-white dark:bg-[#161A22] px-4 py-2.5"
-            />
-          )}
-          <SourceLegend />
         </div>
       </div>
 
