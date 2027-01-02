@@ -5,6 +5,7 @@ import {
   FileDown,
   FileJson,
   FileUp,
+  Images,
   Moon,
   Palette,
   Search,
@@ -70,6 +71,9 @@ const loadNewCharacterWizard = () => import('./components/NewCharacterWizard');
 const loadCompendiumBrowsers = () => import('./components/CompendiumBrowsers');
 const loadRulesGlossaryBrowser = () => import('./components/RulesGlossaryBrowser');
 const loadCompendiumLibrary = () => import('./components/CompendiumLibrary');
+const GalleryModal = lazy(() =>
+  import('./components/GalleryModal').then((m) => ({ default: m.GalleryModal }))
+);
 
 const PlannerWorkspace = lazy(() =>
   loadPlannerWorkspace().then((m) => ({ default: m.PlannerWorkspace }))
@@ -181,6 +185,7 @@ export default function App() {
   const [view, setView] = useState<ViewId>('roster');
   const [initialIssueId, setInitialIssueId] = useState<string | null>(null);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [iconLightboxOpen, setIconLightboxOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [compendiumSources, setCompendiumSources] = useState<SourceBookId[]>(() => {
@@ -748,6 +753,19 @@ export default function App() {
                 className="theme-icon-btn p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
               >
                 <Search className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPaletteMenuOpen(false);
+                  setExportMenuOpen(false);
+                  setGalleryOpen(true);
+                }}
+                title="Galeria de artes"
+                aria-label="Galeria de artes"
+                className="theme-icon-btn p-2 rounded-lg border border-[#DCD7CD] dark:border-[#2B3342] text-[#57534E] dark:text-[#94A3B8] hover:text-[#1C1917] dark:hover:text-white hover:bg-[#FAF9F6] dark:hover:bg-[#1F2632] transition-colors cursor-pointer"
+              >
+                <Images className="w-4 h-4" />
               </button>
               <div ref={exportMenuRef} className="relative">
                 <button
@@ -1318,6 +1336,12 @@ export default function App() {
         onClose={() => setGlobalSearchOpen(false)}
         onNavigate={(targetView) => setView(targetView)}
       />
+
+      {galleryOpen && (
+        <Suspense fallback={null}>
+          <GalleryModal open={galleryOpen} onClose={() => setGalleryOpen(false)} />
+        </Suspense>
+      )}
 
       <ImageLightbox
         open={iconLightboxOpen}
